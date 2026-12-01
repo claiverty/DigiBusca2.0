@@ -43,16 +43,17 @@ firebase deploy --only firestore
 
 O endereço público é `https://digibusca.digiuptech.com.br`. A Cloudflare mantém o Worker de entrada e serve os arquivos de `frontend/public/` e `frontend/.next/static/`. O Worker encaminha páginas, rotas de API e ações do painel para o Next.js na VPS HostGator. O backend e os serviços de busca, WhatsApp e voz rodam juntos pela configuração Docker Compose existente; o Firestore continua sendo o banco remoto.
 
-O GitHub Actions publica primeiro o backend na VPS e depois atualiza os arquivos estáticos e o Worker na Cloudflare. Cada push em `main` inicia o fluxo. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git.
+O GitHub Actions compila as imagens do backend e os arquivos estáticos. Depois, publica o backend na VPS e atualiza o Worker na Cloudflare. Cada push em `main` inicia o fluxo quando `DIGIBUSCA_DEPLOY_ENABLED=true`. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git. As imagens são compiladas no GitHub Actions para não consumir memória de build na VPS.
 
 Antes do primeiro deploy:
 
-1. Na VPS, instale Docker Engine e Docker Compose. Crie a pasta indicada por `VPS_APP_DIR` e coloque nela um `.env` com `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_SECRET` e `APP_URL=https://digibusca.digiuptech.com.br`. Defina `GOOGLE_APPLICATION_CREDENTIALS` como o caminho absoluto da chave JSON na VPS, fora do clone; o Compose monta esse arquivo como somente leitura no container. O workflow passa as variáveis públicas `NEXT_PUBLIC_FIREBASE_*` do GitHub para o build Docker na VPS; em builds manuais, preencha-as também no `.env`.
-2. Configure estes **secrets** no repositório GitHub: `CLOUDFLARE_API_TOKEN` (com permissão para editar Workers e rotas da zona), `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_PRIVATE_KEY` e `VPS_KNOWN_HOSTS`.
-3. Configure estas **variables** do repositório: `VPS_APP_DIR` (caminho absoluto da pasta na VPS), `VPS_BACKEND_ORIGIN` (origem HTTPS da VPS, separada de `digibusca.digiuptech.com.br`, para evitar o Worker chamar a si mesmo) e as quatro variáveis `NEXT_PUBLIC_FIREBASE_*` com a configuração pública do app Web. Elas são incluídas no JavaScript dos builds do frontend.
-4. Mantenha a origem da VPS acessível por HTTPS para a Cloudflare. O Worker rejeita uma origem em HTTP.
+1. Na VPS, instale Docker Engine e Docker Compose. O deploy usa `/opt/digibusca-v2` e exige um `.env` com `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_SECRET`, `APP_URL=https://digibusca.digiuptech.com.br` e os tokens dos serviços locais. A credencial JSON do Firebase fica fora do clone e é montada como somente leitura no container.
+2. Configure estes **secrets** no repositório GitHub: `CLOUDFLARE_API_TOKEN` (Editor limitado ao Worker existente `digibusca`), `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_PRIVATE_KEY` e `VPS_KNOWN_HOSTS`. Use uma chave dedicada para o usuário de deploy; a chave deve executar apenas o script de recebimento de imagens.
+3. Configure estas **variables** do repositório: `VPS_BACKEND_ORIGIN=https://backend.digiuptech.com.br` e as quatro variáveis `NEXT_PUBLIC_FIREBASE_*` com a configuração pública do app Web. Elas são incluídas nos builds do frontend e da imagem Next.js.
+4. Adicione `backend.digiuptech.com.br` ao túnel Cloudflare da VPS apontando para `http://digibusca-next:3000`, e crie o DNS CNAME correspondente para o túnel. O Worker precisa de uma origem HTTPS diferente de `digibusca.digiuptech.com.br` para evitar chamar a si mesmo.
+5. Depois de validar a origem, defina `DIGIBUSCA_DEPLOY_ENABLED=true`. A partir daí, cada push em `main` publica as duas partes. Sem essa variável, o fluxo apenas compila e prepara os artefatos.
 
-Depois que os secrets, variables, `.env` e chave Firebase estiverem prontos, defina `DIGIBUSCA_DEPLOY_ENABLED=true` nas variables do repositório. A partir daí, cada push em `main` publica as duas partes. O GitHub Actions fixa a chave SSH do servidor usando `VPS_KNOWN_HOSTS` e interrompe o deploy se a configuração estiver incompleta. Sem essa variável, o primeiro push apenas compila e prepara os artefatos.
+O GitHub Actions valida a chave SSH do servidor usando `VPS_KNOWN_HOSTS` e interrompe o deploy se algum secret ou variável necessário estiver faltando.
 
 ## Organização
 

@@ -37,6 +37,30 @@ jobs:
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
         run: npm run build
 
+      - name: Criar imagens do backend para a VPS
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+        run: |
+          set -euo pipefail
+          docker build \
+            --file Dockerfile \
+            --tag digibusca-nextjs-sistema \
+            --build-arg NEXT_PUBLIC_FIREBASE_API_KEY="$NEXT_PUBLIC_FIREBASE_API_KEY" \
+            --build-arg NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="$NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN" \
+            --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID="$NEXT_PUBLIC_FIREBASE_PROJECT_ID" \
+            --build-arg NEXT_PUBLIC_FIREBASE_APP_ID="$NEXT_PUBLIC_FIREBASE_APP_ID" \
+            .
+          docker build --file servicos/busca/Dockerfile --tag digibusca-nextjs-busca servicos/busca
+          docker build --file servicos/voz/Dockerfile --tag digibusca-nextjs-voz servicos/voz
+          docker save \
+            digibusca-nextjs-sistema \
+            digibusca-nextjs-busca \
+            digibusca-nextjs-voz \
+            | gzip -1 > "$RUNNER_TEMP/digibusca-images.tar.gz"
+
       - name: Preparar arquivos para a Cloudflare
         run: npm run cloudflare:assets
 
@@ -45,6 +69,14 @@ jobs:
         with:
           name: arquivos-cloudflare
           path: cloudflare/assets
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Guardar imagens do backend
+        uses: actions/upload-artifact@v4
+        with:
+          name: imagens-backend
+          path: ${{ runner.temp }}/digibusca-images.tar.gz
           if-no-files-found: error
           retention-days: 1
 
@@ -57,6 +89,12 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
+      - name: Baixar imagens do backend
+        uses: actions/download-artifact@v4
+        with:
+          name: imagens-backend
+          path: ${{ runner.temp }}
+
       - name: Preparar acesso SSH
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -64,14 +102,9 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-          VPS_APP_DIR: ${{ vars.VPS_APP_DIR }}
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
         run: |
           set -euo pipefail
-          for nome in VPS_HOST VPS_PORT VPS_USER VPS_SSH_PRIVATE_KEY VPS_KNOWN_HOSTS VPS_APP_DIR NEXT_PUBLIC_FIREBASE_API_KEY NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN NEXT_PUBLIC_FIREBASE_PROJECT_ID NEXT_PUBLIC_FIREBASE_APP_ID; do
+          for nome in VPS_HOST VPS_PORT VPS_USER VPS_SSH_PRIVATE_KEY VPS_KNOWN_HOSTS; do
             if [ -z "${!nome}" ]; then
               echo "Configure a variável ou segredo $nome no GitHub." >&2
               exit 1
@@ -89,8 +122,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
             "$VPS_USER@$VPS_HOST" \
-            "VPS_APP_DIR=$(printf '%q' "$VPS_APP_DIR") NEXT_PUBLIC_FIREBASE_API_KEY=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_API_KEY") NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN") NEXT_PUBLIC_FIREBASE_PROJECT_ID=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_PROJECT_ID") NEXT_PUBLIC_FIREBASE_APP_ID=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_APP_ID") bash -s" \
-            < scripts/deploy/vps.sh
+            deploy < "$RUNNER_TEMP/digibusca-images.tar.gz"
 
   publicar-cloudflare:
     name: Publicar Worker e frontend estático
