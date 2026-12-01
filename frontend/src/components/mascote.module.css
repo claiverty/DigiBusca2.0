@@ -1,0 +1,18 @@
+.logo {
+  display: block;
+  flex: none;
+}
+
+.logo :global(.olho-cursor) {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo :global(.olho-cursor) {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

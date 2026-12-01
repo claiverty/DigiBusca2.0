@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "digibusca",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "account_id": "13531a1394f49534e25dd1bc8f030a66",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "digibusca.digiuptech.com.br",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./cloudflare/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none",
+    "html_handling": "none"
+  },
+  "vars": {
+    "BACKEND_ORIGIN": "https://configure-o-endereco-da-vps.invalid"
+  }
+}

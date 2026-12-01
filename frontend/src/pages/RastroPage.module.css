@@ -1,0 +1,9 @@
+.conteudo {
+  composes: raiz from "../styles/pagina-base.module.css";
+}
+
+.conteudo :global(form),
+.conteudo :global(input),
+.conteudo :global(select) {
+  min-width: 0;
+}

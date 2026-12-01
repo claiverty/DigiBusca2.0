@@ -1,0 +1,8 @@
+.conteudo {
+  composes: raiz from "../styles/pagina-base.module.css";
+}
+
+.conteudo :global(img) {
+  max-width: 100%;
+  height: auto;
+}

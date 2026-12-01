@@ -1,0 +1,46 @@
+{
+  "name": "digibusca",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema de prospecção com painel Next.js e Cloud Firestore.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "node scripts/ajustar-wrangler.mjs",
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/next.mjs dev",
+    "build": "node scripts/next.mjs build",
+    "start": "node scripts/next.mjs start",
+    "cloudflare:assets": "node scripts/cloudflare-assets.mjs",
+    "cloudflare:deploy": "wrangler deploy",
+    "tudo": "node scripts/tudo.mjs",
+    "senha": "node scripts/senha.mjs",
+    "typecheck": "tsc --noEmit --project frontend/tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@next/env": "^16.4.6",
+    "firebase-admin": "^14.5.1",
+    "lucide-react": "^1.79.0",
+    "next": "^16.4.6",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "simple-icons": "^16.38.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.7",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.1",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.170.0"
+  }
+}

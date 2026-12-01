@@ -1,0 +1,9 @@
+.raiz {
+  min-width: 0;
+  color: var(--tinta);
+}
+
+.raiz :global(h1),
+.raiz :global(h2) {
+  text-wrap: balance;
+}

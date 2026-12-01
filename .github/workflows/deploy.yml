@@ -1,0 +1,124 @@
+name: Publicar DigiBusca
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-digibusca
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    name: Preparar build e arquivos estáticos
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Criar build de produção
+        run: npm run build
+
+      - name: Preparar arquivos para a Cloudflare
+        run: npm run cloudflare:assets
+
+      - name: Guardar arquivos estáticos
+        uses: actions/upload-artifact@v4
+        with:
+          name: arquivos-cloudflare
+          path: cloudflare/assets
+          if-no-files-found: error
+          retention-days: 1
+
+  publicar-backend:
+    name: Atualizar backend na VPS HostGator
+    needs: preparar
+    if: vars.DIGIBUSCA_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar acesso SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR }}
+        run: |
+          set -euo pipefail
+          for nome in VPS_HOST VPS_PORT VPS_USER VPS_SSH_PRIVATE_KEY VPS_KNOWN_HOSTS VPS_APP_DIR; do
+            if [ -z "${!nome}" ]; then
+              echo "Configure a variável ou segredo $nome no GitHub." >&2
+              exit 1
+            fi
+          done
+          mkdir -p "$RUNNER_TEMP/ssh"
+          chmod 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ssh/id_ed25519"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/id_ed25519" "$RUNNER_TEMP/ssh/known_hosts"
+          ssh \
+            -i "$RUNNER_TEMP/ssh/id_ed25519" \
+            -p "$VPS_PORT" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            "$VPS_USER@$VPS_HOST" \
+            "VPS_APP_DIR=$(printf '%q' "$VPS_APP_DIR") bash -s" \
+            < scripts/deploy/vps.sh
+
+  publicar-cloudflare:
+    name: Publicar Worker e frontend estático
+    needs: publicar-backend
+    if: vars.DIGIBUSCA_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Baixar arquivos estáticos
+        uses: actions/download-artifact@v4
+        with:
+          name: arquivos-cloudflare
+          path: cloudflare/assets
+
+      - name: Publicar Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BACKEND_ORIGIN: ${{ vars.VPS_BACKEND_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Configure o segredo CLOUDFLARE_API_TOKEN no GitHub." >&2
+            exit 1
+          fi
+          if [ -z "$BACKEND_ORIGIN" ]; then
+            echo "Configure a variável VPS_BACKEND_ORIGIN no GitHub." >&2
+            exit 1
+          fi
+          npx wrangler deploy --var "BACKEND_ORIGIN:$BACKEND_ORIGIN"

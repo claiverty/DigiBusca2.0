@@ -1,0 +1,118 @@
+/*
+ * DigiBusca — tokens de interface.
+ * A identidade usa preto, branco e tons neutros; cores de estado ficam reservadas a feedback funcional.
+ */
+:root {
+  --menu: 264px;
+  --fundo: #f7f7f7;
+  --superficie: #ffffff;
+  --rebaixo: #f0f0f0;
+  --tinta: #111111;
+  --tinta-2: #3d3d3d;
+  --tinta-3: #707070;
+  --linha: #e4e4e4;
+  --linha-forte: #c9c9c9;
+  --acao: #111111;
+  --acao-forte: #000000;
+  --acao-suave: #efefef;
+  --acao-texto: #ffffff;
+  --ok: #15803d;
+  --ok-suave: #e7f5ec;
+  --alerta: #a15c07;
+  --alerta-suave: #fdf3e3;
+  --erro: #c0262d;
+  --erro-suave: #fdecec;
+  --info: #111111;
+  --info-suave: #ededed;
+  --foco: #111111;
+  --sombra: 0 1px 1px rgba(0, 0, 0, 0.03), 0 2px 6px -2px rgba(0, 0, 0, 0.05);
+  --sombra-alta: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.16);
+  --sombra-gaveta: -24px 0 64px -24px rgba(0, 0, 0, 0.28);
+  --hachura: rgba(0, 0, 0, 0.07);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --fundo: #101010;
+    --superficie: #181818;
+    --rebaixo: #222222;
+    --tinta: #f3f3f3;
+    --tinta-2: #c5c5c5;
+    --tinta-3: #a0a0a0;
+    --linha: #303030;
+    --linha-forte: #444444;
+    --acao: #f3f3f3;
+    --acao-forte: #ffffff;
+    --acao-suave: #272727;
+    --acao-texto: #101010;
+    --ok: #4ade80;
+    --ok-suave: #13251a;
+    --alerta: #f0b45a;
+    --alerta-suave: #2a2112;
+    --erro: #f38b8b;
+    --erro-suave: #2e1617;
+    --info: #f3f3f3;
+    --info-suave: #272727;
+    --foco: #f3f3f3;
+    --sombra: 0 1px 0 rgba(255, 255, 255, 0.02) inset;
+    --sombra-alta: 0 16px 40px -16px rgba(0, 0, 0, 0.6);
+    --sombra-gaveta: -24px 0 64px -16px rgba(0, 0, 0, 0.7);
+    --hachura: rgba(255, 255, 255, 0.07);
+    color-scheme: dark;
+  }
+}
+:root[data-tema="escuro"] {
+  --fundo: #101010;
+  --superficie: #181818;
+  --rebaixo: #222222;
+  --tinta: #f3f3f3;
+  --tinta-2: #c5c5c5;
+  --tinta-3: #a0a0a0;
+  --linha: #303030;
+  --linha-forte: #444444;
+  --acao: #f3f3f3;
+  --acao-forte: #ffffff;
+  --acao-suave: #272727;
+  --acao-texto: #101010;
+  --ok: #4ade80;
+  --ok-suave: #13251a;
+  --alerta: #f0b45a;
+  --alerta-suave: #2a2112;
+  --erro: #f38b8b;
+  --erro-suave: #2e1617;
+  --info: #f3f3f3;
+  --info-suave: #272727;
+  --foco: #f3f3f3;
+  --sombra: 0 1px 0 rgba(255, 255, 255, 0.02) inset;
+  --sombra-alta: 0 16px 40px -16px rgba(0, 0, 0, 0.6);
+  --sombra-gaveta: -24px 0 64px -16px rgba(0, 0, 0, 0.7);
+  --hachura: rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-rebaixo: var(--rebaixo);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-linha: var(--linha);
+  --color-linha-forte: var(--linha-forte);
+  --color-acao: var(--acao);
+  --color-acao-forte: var(--acao-forte);
+  --color-acao-suave: var(--acao-suave);
+  --color-acao-texto: var(--acao-texto);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --color-alerta: var(--alerta);
+  --color-alerta-suave: var(--alerta-suave);
+  --color-erro: var(--erro);
+  --color-erro-suave: var(--erro-suave);
+  --color-info: var(--info);
+  --color-info-suave: var(--info-suave);
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}

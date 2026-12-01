@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1254" height="1254" viewBox="0 0 1254 1254" role="img" aria-labelledby="title">
+  <title id="title">Mascote lupa piscando</title>
+  <defs>
+    <image id="mascote" x="0" y="0" width="1254" height="1254" href="/brand/lupa-base.png" />
+    <mask id="base-sem-olhos" maskUnits="userSpaceOnUse" x="0" y="0" width="1254" height="1254" mask-type="luminance">
+      <rect x="0" y="0" width="1254" height="1254" fill="white" />
+      <ellipse cx="506" cy="585" rx="47" ry="77" fill="black" />
+      <ellipse cx="650" cy="585" rx="47" ry="77" fill="black" />
+    </mask>
+  </defs>
+  <style>
+    .eye { transform-box: fill-box; transform-origin: center; animation: blink 5s ease-in-out infinite; }
+    @keyframes blink {
+      0%, 89.5%, 100% { transform: scaleY(1); }
+      91% { transform: scaleY(0.08); }
+      92% { transform: scaleY(0.08); }
+      93.5% { transform: scaleY(1); }
+    }
+    @media (prefers-reduced-motion: reduce) { .eye { animation: none; } }
+  </style>
+  <use href="#mascote" xlink:href="#mascote" mask="url(#base-sem-olhos)" />
+  <g class="eye">
+    <svg x="460" y="505" width="92" height="160" viewBox="460 505 92 160" overflow="hidden">
+      <use href="#mascote" xlink:href="#mascote" />
+    </svg>
+  </g>
+  <g class="eye">
+    <svg x="604" y="505" width="92" height="160" viewBox="604 505 92 160" overflow="hidden">
+      <use href="#mascote" xlink:href="#mascote" />
+    </svg>
+  </g>
+</svg>

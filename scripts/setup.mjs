@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/**
+ * npm run setup — configura credenciais e endereço do aplicativo, além dos serviços opcionais.
+ * O Firestore é um banco remoto e começa vazio; as coleções são criadas conforme o uso.
+ */
+import { execSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import readline from "node:readline/promises";
+
+const raiz = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+process.chdir(raiz);
+
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const perguntar = async (q, padrao = "") => ((await rl.question(`${q}${padrao ? ` [${padrao}]` : ""}: `)).trim() || padrao);
+const sim = async (q, padrao = true) => /^s|^y/i.test(await perguntar(`${q} (s/n)`, padrao ? "s" : "n"));
+const token = () => randomBytes(32).toString("base64url");
+const rodar = (cmd, cwd = raiz) => execSync(cmd, { stdio: "inherit", cwd, env: process.env });
+
+function lerEnv(arquivo) {
+  const env = {};
+  if (!existsSync(arquivo)) return env;
+  for (const l of readFileSync(arquivo, "utf8").split(/\r?\n/)) {
+    const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*"?(.*?)"?\s*$/);
+    if (m) env[m[1]] = m[2];
+  }
+  return env;
+}
+function escreverEnv(arquivo, valores, cabecalho = "") {
+  const linhas = Object.entries(valores).filter(([, v]) => v !== "").map(([k, v]) => `${k}="${String(v).replace(/"/g, '\\"')}"`);
+  writeFileSync(arquivo, `${cabecalho}${linhas.join("\n")}\n`);
+}
+
+console.log("\n  DigiBusca · instalação\n");
+const atual = lerEnv(".env");
+
+console.log("  Cloud Firestore:");
+console.log("   Informe o Project ID do Firebase. Se o Application Default Credentials já identificar o projeto, deixe em branco.");
+const FIREBASE_PROJECT_ID = await perguntar("  FIREBASE_PROJECT_ID", atual.FIREBASE_PROJECT_ID || "");
+const GOOGLE_APPLICATION_CREDENTIALS = await perguntar("  Caminho para chave de serviço JSON (opcional; deixe em branco para usar ADC)", atual.GOOGLE_APPLICATION_CREDENTIALS || "");
+
+const APP_URL = await perguntar("\n  Endereço público do DigiBusca", atual.APP_URL || "http://localhost:3000");
+const env = {
+  FIREBASE_PROJECT_ID,
+  GOOGLE_APPLICATION_CREDENTIALS,
+  APP_SECRET: atual.APP_SECRET || token(),
+  APP_URL,
+  RASTRO_URL: atual.RASTRO_URL || "http://127.0.0.1:4310",
+  RASTRO_TOKEN: atual.RASTRO_TOKEN || token(),
+  WHATSAPP_URL: atual.WHATSAPP_URL || "http://127.0.0.1:4320",
+  WHATSAPP_TOKEN: atual.WHATSAPP_TOKEN || token(),
+  VOZ_URL: atual.VOZ_URL || "http://127.0.0.1:4330",
+  VOZ_TOKEN: atual.VOZ_TOKEN || token(),
+};
+escreverEnv(".env", env, "# Gerado pelo npm run setup. Não suba este arquivo para o GitHub.\n");
+escreverEnv("servicos/rastro/.env", { RASTRO_PORT: new URL(env.RASTRO_URL).port || "4310", RASTRO_TOKEN: env.RASTRO_TOKEN, RASTRO_LIMITE_HORA: "20", RASTRO_MAX_RESULTADOS: "20", GOOGLE_MAPS_HEADLESS: lerEnv("servicos/rastro/.env").GOOGLE_MAPS_HEADLESS ?? "0" });
+escreverEnv("servicos/voz/.env", { VOZ_PORT: new URL(env.VOZ_URL).port || "4330", VOZ_TOKEN: env.VOZ_TOKEN });
+escreverEnv("servicos/whatsapp/.env", { WHATSAPP_PORT: new URL(env.WHATSAPP_URL).port || "4320", WHATSAPP_TOKEN: env.WHATSAPP_TOKEN, APP_URL: "http://127.0.0.1:3000" });
+console.log("\n  ✓ .env escrito; configure uma identidade com acesso ao Firestore no ambiente de execução.");
+
+if (await sim("\n  Instalar o Rastro (busca no Google Maps, baixa o Chromium ~150 MB)?")) {
+  rodar("npm install --no-audit --no-fund", path.join(raiz, "servicos/rastro"));
+  rodar("npx playwright install chromium", path.join(raiz, "servicos/rastro"));
+  console.log("  ✓ Rastro pronto");
+}
+if (await sim("  Instalar o serviço do WhatsApp por QR code (Baileys)?")) {
+  rodar("npm install --no-audit --no-fund", path.join(raiz, "servicos/whatsapp"));
+  console.log("  ✓ WhatsApp pronto");
+}
+if (await sim("  Instalar a voz grátis (fala em português no seu computador, sem chave; ~40 MB por voz)?")) {
+  rodar("npm install --no-audit --no-fund", path.join(raiz, "servicos/voz"));
+  console.log("  ✓ Voz grátis pronta");
+}
+rl.close();
+console.log(`
+  Tudo pronto.
+
+    npm run tudo     sobe o DigiBusca + os serviços instalados
+    npm run dev      sobe só o DigiBusca
+
+  Abra ${APP_URL} e crie a sua conta.
+`);
