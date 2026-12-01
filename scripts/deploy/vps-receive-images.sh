@@ -3,6 +3,8 @@ set -euo pipefail
 
 APP_DIR="/opt/digibusca-v2"
 REPO_DIR="$APP_DIR/app"
+TUNNEL_CONFIG="/opt/digibusca/ops/hostgator/cloudflared.config.example.yml"
+TUNNEL_STATE_FILE="$APP_DIR/.cloudflared-config.sha256"
 IMAGES_FILE="$(mktemp /tmp/digibusca-images.XXXXXX.tar.gz)"
 trap 'rm -f "$IMAGES_FILE"' EXIT
 umask 077
@@ -41,3 +43,28 @@ docker compose \
   --env-file "$APP_DIR/.env" \
   -f "$REPO_DIR/docker-compose.yml" \
   up --detach --no-build --wait --remove-orphans
+
+python3 - "$TUNNEL_CONFIG" <<'PY'
+from pathlib import Path
+import sys
+
+config = Path(sys.argv[1])
+contents = config.read_text()
+route = "  - hostname: backend.digiuptech.com.br\n    service: http://digibusca-next:3000\n"
+fallback = "  - service: http_status:404\n"
+
+if route not in contents:
+    if contents.count(fallback) != 1:
+        raise SystemExit("Não foi possível localizar a rota final do túnel.")
+    backup = config.with_suffix(config.suffix + ".before-v2")
+    if not backup.exists():
+        backup.write_text(contents)
+    config.write_text(contents.replace(fallback, route + fallback, 1))
+PY
+
+CURRENT_TUNNEL_CONFIG_HASH="$(sha256sum "$TUNNEL_CONFIG" | cut -d' ' -f1)"
+PREVIOUS_TUNNEL_CONFIG_HASH="$(cat "$TUNNEL_STATE_FILE" 2>/dev/null || true)"
+if [[ "$CURRENT_TUNNEL_CONFIG_HASH" != "$PREVIOUS_TUNNEL_CONFIG_HASH" ]]; then
+  docker restart digibusca-hostgator-cloudflared-1 >/dev/null
+  printf '%s\n' "$CURRENT_TUNNEL_CONFIG_HASH" > "$TUNNEL_STATE_FILE"
+fi
