@@ -7,6 +7,8 @@ import { chamarAcao } from "@/services/transporte";
 import { obterFirebaseAuth } from "@/services/firebase-cliente";
 import type { Resultado } from "@/backend/application/resultado";
 
+const MARCADOR_REDIRECIONAMENTO = "digibusca:google-redirect-pendente";
+
 const ERROS_FIREBASE: Record<string, string> = {
   "auth/popup-closed-by-user": "A janela do Google foi fechada antes do login terminar.",
   "auth/popup-blocked": "O navegador bloqueou a janela do Google. Permita pop-ups e tente novamente.",
@@ -29,6 +31,23 @@ function usarRedirecionamentoNoCelular(): boolean {
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+function redirecionamentoPendente(): boolean {
+  try {
+    return window.sessionStorage.getItem(MARCADOR_REDIRECIONAMENTO) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function marcarRedirecionamento(pendente: boolean): void {
+  try {
+    if (pendente) window.sessionStorage.setItem(MARCADOR_REDIRECIONAMENTO, "1");
+    else window.sessionStorage.removeItem(MARCADOR_REDIRECIONAMENTO);
+  } catch {
+    // O login também funciona em navegadores que bloqueiam o armazenamento da sessão.
+  }
+}
+
 async function validarNoDigiBusca(idToken: string): Promise<Resultado> {
   return chamarAcao<Resultado>("entrarComGoogle", idToken);
 }
@@ -41,14 +60,34 @@ export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: st
     let ativo = true;
 
     async function recuperarRedirecionamento() {
+      const retornoPendente = redirecionamentoPendente();
       try {
-        const credencial = await getRedirectResult(obterFirebaseAuth());
-        if (!credencial || !ativo) return;
+        const auth = obterFirebaseAuth();
+        const credencial = await getRedirectResult(auth);
+        let usuario = credencial?.user ?? null;
+
+        // Se o Firebase restaurou o usuário sem devolver a credencial do redirect, conclui o login.
+        if (!usuario && retornoPendente) {
+          await auth.authStateReady();
+          usuario = auth.currentUser;
+        }
+
+        if (!usuario) {
+          if (retornoPendente) {
+            marcarRedirecionamento(false);
+            if (ativo) setErro("O Google não confirmou o login. Tente novamente.");
+          }
+          return;
+        }
+
+        marcarRedirecionamento(false);
+        if (!ativo) return;
 
         setPendente(true);
-        const resultado = await validarNoDigiBusca(await credencial.user.getIdToken());
+        const resultado = await validarNoDigiBusca(await usuario.getIdToken());
         if (ativo && !resultado?.ok) setErro(resultado?.mensagem ?? "Não foi possível entrar com Google.");
       } catch (falha) {
+        if (retornoPendente) marcarRedirecionamento(false);
         if (ativo) setErro(mensagemFirebase(falha));
       } finally {
         if (ativo) setPendente(false);
@@ -67,7 +106,13 @@ export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: st
       const provedor = new GoogleAuthProvider();
       provedor.setCustomParameters({ prompt: "select_account" });
       if (usarRedirecionamentoNoCelular()) {
-        await signInWithRedirect(auth, provedor);
+        marcarRedirecionamento(true);
+        try {
+          await signInWithRedirect(auth, provedor);
+        } catch (falha) {
+          marcarRedirecionamento(false);
+          throw falha;
+        }
         return;
       }
 
