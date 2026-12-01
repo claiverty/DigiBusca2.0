@@ -5,6 +5,8 @@ interface Env {
   BACKEND_ORIGIN: string;
 }
 
+const FIREBASE_AUTH_ORIGIN = "https://digibusca.firebaseapp.com";
+
 function origemBackend(valor: string): URL {
   const origem = new URL(valor);
   if (origem.protocol !== "https:") {
@@ -34,8 +36,19 @@ async function encaminhar(request: Request, env: Env): Promise<Response> {
   return fetch(new Request(inicial, { headers: cabecalhos }));
 }
 
+async function encaminharFirebaseAuth(request: Request): Promise<Response> {
+  const entrada = new URL(request.url);
+  const destino = new URL(entrada.pathname + entrada.search, FIREBASE_AUTH_ORIGIN);
+  return fetch(new Request(destino, request), { redirect: "manual" });
+}
+
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const caminho = new URL(request.url).pathname;
+    if (caminho === "/__/auth" || caminho.startsWith("/__/auth/")) {
+      return encaminharFirebaseAuth(request);
+    }
+
     if (request.method === "GET" || request.method === "HEAD") {
       const asset = await env.ASSETS.fetch(request);
       if (asset.status !== 404) return asset;

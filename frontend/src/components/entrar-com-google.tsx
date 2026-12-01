@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { useEffect, useState } from "react";
+import { GoogleAuthProvider, getRedirectResult, signInWithPopup, signInWithRedirect } from "firebase/auth";
 
 import { chamarAcao } from "@/services/transporte";
 import { obterFirebaseAuth } from "@/services/firebase-cliente";
@@ -12,25 +12,70 @@ const ERROS_FIREBASE: Record<string, string> = {
   "auth/popup-blocked": "O navegador bloqueou a janela do Google. Permita pop-ups e tente novamente.",
   "auth/unauthorized-domain": "Este endereço ainda não foi autorizado no Firebase Authentication.",
   "auth/operation-not-allowed": "O login com Google ainda não foi ativado no Firebase Authentication.",
+  "auth/network-request-failed": "Falha de conexão ao abrir o Google. Confira a internet e tente novamente.",
+  "auth/redirect-cancelled-by-user": "O login com Google foi cancelado.",
+  "auth/redirect-operation-pending": "Já existe um login com Google em andamento. Aguarde o retorno.",
 };
+
+function mensagemFirebase(falha: unknown): string {
+  const codigo = falha && typeof falha === "object" && "code" in falha && typeof falha.code === "string" ? falha.code : "";
+  const mensagem = falha instanceof Error ? falha.message : "";
+  return ERROS_FIREBASE[codigo] ?? (mensagem.includes("não foi configurado") ? mensagem : "Não foi possível entrar com Google. Tente novamente.");
+}
+
+function usarRedirecionamentoNoCelular(): boolean {
+  const agente = navigator.userAgent;
+  return /Android|iPhone|iPad|iPod/i.test(agente)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+async function validarNoDigiBusca(idToken: string): Promise<Resultado> {
+  return chamarAcao<Resultado>("entrarComGoogle", idToken);
+}
 
 export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: string }) {
   const [pendente, setPendente] = useState(false);
   const [erro, setErro] = useState("");
 
+  useEffect(() => {
+    let ativo = true;
+
+    async function recuperarRedirecionamento() {
+      try {
+        const credencial = await getRedirectResult(obterFirebaseAuth());
+        if (!credencial || !ativo) return;
+
+        setPendente(true);
+        const resultado = await validarNoDigiBusca(await credencial.user.getIdToken());
+        if (ativo && !resultado?.ok) setErro(resultado?.mensagem ?? "Não foi possível entrar com Google.");
+      } catch (falha) {
+        if (ativo) setErro(mensagemFirebase(falha));
+      } finally {
+        if (ativo) setPendente(false);
+      }
+    }
+
+    void recuperarRedirecionamento();
+    return () => { ativo = false; };
+  }, []);
+
   async function entrar() {
     setPendente(true);
     setErro("");
     try {
+      const auth = obterFirebaseAuth();
       const provedor = new GoogleAuthProvider();
       provedor.setCustomParameters({ prompt: "select_account" });
-      const credencial = await signInWithPopup(obterFirebaseAuth(), provedor);
-      const resultado = await chamarAcao<Resultado>("entrarComGoogle", await credencial.user.getIdToken());
+      if (usarRedirecionamentoNoCelular()) {
+        await signInWithRedirect(auth, provedor);
+        return;
+      }
+
+      const credencial = await signInWithPopup(auth, provedor);
+      const resultado = await validarNoDigiBusca(await credencial.user.getIdToken());
       if (!resultado?.ok) setErro(resultado?.mensagem ?? "Não foi possível entrar com Google.");
     } catch (falha) {
-      const codigo = falha && typeof falha === "object" && "code" in falha && typeof falha.code === "string" ? falha.code : "";
-      const mensagem = falha instanceof Error ? falha.message : "";
-      setErro(ERROS_FIREBASE[codigo] ?? (mensagem.includes("não foi configurado") ? mensagem : "Não foi possível entrar com Google. Tente novamente."));
+      setErro(mensagemFirebase(falha));
     } finally {
       setPendente(false);
     }

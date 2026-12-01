@@ -15,7 +15,7 @@ A interface usa o Design System da DigiBusca, com uma identidade em preto e bran
 1. Crie um projeto Firebase e habilite o Cloud Firestore em modo nativo.
 2. Configure as credenciais do Firebase Admin SDK. Em desenvolvimento, use Application Default Credentials ou defina `GOOGLE_APPLICATION_CREDENTIALS` com o caminho de um arquivo de serviço guardado fora deste repositório. Em produção, prefira a identidade gerenciada da plataforma.
 3. Copie `.env.example` para `.env` e preencha `FIREBASE_PROJECT_ID`, `APP_SECRET` e `APP_URL`. O arquivo `.env` pode ser criado pelo assistente `npm run setup`.
-4. Registre um app Web no projeto Firebase e habilite Google em **Authentication → Sign-in method**. Copie o `apiKey`, `authDomain`, `projectId` e `appId` do app Web para `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_APP_ID` no `.env`. Adicione `localhost` e o domínio do app em **Authentication → Settings → Authorized domains**.
+4. Registre um app Web no projeto Firebase e habilite Google em **Authentication → Sign-in method**. Copie o `apiKey`, `projectId` e `appId` do app Web para `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_APP_ID`. Em produção, use `digibusca.digiuptech.com.br` como `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`; o Worker encaminha `/__/auth/*` para o domínio Firebase do projeto para permitir login por redirecionamento em navegadores móveis. Adicione `localhost` e `digibusca.digiuptech.com.br` em **Authentication → Settings → Authorized domains** e autorize `https://digibusca.digiuptech.com.br/__/auth/handler` no cliente OAuth web usado pelo provedor Google.
 5. Instale e inicie o projeto:
 
    ```bash
