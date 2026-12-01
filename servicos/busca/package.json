@@ -1,8 +1,8 @@
 {
-  "name": "digibusca-rastro",
+  "name": "digibusca-busca",
   "version": "0.1.0",
   "private": true,
-  "description": "Rastro — serviço de busca do Google Maps",
+  "description": "Busca — serviço de busca do Google Maps",
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",

@@ -36,7 +36,7 @@ export function TelaAcesso({ nomeSistema, titulo, sub, children }: { nomeSistema
               </div>
             ))}
           </div>
-          <p className="text-[13px] text-tinta-3">Rastro · Prévias · Conversas · Checkout · Skills · Lista negra · API</p>
+          <p className="text-[13px] text-tinta-3">Busca · Prévias · Conversas · Checkout · Skills · Lista negra · API</p>
         </div>
       </aside>
       <main className="relative flex flex-col bg-[radial-gradient(90%_60%_at_100%_0%,var(--info-suave),transparent_70%),radial-gradient(70%_50%_at_0%_100%,color-mix(in_oklab,var(--info-suave)_70%,transparent),transparent_70%)] px-5 py-8 sm:px-12">

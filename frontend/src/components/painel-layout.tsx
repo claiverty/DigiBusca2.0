@@ -13,7 +13,7 @@ export function PainelLayout({ dados, children }: { dados: DadosPainel; children
       itens: [
         { href: "/", nome: "Visão geral", icone: "visao" as const },
         { href: "/esteira", nome: "Esteira", icone: "esteira" as const },
-        { href: "/rastro", nome: "Rastro", icone: "rastro" as const },
+        { href: "/busca", nome: "Busca", icone: "radar" as const },
         { href: "/conversas", nome: "Conversas", conta: dados.naoLidas, icone: "conversas" as const },
         { href: "/travas", nome: "Travas", icone: "escudo" as const },
       ],
@@ -54,7 +54,7 @@ export function PainelLayout({ dados, children }: { dados: DadosPainel; children
         conexoes={{
           checkout: !!dados.resumo.checkout?.ativo,
           whatsapp: !!dados.resumo.whatsapp?.ativo,
-          rastro: !!dados.resumo.rastro?.ativo,
+          busca: !!dados.resumo.busca?.ativo,
           email: !!dados.resumo.email?.ativo,
         }}
       />

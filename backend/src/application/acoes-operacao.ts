@@ -8,7 +8,7 @@ import { db } from "@/backend/data/firestore";
 import { ehEtapa, ehMotivo } from "@/backend/domain/etapas";
 import { criarNegocio, moverEtapa, registrarEvento } from "@/backend/application/negocios";
 import { gerarPrevia } from "@/backend/application/previas";
-import { buscarPorNome, buscarPorTipo, type Lugar } from "@/backend/integrations/rastro";
+import { buscarPorNome, buscarPorTipo, type Lugar } from "@/backend/integrations/busca";
 import { exigirUsuario } from "@/backend/config/sessao";
 import { normalizarNumero } from "@/backend/domain/telefone";
 import { whatsapp } from "@/backend/integrations/whatsapp";
@@ -21,11 +21,11 @@ const eu = async () => {
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const falha = (e: unknown): Resultado => ({ ok: false, mensagem: e instanceof Error ? e.message : String(e) });
 
-// ------------------------------------------------------------ Rastro
+// ------------------------------------------------------------ Busca no Google Maps
 
 export type ResultadoBusca = { ok: boolean; mensagem?: string; lugares?: (Lugar & { jaTem: boolean })[] } | null;
 
-export async function buscarNoRastro(_: ResultadoBusca, f: FormData): Promise<ResultadoBusca> {
+export async function buscarNoGoogleMaps(_: ResultadoBusca, f: FormData): Promise<ResultadoBusca> {
   await exigirUsuario();
   const modo = texto(f, "modo");
   const cidade = texto(f, "cidade");
@@ -68,9 +68,9 @@ export async function adicionarLugar(lugar: Lugar, cidade: string): Promise<Resu
       avaliacoes: lugar.totalAvaliacoes,
       linkMaps: lugar.linkMaps,
       placeId: lugar.placeId,
-      origem: "rastro",
+      origem: "busca",
     },
-    { agente: "RASTRO", agenteNome: u.agenteNome },
+    { agente: "BUSCA", agenteNome: u.agenteNome },
   );
   return { ok: true, mensagem: r.novo ? "Entrou na esteira." : "Já estava na esteira.", dados: { id: r.negocio.id } };
 }

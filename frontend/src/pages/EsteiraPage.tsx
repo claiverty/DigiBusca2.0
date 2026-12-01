@@ -51,13 +51,13 @@ export default function EsteiraPage({ cartoes, q }: Props) {
                 <Enviar className="btn btn-acao btn-lg">Cadastrar</Enviar>
               </Form>
             </Gaveta>
-            <Link href="/rastro" className="btn btn-acao">
-              <Icone nome="rastro" /> Buscar no Maps
+            <Link href="/busca" className="btn btn-acao">
+              <Icone nome="radar" /> Buscar no Maps
             </Link>
           </>
         }
       />
-      {cartoes.length ? <Quadro cartoes={cartoes} /> : <Vazio icone="esteira" titulo={q ? "Nada com esse nome." : "A esteira está vazia."} texto="Busque negócios no Rastro, cadastre à mão ou mande um agente criar pela API (POST /api/v1/negocios)." acao={<Link href="/rastro" className="btn btn-acao btn-sm">Abrir o Rastro</Link>} />}
+      {cartoes.length ? <Quadro cartoes={cartoes} /> : <Vazio icone="esteira" titulo={q ? "Nada com esse nome." : "A esteira está vazia."} texto="Busque negócios no Google Maps, cadastre à mão ou mande um agente criar pela API (POST /api/v1/negocios)." acao={<Link href="/busca" className="btn btn-acao btn-sm">Abrir a Busca</Link>} />}
     </>
   )}</div>;
 }

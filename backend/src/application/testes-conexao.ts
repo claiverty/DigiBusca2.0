@@ -2,7 +2,7 @@
 import type { GrupoId } from "@/backend/domain/conexoes";
 import { integracao } from "@/backend/config/app";
 import { enviarEmail } from "@/backend/integrations/email";
-import { testarRastro } from "@/backend/integrations/rastro";
+import { testarBusca } from "@/backend/integrations/busca";
 import { testarIa } from "@/backend/integrations/modelo-ia";
 import { testarVoz } from "@/backend/integrations/voz";
 import { clienteDe } from "@/backend/integrations/whatsapp";
@@ -40,7 +40,7 @@ export async function testarIntegracao(g: GrupoId, p: string, emailDoUsuario: st
       if (s.estado === "fora_do_ar") return { ok: false, mensagem: s.detalhe ?? "Não respondeu." };
       return { ok: true, mensagem: "Chegou ao serviço. Falta conectar o número (QR code em Conversas)." };
     }
-    if (g === "rastro") return testarRastro(String(v.url), String(v.token));
+    if (g === "busca") return testarBusca(String(v.url), String(v.token));
     if (g === "email") {
       await enviarEmail(emailDoUsuario, "Teste do DigiBusca", "<p>Se você recebeu isto, o e-mail está funcionando.</p>");
       return { ok: true, mensagem: `E-mail de teste enviado para ${emailDoUsuario}.` };

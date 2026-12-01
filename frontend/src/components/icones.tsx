@@ -49,7 +49,7 @@ import {
 const MAPA = {
   visao: Gauge,
   esteira: Kanban,
-  rastro: Radar,
+  radar: Radar,
   conversas: MessagesSquare,
   previas: LayoutTemplate,
   skills: Brain,

@@ -5,7 +5,8 @@ services:
     build: .
     env_file: .env
     environment:
-      RASTRO_URL: http://rastro:4310
+      BUSCA_URL: http://busca:4310
+      BUSCA_TOKEN: ${BUSCA_TOKEN:-}
       WHATSAPP_URL: http://whatsapp:4320
       VOZ_URL: http://voz:4330
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
@@ -27,11 +28,11 @@ services:
     cpus: 0.50
     pids_limit: 128
     restart: unless-stopped
-  rastro:
-    build: ./servicos/rastro
+  busca:
+    build: ./servicos/busca
     environment:
-      RASTRO_TOKEN: ${RASTRO_TOKEN}
-    volumes: ["rastro:/app/.local"]
+      BUSCA_TOKEN: ${BUSCA_TOKEN:-}
+    volumes: ["busca:/app/.local"]
     restart: unless-stopped
   whatsapp:
     profiles: ["whatsapp"]
@@ -49,7 +50,8 @@ services:
     restart: unless-stopped
 volumes:
   dados:
-  rastro:
+  busca:
+    name: digibusca-nextjs_busca
   sessao:
   vozes:
 networks:

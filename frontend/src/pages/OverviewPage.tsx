@@ -17,7 +17,7 @@ function saudacao() {
 
 export default function OverviewPage({ primeiroNome, total, atual: a, anterior: b, pendentes, responderam, previasParadas, resumo, feed }: Props) {
   const feedComNegocio = feed.filter((evento) => evento.negocio);
-  const faltando = (["checkout", "whatsapp", "rastro", "email"] as const).filter((grupo) => !resumo[grupo]?.ativo);
+  const faltando = (["checkout", "whatsapp", "busca", "email"] as const).filter((grupo) => !resumo[grupo]?.ativo);
   const funil = [
     { nome: "Encontrados", valor: a.encontrados, antes: b.encontrados },
     { nome: "Com prévia", valor: a.previas, antes: b.previas },
@@ -30,8 +30,8 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
 
   if (responderam.length) acoes.push({ titulo: `${responderam.length === 4 ? "4+" : responderam.length} ${responderam.length === 1 ? "pessoa respondeu" : "pessoas responderam"}`, texto: responderam.map((item) => item.nome).join(", "), href: `/conversas?f=responderam&n=${responderam[0].id}`, icone: "mensagem", destaque: true });
   if (previasParadas.length) acoes.push({ titulo: `${previasParadas.length} ${previasParadas.length === 1 ? "prévia esperando" : "prévias esperando"} envio`, texto: previasParadas.map((item) => item.nome).join(", "), href: `/negocios/${previasParadas[0].id}`, icone: "previas" });
-  if (faltando.length) acoes.push({ titulo: `Falta ligar ${faltando.length === 1 ? "1 conexão" : `${faltando.length} conexões`}`, texto: faltando.map((grupo) => ({ checkout: "Checkout", whatsapp: "WhatsApp", rastro: "Rastro", email: "E-mail" })[grupo]).join(", "), href: `/conexoes?g=${faltando[0]}`, icone: "conexoes" });
-  acoes.push({ titulo: "Buscar negócios novos", texto: "Sem site e com nota boa costumam ser o melhor alvo.", href: "/rastro", icone: "rastro" });
+  if (faltando.length) acoes.push({ titulo: `Falta ligar ${faltando.length === 1 ? "1 conexão" : `${faltando.length} conexões`}`, texto: faltando.map((grupo) => ({ checkout: "Checkout", whatsapp: "WhatsApp", busca: "Busca", email: "E-mail" })[grupo]).join(", "), href: `/conexoes?g=${faltando[0]}`, icone: "conexoes" });
+  acoes.push({ titulo: "Buscar negócios novos", texto: "Sem site e com nota boa costumam ser o melhor alvo.", href: "/busca", icone: "radar" });
 
   return <div className={styles.conteudo}>{(
     <>
@@ -43,7 +43,7 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
             {total ? <>Esta semana entraram <b className="font-semibold text-tinta">{a.encontrados}</b> negócios e {a.fechados ? <b className="font-semibold text-ok">{brl(a.receita)}</b> : "nenhum fechamento ainda"}{a.fechados ? " fechados." : "."}</> : "A esteira está vazia. Bora achar os primeiros negócios."}
           </p>
         </div>
-        <Link href="/rastro" className="btn btn-acao btn-lg"><Icone nome="rastro" /> Buscar negócios</Link>
+        <Link href="/busca" className="btn btn-acao btn-lg"><Icone nome="radar" /> Buscar negócios</Link>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -74,7 +74,7 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
 
       <section className="mt-10">
         <h2 className="mb-4 text-[19px]">Acontecendo</h2>
-        {feedComNegocio.length ? <ol className="caixa escalonado divide-y divide-linha">{feedComNegocio.map((evento) => <li key={evento.id}><Link href={`/negocios/${evento.negocio!.id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-rebaixo/50"><Avatar nome={evento.negocio!.nome} tamanho={36} /><span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><b className="font-semibold">{evento.negocio!.nome}</b> <span className="text-tinta-2">· {evento.texto}</span></span><span className="text-[12px] text-tinta-3">{evento.agenteNome ?? evento.agente}</span></span><span className="shrink-0 text-[12px] text-tinta-3">{quando(evento.criadoEm)}</span></Link></li>)}</ol> : <Vazio icone="atividade" titulo="Nada aconteceu ainda" texto="Tudo que você ou um agente fizer aparece aqui, em tempo real." acao={<Link href="/rastro" className="btn btn-acao">Abrir o Rastro</Link>} />}
+        {feedComNegocio.length ? <ol className="caixa escalonado divide-y divide-linha">{feedComNegocio.map((evento) => <li key={evento.id}><Link href={`/negocios/${evento.negocio!.id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-rebaixo/50"><Avatar nome={evento.negocio!.nome} tamanho={36} /><span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><b className="font-semibold">{evento.negocio!.nome}</b> <span className="text-tinta-2">· {evento.texto}</span></span><span className="text-[12px] text-tinta-3">{evento.agenteNome ?? evento.agente}</span></span><span className="shrink-0 text-[12px] text-tinta-3">{quando(evento.criadoEm)}</span></Link></li>)}</ol> : <Vazio icone="atividade" titulo="Nada aconteceu ainda" texto="Tudo que você ou um agente fizer aparece aqui, em tempo real." acao={<Link href="/busca" className="btn btn-acao">Abrir a Busca</Link>} />}
       </section>
     </>
   )}</div>;

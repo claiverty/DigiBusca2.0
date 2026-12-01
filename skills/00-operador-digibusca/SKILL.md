@@ -17,7 +17,7 @@ Toda chamada leva `Authorization: Bearer <SUA_CHAVE>`. Dinheiro sempre em centav
 
 ## Rotina do dia (nesta ordem)
 1. **Responder quem respondeu.** `GET /api/v1/conversas/novas?desde=<última vez>`. Para cada resposta: leia a ficha (`GET /api/v1/negocios/{id}`), escreva seguindo as skills 03 e 04, confira em `POST /api/v1/lista-negra/checar` e envie em `POST /api/v1/conversas/enviar`. Resposta com `midia: "audio"` traz o que a pessoa falou em `transcricao`: responda ao conteúdo, sem comentar que era áudio. Se a IA interna estiver ligada (`GET /api/v1/conversas/ia`, modo diferente de `desligado`), não responda por cima dela: revise os rascunhos em `GET /api/v1/conversas/rascunhos`.
-2. **Achar negócios novos.** `POST /api/v1/rastro` com `{ "tipo": "...", "cidade": "...", "limite": 5, "adicionar": true }`. Ele já pula quem está na esteira. Prefira quem tem nota alta e **não tem site**.
+2. **Achar negócios novos.** `POST /api/v1/busca` com `{ "tipo": "...", "cidade": "...", "limite": 5, "adicionar": true }`. Ele já pula quem está na esteira. Prefira quem tem nota alta e **não tem site**.
 3. **Pesquisar antes de abordar** (skill 02). Anote o que achou: `POST /api/v1/negocios/{id}/notas`.
 4. **Gerar a prévia.** `GET /api/v1/modelos` → escolha o modelo que combina com o nicho → `POST /api/v1/previas { negocioId, modeloId, valores }`. Use o `link` devolvido.
 5. **Primeira mensagem** (skill 01): curta, sem pitch, sem preço. Envie por `POST /api/v1/conversas/enviar`. Respeite o 409: o sistema espaça as primeiras mensagens sozinho.

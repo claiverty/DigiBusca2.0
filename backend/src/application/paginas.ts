@@ -40,7 +40,7 @@ const MENU = [
     itens: [
       { href: "/", nome: "Visão geral", icone: "visao" },
       { href: "/esteira", nome: "Esteira", icone: "esteira" },
-      { href: "/rastro", nome: "Rastro", icone: "rastro" },
+      { href: "/busca", nome: "Busca", icone: "radar" },
       { href: "/conversas", nome: "Conversas", icone: "conversas" },
       { href: "/travas", nome: "Travas", icone: "escudo" },
     ],
@@ -85,7 +85,7 @@ export async function carregarPainel() {
   const conexoes = {
     checkout: !!resumo.checkout?.ativo,
     whatsapp: !!resumo.whatsapp?.ativo,
-    rastro: !!resumo.rastro?.ativo,
+    busca: !!resumo.busca?.ativo,
     email: !!resumo.email?.ativo,
   };
   return { usuario, geral, resumo, naoLidas, grupos, conexoes };
@@ -274,11 +274,11 @@ export async function carregarListaNegra() {
   return { itens };
 }
 
-export async function carregarRastro() {
+export async function carregarBusca() {
   await exigirUsuario();
   const [configurado, achados] = await Promise.all([
-    ativo("rastro"),
-    db.negocio.count({ where: { origem: "rastro" } }),
+    ativo("busca"),
+    db.negocio.count({ where: { origem: "busca" } }),
   ]);
   return { cfg: !!configurado, achados };
 }
@@ -658,7 +658,7 @@ export async function carregarInstalacao() {
 const PASSOS_INSTALACAO: { id: GrupoId | "pronto"; nome: string }[] = [
   { id: "checkout", nome: "Checkout" },
   { id: "whatsapp", nome: "WhatsApp" },
-  { id: "rastro", nome: "Rastro" },
+  { id: "busca", nome: "Busca" },
   { id: "email", nome: "E-mail" },
   { id: "pronto", nome: "Pronto" },
 ];

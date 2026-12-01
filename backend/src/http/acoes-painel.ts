@@ -57,7 +57,7 @@ const permitidas: Record<string, Acao> = {
   salvarSistema: material.salvarSistema,
   novoUsuario: material.novoUsuario,
   removerUsuario: material.removerUsuario,
-  buscarNoRastro: operacao.buscarNoRastro,
+  buscarNoGoogleMaps: operacao.buscarNoGoogleMaps,
   adicionarLugar: operacao.adicionarLugar,
   novoNegocio: operacao.novoNegocio,
   editarNegocio: operacao.editarNegocio,

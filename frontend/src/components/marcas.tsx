@@ -9,7 +9,7 @@ const ICONES: Record<string, SimpleIcon> = {
   baileys: siWhatsapp,
   whatsapp: siWhatsapp,
   meta: siMeta,
-  rastro: siGooglemaps,
+  busca: siGooglemaps,
   maps: siGooglemaps,
   resend: siResend,
   supabase: siSupabase,

@@ -40,7 +40,7 @@ firebase deploy --only firestore
 
 ## Publicação
 
-O endereço público é `https://digibusca.digiuptech.com.br`. A Cloudflare mantém o Worker de entrada e serve os arquivos de `frontend/public/` e `frontend/.next/static/`. O Worker encaminha páginas, rotas de API e ações do painel para o Next.js na VPS HostGator. O backend e os serviços Rastro, WhatsApp e voz rodam juntos pela configuração Docker Compose existente; o Firestore continua sendo o banco remoto.
+O endereço público é `https://digibusca.digiuptech.com.br`. A Cloudflare mantém o Worker de entrada e serve os arquivos de `frontend/public/` e `frontend/.next/static/`. O Worker encaminha páginas, rotas de API e ações do painel para o Next.js na VPS HostGator. O backend e os serviços de busca, WhatsApp e voz rodam juntos pela configuração Docker Compose existente; o Firestore continua sendo o banco remoto.
 
 O GitHub Actions publica primeiro o backend na VPS e depois atualiza os arquivos estáticos e o Worker na Cloudflare. Cada push em `main` inicia o fluxo. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git.
 
@@ -76,14 +76,14 @@ backend/src/
     rotas.ts              mapa dos endpoints públicos
     rotas/                implementação plana dos handlers HTTP
   integrations/          WhatsApp, checkout, IA, voz e serviços externos
-servicos/                Rastro, WhatsApp e voz
+servicos/                Busca, WhatsApp e voz
 ```
 
 O mascote de lupa usa o SVG fornecido para o projeto, embutido no componente da interface para permitir o movimento dos olhos. O movimento acompanha apenas o cursor, a lupa permanece imóvel, a piscada original é preservada, telas sensíveis ao toque mantêm os olhos centralizados e `prefers-reduced-motion` deixa o logo estático.
 
 ## Módulos disponíveis
 
-- Visão geral, esteira e busca de negócios no Google Maps pelo Rastro
+- Visão geral, esteira e busca de negócios no Google Maps pelo serviço Busca
 - Prévias de sites e modelos HTML
 - Conversas e integrações de WhatsApp
 - Checkout, cobranças e webhooks
@@ -106,4 +106,4 @@ A conexão com WhatsApp continua usando a configuração existente. Mudanças de
 | `npm run tudo` | inicia o DigiBusca e os serviços instalados |
 | `npm run senha` | troca a senha de uma conta pelo terminal |
 
-O serviço Rastro, o serviço de WhatsApp por Baileys e o serviço de voz local ficam em `servicos/` e podem ser instalados separadamente pelo assistente.
+A busca de negócios no Google Maps, o serviço de WhatsApp por Baileys e o serviço de voz local ficam em `servicos/` e podem ser instalados separadamente pelo assistente.

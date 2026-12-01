@@ -7,7 +7,7 @@ class BrowserManager {
   private active = 0;
   private waiters: Array<() => void> = [];
   private sessions = new Map<string, Page>();
-  readonly profileDir = path.resolve(process.cwd(), ".local", "rastro-profile");
+  readonly profileDir = path.resolve(process.cwd(), ".local", "busca-profile");
 
   private async getContext() {
     return this.context ||= (async () => {
@@ -33,5 +33,5 @@ class BrowserManager {
   async executablePath() { return chromium.executablePath(); }
 }
 
-const globalState = globalThis as unknown as { rastroMapsBrowser?: BrowserManager };
-export const mapsBrowser = globalState.rastroMapsBrowser ||= new BrowserManager();
+const globalState = globalThis as unknown as { buscaMapsBrowser?: BrowserManager };
+export const mapsBrowser = globalState.buscaMapsBrowser ||= new BrowserManager();

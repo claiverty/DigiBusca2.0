@@ -29,4 +29,4 @@ docker compose \
   --project-directory "$REPO_DIR" \
   --env-file "$VPS_APP_DIR/.env" \
   -f "$REPO_DIR/docker-compose.yml" \
-  up --detach --build --wait
+  up --detach --build --wait --remove-orphans

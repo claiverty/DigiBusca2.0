@@ -2,11 +2,11 @@
 
 import type { Resultado } from "@/backend/application/resultado";
 import type { ResultadoBusca } from "@/backend/application/acoes-operacao";
-import type { Lugar } from "@/backend/integrations/rastro";
+import type { Lugar } from "@/backend/integrations/busca";
 import { chamarAcao, chamarAcaoSemRetorno } from "@/services/transporte";
 
-export function buscarNoRastro(estado: ResultadoBusca, formulario: FormData): Promise<ResultadoBusca> {
-  return chamarAcao<ResultadoBusca>("buscarNoRastro", estado, formulario);
+export function buscarNoGoogleMaps(estado: ResultadoBusca, formulario: FormData): Promise<ResultadoBusca> {
+  return chamarAcao<ResultadoBusca>("buscarNoGoogleMaps", estado, formulario);
 }
 
 export function adicionarLugar(lugar: Lugar, cidade: string): Promise<Resultado> {

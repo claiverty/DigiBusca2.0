@@ -9,7 +9,7 @@ type Props = Awaited<ReturnType<typeof carregarInstalacao>>;
 
 export default function InstalacaoPage(_props: Props) {
   return <div className={styles.conteudo}>{(
-    <TelaAcesso nomeSistema="DigiBusca" titulo="Vamos instalar" sub={<>Primeiro, a sua conta. Depois você liga checkout, WhatsApp, Rastro e e-mail, um por vez, e pode pular qualquer um.</>}>
+    <TelaAcesso nomeSistema="DigiBusca" titulo="Vamos instalar" sub={<>Primeiro, a sua conta. Depois você liga checkout, WhatsApp, Busca e e-mail, um por vez, e pode pular qualquer um.</>}>
       <Form acao={instalar} className="flex flex-col gap-4">
         <Campo rotulo="Seu nome">
           <input name="nome" className="campo" autoComplete="name" required />

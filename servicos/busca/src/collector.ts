@@ -1,5 +1,5 @@
 /**
- * Coletor próprio do Rastro: abre direto https://www.google.com/maps/search/<busca> (sem digitar na caixa de busca)
+ * Coletor do serviço Busca: abre direto https://www.google.com/maps/search/<busca> (sem digitar na caixa de busca)
  * e usa os selectors.ts e o parser.ts de src/maps/.
  */
 import type { Page } from "playwright";
@@ -60,10 +60,10 @@ async function collectLinks(page: Page, input: CollectInput, wanted: number) {
 
 export async function collectPlaces(input: CollectInput): Promise<MapsLead[]> {
   const started = Date.now();
-  const log = (step: string) => console.log(`[rastro] ${((Date.now() - started) / 1000).toFixed(1)}s ${step}`);
+  const log = (step: string) => console.log(`[busca] ${((Date.now() - started) / 1000).toFixed(1)}s ${step}`);
   const page = await mapsBrowser.page(input.sessionId); let retain = false;
   // O parser do Reach faz getAttribute/textContent em elementos opcionais (site, categoria); sem eles, o Playwright
-  // espera o timeout padrão de 30 s em cada um. Nesta aba do Rastro, o padrão cai para 4 s (navegações têm o seu próprio).
+  // espera o timeout padrão de 30 s em cada um. Nesta aba do serviço Busca, o padrão cai para 4 s (navegações têm o seu próprio).
   page.setDefaultTimeout(4_000);
   log("navegador pronto");
   try {

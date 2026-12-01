@@ -34,7 +34,7 @@ import * as rotaApiV1Negocios from "./rotas/api-v1-negocios";
 import * as rotaApiV1OpenapiJson from "./rotas/api-v1-openapi-json";
 import * as rotaApiV1PreviasPorId from "./rotas/api-v1-previas-por-id";
 import * as rotaApiV1Previas from "./rotas/api-v1-previas";
-import * as rotaApiV1Rastro from "./rotas/api-v1-rastro";
+import * as rotaApiV1Busca from "./rotas/api-v1-busca";
 import * as rotaApiV1 from "./rotas/api-v1";
 import * as rotaApiV1Sistema from "./rotas/api-v1-sistema";
 import * as rotaApiV1SistemaSenha from "./rotas/api-v1-sistema-senha";
@@ -97,7 +97,7 @@ export const ROTAS_API: DefinicaoRotaApi[] = [
   { caminho: "/api/v1/openapi.json", handlers: { GET: rotaApiV1OpenapiJson.GET as Handler }, especificidade: 3 },
   { caminho: "/api/v1/previas/[id]", handlers: { PATCH: rotaApiV1PreviasPorId.PATCH as Handler }, especificidade: 3 },
   { caminho: "/api/v1/previas", handlers: { GET: rotaApiV1Previas.GET as Handler, POST: rotaApiV1Previas.POST as Handler }, especificidade: 3 },
-  { caminho: "/api/v1/rastro", handlers: { POST: rotaApiV1Rastro.POST as Handler }, especificidade: 3 },
+  { caminho: "/api/v1/busca", handlers: { POST: rotaApiV1Busca.POST as Handler }, especificidade: 3 },
   { caminho: "/api/v1", handlers: { GET: rotaApiV1.GET as Handler }, especificidade: 2 },
   { caminho: "/api/v1/sistema", handlers: { GET: rotaApiV1Sistema.GET as Handler, PUT: rotaApiV1Sistema.PUT as Handler }, especificidade: 3 },
   { caminho: "/api/v1/sistema/senha", handlers: { POST: rotaApiV1SistemaSenha.POST as Handler }, especificidade: 4 },

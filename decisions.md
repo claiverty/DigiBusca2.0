@@ -10,3 +10,4 @@
 | 2026-12-01 | Comportamento | Preservar as funcionalidades existentes; alterações de produto e integrações serão decididas separadamente. |
 | 2026-12-01 | WhatsApp | Manter a integração atual nesta etapa. |
 | 2026-12-01 | Marca | Usar o mascote de lupa fornecido, preservar a piscada e mover apenas os olhos conforme o cursor. |
+| 2026-12-01 | Serviço | Usar Busca como nome do serviço de prospecção no Google Maps. |

@@ -37,11 +37,11 @@ async function lerJson<T>(chave: string, padrao: T): Promise<T> {
 // ---------------------------------------------------------------- integrações
 
 /**
- * Rastro e WhatsApp (Baileys) vêm pré-ligados pelo .env que o `npm run setup`
+ * Busca e WhatsApp (Baileys) vêm pré-ligados pelo .env que o `npm run setup`
  * escreve: assim funcionam na primeira vez, sem colar token nenhum.
  */
 function doAmbiente(g: GrupoId, p: string): Valores | null {
-  if (g === "rastro" && p === "rastro" && process.env.RASTRO_TOKEN) return { url: process.env.RASTRO_URL || "http://127.0.0.1:4310", token: process.env.RASTRO_TOKEN };
+  if (g === "busca" && p === "busca" && process.env.BUSCA_TOKEN) return { url: process.env.BUSCA_URL || "http://127.0.0.1:4310", token: process.env.BUSCA_TOKEN };
   if (g === "whatsapp" && p === "baileys" && process.env.WHATSAPP_TOKEN) return { url: process.env.WHATSAPP_URL || "http://127.0.0.1:4320", token: process.env.WHATSAPP_TOKEN };
   if (g === "voz" && p === "local" && process.env.VOZ_TOKEN) return { url: process.env.VOZ_URL || "http://127.0.0.1:4330", token: process.env.VOZ_TOKEN, voz: "dii", velocidade: "1.0" };
   return null;
@@ -69,7 +69,9 @@ export async function ativo(g: GrupoId): Promise<{ id: string; valores: Valores 
 }
 
 export async function definirAtivo(g: GrupoId, p: string | null) {
-  if (p === null) await db.config.deleteMany({ where: { chave: `ativo.${g}` } });
+  if (p === null) {
+    await db.config.deleteMany({ where: { chave: `ativo.${g}` } });
+  }
   else await gravar(`ativo.${g}`, p);
 }
 
@@ -108,9 +110,10 @@ export async function resumoIntegracoes() {
   const r: Record<string, { ativo: string | null; provedores: Record<string, Record<string, ResumoCampo>> }> = {};
   for (const g of GRUPOS) {
     r[g.id] = { ativo: ativos.find((a) => a.chave === `ativo.${g.id}`)?.valor ?? null, provedores: {} };
-    if (!g.multiplo && linhas.some((l) => l.chave === `integracao.${g.id}.${g.provedores[0].id}`)) r[g.id].ativo = g.provedores[0].id;
+    const chaveAtual = `integracao.${g.id}.${g.provedores[0].id}`;
+    if (!g.multiplo && linhas.some((l) => l.chave === chaveAtual)) r[g.id].ativo = g.provedores[0].id;
   }
-  for (const [g, p] of [["rastro", "rastro"], ["whatsapp", "baileys"], ["voz", "local"]] as [GrupoId, string][]) {
+  for (const [g, p] of [["busca", "busca"], ["whatsapp", "baileys"], ["voz", "local"]] as [GrupoId, string][]) {
     const amb = doAmbiente(g, p);
     if (!amb || linhas.some((l) => l.chave === `integracao.${g}.${p}`)) continue;
     r[g].provedores[p] = { url: { id: "url", preenchido: true, mostra: String(amb.url) }, token: { id: "token", preenchido: true, mostra: `••••${String(amb.token).slice(-4)} (.env)` }, ...(amb.voz ? { voz: { id: "voz", preenchido: true, mostra: String(amb.voz) } } : {}) };

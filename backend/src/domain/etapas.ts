@@ -1,6 +1,6 @@
 /** Colunas da esteira, na ordem. Compartilhado entre servidor e tela. */
 export const ETAPAS = [
-  { id: "ENCONTRADO", nome: "Encontrado", dica: "Veio do Rastro, da API ou foi cadastrado" },
+  { id: "ENCONTRADO", nome: "Encontrado", dica: "Veio da Busca, da API ou foi cadastrado" },
   { id: "PREVIA_PRONTA", nome: "Prévia pronta", dica: "Tem página gerada esperando envio" },
   { id: "CONTATADO", nome: "Contatado", dica: "Recebeu a primeira mensagem" },
   { id: "RESPONDEU", nome: "Respondeu", dica: "Uma pessoa respondeu" },
@@ -25,7 +25,7 @@ export const NOME_MOTIVO = Object.fromEntries(MOTIVOS.map((m) => [m.id, m.nome])
 export const ehMotivo = (v: unknown): v is Motivo => typeof v === "string" && MOTIVOS.some((m) => m.id === v);
 
 export const AGENTES: Record<string, string> = {
-  RASTRO: "Rastro",
+  BUSCA: "Busca",
   PREVIAS: "Prévias",
   CONVERSA: "Conversa",
   CHECKOUT: "Checkout",

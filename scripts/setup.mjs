@@ -46,23 +46,24 @@ const env = {
   GOOGLE_APPLICATION_CREDENTIALS,
   APP_SECRET: atual.APP_SECRET || token(),
   APP_URL,
-  RASTRO_URL: atual.RASTRO_URL || "http://127.0.0.1:4310",
-  RASTRO_TOKEN: atual.RASTRO_TOKEN || token(),
+  BUSCA_URL: atual.BUSCA_URL || "http://127.0.0.1:4310",
+  BUSCA_TOKEN: atual.BUSCA_TOKEN || token(),
   WHATSAPP_URL: atual.WHATSAPP_URL || "http://127.0.0.1:4320",
   WHATSAPP_TOKEN: atual.WHATSAPP_TOKEN || token(),
   VOZ_URL: atual.VOZ_URL || "http://127.0.0.1:4330",
   VOZ_TOKEN: atual.VOZ_TOKEN || token(),
 };
 escreverEnv(".env", env, "# Gerado pelo npm run setup. Não suba este arquivo para o GitHub.\n");
-escreverEnv("servicos/rastro/.env", { RASTRO_PORT: new URL(env.RASTRO_URL).port || "4310", RASTRO_TOKEN: env.RASTRO_TOKEN, RASTRO_LIMITE_HORA: "20", RASTRO_MAX_RESULTADOS: "20", GOOGLE_MAPS_HEADLESS: lerEnv("servicos/rastro/.env").GOOGLE_MAPS_HEADLESS ?? "0" });
+const buscaAnterior = lerEnv("servicos/busca/.env");
+escreverEnv("servicos/busca/.env", { BUSCA_PORT: new URL(env.BUSCA_URL).port || "4310", BUSCA_TOKEN: env.BUSCA_TOKEN, BUSCA_LIMITE_HORA: buscaAnterior.BUSCA_LIMITE_HORA || "20", BUSCA_MAX_RESULTADOS: buscaAnterior.BUSCA_MAX_RESULTADOS || "20", GOOGLE_MAPS_HEADLESS: buscaAnterior.GOOGLE_MAPS_HEADLESS ?? "0" });
 escreverEnv("servicos/voz/.env", { VOZ_PORT: new URL(env.VOZ_URL).port || "4330", VOZ_TOKEN: env.VOZ_TOKEN });
 escreverEnv("servicos/whatsapp/.env", { WHATSAPP_PORT: new URL(env.WHATSAPP_URL).port || "4320", WHATSAPP_TOKEN: env.WHATSAPP_TOKEN, APP_URL: "http://127.0.0.1:3000" });
 console.log("\n  ✓ .env escrito; configure uma identidade com acesso ao Firestore no ambiente de execução.");
 
-if (await sim("\n  Instalar o Rastro (busca no Google Maps, baixa o Chromium ~150 MB)?")) {
-  rodar("npm install --no-audit --no-fund", path.join(raiz, "servicos/rastro"));
-  rodar("npx playwright install chromium", path.join(raiz, "servicos/rastro"));
-  console.log("  ✓ Rastro pronto");
+if (await sim("\n  Instalar a Busca no Google Maps (baixa o Chromium ~150 MB)?")) {
+  rodar("npm install --no-audit --no-fund", path.join(raiz, "servicos/busca"));
+  rodar("npx playwright install chromium", path.join(raiz, "servicos/busca"));
+  console.log("  ✓ Busca pronto");
 }
 if (await sim("  Instalar o serviço do WhatsApp por QR code (Baileys)?")) {
   rodar("npm install --no-audit --no-fund", path.join(raiz, "servicos/whatsapp"));

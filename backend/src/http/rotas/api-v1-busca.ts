@@ -3,7 +3,7 @@ import { z } from "zod";
 import { autorDe, corpo, ErroApi, ok, rota } from "@/backend/http/api";
 import { db } from "@/backend/data/firestore";
 import { criarNegocio, registrarEvento } from "@/backend/application/negocios";
-import { buscarPorNome, buscarPorTipo, RastroErro } from "@/backend/integrations/rastro";
+import { buscarPorNome, buscarPorTipo, BuscaErro } from "@/backend/integrations/busca";
 import { normalizarNumero } from "@/backend/domain/telefone";
 
 
@@ -18,18 +18,18 @@ export const POST = rota(async (req, quem) => {
       lugares = await buscarPorTipo(d.tipo!, d.cidade, d.semSite ? Math.min(20, d.limite * 3) : d.limite, ja.map((x) => x.placeId!));
     }
   } catch (e) {
-    if (e instanceof RastroErro) throw new ErroApi(e.status, e.motivo, e.message);
+    if (e instanceof BuscaErro) throw new ErroApi(e.status, e.motivo, e.message);
     throw e;
   }
   if (d.semSite) lugares = lugares.filter((l) => !l.site).slice(0, d.limite);
-  const autor = { ...autorDe(quem), agente: "RASTRO" };
+  const autor = { ...autorDe(quem), agente: "BUSCA" };
   const saida = [];
   for (const l of lugares) {
     if (!d.adicionar) {
       saida.push({ ...l, negocioId: (await db.negocio.findFirst({ where: { placeId: l.placeId ?? "-" }, select: { id: true } }))?.id ?? null });
       continue;
     }
-    const r = await criarNegocio({ nome: l.nome, telefone: l.telefone, whatsapp: normalizarNumero(l.telefone), cidade: d.cidade, categoria: l.categoria, endereco: l.endereco, site: l.site, nota: l.nota, avaliacoes: l.totalAvaliacoes, linkMaps: l.linkMaps, placeId: l.placeId, origem: "rastro" }, autor);
+    const r = await criarNegocio({ nome: l.nome, telefone: l.telefone, whatsapp: normalizarNumero(l.telefone), cidade: d.cidade, categoria: l.categoria, endereco: l.endereco, site: l.site, nota: l.nota, avaliacoes: l.totalAvaliacoes, linkMaps: l.linkMaps, placeId: l.placeId, origem: "busca" }, autor);
     if (r.novo) await registrarEvento({ negocioId: r.negocio.id, ...autor, tipo: "BUSCA", texto: `Achado no Maps buscando "${d.tipo ?? d.nome}" em ${d.cidade}` });
     saida.push({ ...l, negocioId: r.negocio.id, novo: r.novo });
   }

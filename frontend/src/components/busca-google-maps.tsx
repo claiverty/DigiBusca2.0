@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 
-import { adicionarLugar, buscarNoRastro } from "@/services/operacao";
+import { adicionarLugar, buscarNoGoogleMaps } from "@/services/operacao";
 import { CampoCidade } from "@/components/campo-cidade";
 import { Mascote } from "@/components/mascote";
-import type { Lugar } from "@/backend/integrations/rastro";
+import type { Lugar } from "@/backend/integrations/busca";
 
 const SUGESTOES = ["barbearia", "clínica de estética", "pet shop", "dentista", "advogado", "nutricionista", "academia", "restaurante"];
 
@@ -31,7 +31,7 @@ function Carregando() {
         <Mascote tamanho={72} />
         <div>
           <p className="display text-[18px]">Buscando no Google Maps…</p>
-          <p className="mt-1 text-[14px] text-tinta-3">O Rastro percorre o Maps como uma pessoa faria, um lugar por vez. Leva de 20 s a 1 min.</p>
+          <p className="mt-1 text-[14px] text-tinta-3">A Busca percorre o Maps como uma pessoa faria, um lugar por vez. Leva de 20 s a 1 min.</p>
         </div>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -43,8 +43,8 @@ function Carregando() {
   );
 }
 
-export function BuscaRastro() {
-  const [estado, buscar] = useActionState(buscarNoRastro, null);
+export function BuscaGoogleMaps() {
+  const [estado, buscar] = useActionState(buscarNoGoogleMaps, null);
   const [modo, setModo] = useState<"tipo" | "nome">("tipo");
   const [cidade, setCidade] = useState("");
   const [termo, setTermo] = useState("");

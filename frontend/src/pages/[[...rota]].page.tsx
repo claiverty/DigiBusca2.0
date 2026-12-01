@@ -29,7 +29,7 @@ const ConversasPage = dynamic(() => import("@/pages/ConversasPage"));
 const NegocioPage = dynamic(() => import("@/pages/NegocioPage"));
 const PreviasPage = dynamic(() => import("@/pages/PreviasPage"));
 const ModeloPage = dynamic(() => import("@/pages/ModeloPage"));
-const RastroPage = dynamic(() => import("@/pages/RastroPage"));
+const BuscaPage = dynamic(() => import("@/pages/BuscaPage"));
 const SkillsPage = dynamic(() => import("@/pages/SkillsPage"));
 const SkillPage = dynamic(() => import("@/pages/SkillPage"));
 const TravasPage = dynamic(() => import("@/pages/TravasPage"));
@@ -49,7 +49,7 @@ type PaginaId =
   | "previas"
   | "modelo-novo"
   | "modelo"
-  | "rastro"
+  | "busca"
   | "skill-nova"
   | "skill"
   | "skills"
@@ -79,7 +79,7 @@ const TELAS: Record<PaginaId, ComponentType<any>> = {
   previas: PreviasPage,
   "modelo-novo": NovoModeloPage,
   modelo: ModeloPage,
-  rastro: RastroPage,
+  busca: BuscaPage,
   "skill-nova": NovaSkillPage,
   skill: SkillPage,
   skills: SkillsPage,
@@ -107,7 +107,7 @@ const TITULOS: Record<PaginaId, string> = {
   previas: "Prévias e modelos · DigiBusca",
   "modelo-novo": "Novo modelo · DigiBusca",
   modelo: "Editar modelo · DigiBusca",
-  rastro: "Rastro · DigiBusca",
+  busca: "Busca · DigiBusca",
   "skill-nova": "Nova skill · DigiBusca",
   skill: "Skill · DigiBusca",
   skills: "Skills · DigiBusca",
@@ -139,7 +139,7 @@ function identificar(segmentos: string[]): { id: PaginaId; argumentos: unknown[]
       esteira: { id: "esteira", protegida: true },
       "lista-negra": { id: "lista-negra", protegida: true },
       previas: { id: "previas", protegida: true },
-      rastro: { id: "rastro", protegida: true },
+      busca: { id: "busca", protegida: true },
       skills: { id: "skills", protegida: true },
       travas: { id: "travas", protegida: true },
       entrar: { id: "entrar", protegida: false },
@@ -181,7 +181,7 @@ async function carregar(modulo: MapaCarregadores, id: PaginaId, argumentos: unkn
     case "negocio": return modulo.carregarNegocio(argumentos[0]);
     case "previas": return modulo.carregarPrevias();
     case "modelo": return modulo.carregarModelo(argumentos[0]);
-    case "rastro": return modulo.carregarRastro();
+    case "busca": return modulo.carregarBusca();
     case "skill": return modulo.carregarSkill(argumentos[0]);
     case "skills": return modulo.carregarSkills();
     case "travas": return modulo.carregarTravas();

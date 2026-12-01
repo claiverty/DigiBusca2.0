@@ -2,7 +2,7 @@
 module.exports = {
   apps: [
     { name: "digibusca", script: "node_modules/next/dist/bin/next", args: "start -p 3000", env: { NODE_ENV: "production" } },
-    { name: "digibusca-rastro", cwd: "servicos/rastro", script: "npm", args: "start", env: { GOOGLE_MAPS_HEADLESS: "1" } },
+    { name: "digibusca-busca", cwd: "servicos/busca", script: "npm", args: "start", env: { GOOGLE_MAPS_HEADLESS: "1" } },
     { name: "digibusca-whatsapp", cwd: "servicos/whatsapp", script: "npm", args: "start" },
     { name: "digibusca-voz", cwd: "servicos/voz", script: "npm", args: "start" },
   ],

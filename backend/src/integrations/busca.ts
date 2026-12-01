@@ -1,7 +1,7 @@
 
 import { ativo } from "@/backend/config/app";
 
-/** Lugar como o Rastro devolve. */
+/** Lugar devolvido pelo serviço de busca. */
 export type Lugar = {
   placeId: string | null;
   nome: string;
@@ -14,7 +14,7 @@ export type Lugar = {
   categoria: string | null;
 };
 
-export class RastroErro extends Error {
+export class BuscaErro extends Error {
   constructor(
     readonly motivo: string,
     mensagem: string,
@@ -25,34 +25,34 @@ export class RastroErro extends Error {
 }
 
 const EXPLICA: Record<string, string> = {
-  captcha: "O Google pediu verificação humana. Abra a janela do Chromium do Rastro e resolva o captcha.",
-  acao_manual: "O Google Maps pediu uma ação manual na janela do Rastro.",
-  limite_por_hora: "Limite de buscas por hora do Rastro atingido. Espere um pouco.",
+  captcha: "O Google pediu verificação humana. Abra a janela do Chromium do serviço Busca e resolva o captcha.",
+  acao_manual: "O Google Maps pediu uma ação manual na janela do serviço Busca.",
+  limite_por_hora: "O limite de buscas por hora do serviço Busca foi atingido. Espere um pouco.",
   timeout: "A busca demorou demais. Tente de novo.",
-  nao_autorizado: "Token do Rastro errado. Confira em Conexões → Rastro.",
+  nao_autorizado: "Token da Busca incorreto. Confira em Conexões → Busca.",
 };
 
 async function chamar(caminho: string, corpo: unknown): Promise<Lugar[]> {
-  const cfg = await ativo("rastro");
-  const base = String(cfg?.valores.url || process.env.RASTRO_URL || "").replace(/\/+$/, "");
-  const token = String(cfg?.valores.token || process.env.RASTRO_TOKEN || "");
-  if (!base) throw new RastroErro("sem_configuracao", "O Rastro não está configurado. Ligue em Conexões → Rastro.", 503);
+  const cfg = await ativo("busca");
+  const base = String(cfg?.valores.url || process.env.BUSCA_URL || "").replace(/\/+$/, "");
+  const token = String(cfg?.valores.token || process.env.BUSCA_TOKEN || "");
+  if (!base) throw new BuscaErro("sem_configuracao", "O serviço Busca não está configurado. Ligue em Conexões → Busca.", 503);
   let r: Response;
   try {
     r = await fetch(`${base}${caminho}`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-rastro-token": token },
+      headers: { "content-type": "application/json", "x-busca-token": token },
       body: JSON.stringify(corpo),
       signal: AbortSignal.timeout(150_000),
       cache: "no-store",
     });
   } catch {
-    throw new RastroErro("fora_do_ar", `O Rastro não respondeu em ${base}. Ele está rodando? (npm run tudo, ou npm start em servicos/rastro)`, 503);
+    throw new BuscaErro("fora_do_ar", `O serviço Busca não respondeu em ${base}. Ele está rodando? (npm run tudo, ou npm start em servicos/busca)`, 503);
   }
   const dados = (await r.json().catch(() => ({}))) as { lugares?: Lugar[]; motivo?: string; detalhe?: string };
   if (!r.ok) {
     const motivo = dados.motivo ?? `http_${r.status}`;
-    throw new RastroErro(motivo, EXPLICA[motivo] ?? dados.detalhe ?? `O Rastro respondeu ${r.status}.`, r.status === 429 ? 429 : 502);
+    throw new BuscaErro(motivo, EXPLICA[motivo] ?? dados.detalhe ?? `O serviço Busca respondeu ${r.status}.`, r.status === 429 ? 429 : 502);
   }
   return dados.lugares ?? [];
 }
@@ -64,13 +64,13 @@ export const buscarPorNome = (nome: string, cidade: string) => chamar("/buscar",
 export const buscarPorTipo = (tipo: string, cidade: string, limite: number, excluir: string[] = []) =>
   chamar("/vizinhos", { tipo, cidade, limite, excluir: excluir.slice(0, 20) });
 
-export async function testarRastro(url: string, token: string) {
+export async function testarBusca(url: string, token: string) {
   try {
     const saude = await fetch(`${url.replace(/\/+$/, "")}/saude`, { signal: AbortSignal.timeout(4000) });
     if (!saude.ok) return { ok: false, mensagem: `Respondeu ${saude.status}.` };
-    const auth = await fetch(`${url.replace(/\/+$/, "")}/nada`, { method: "POST", headers: { "x-rastro-token": token }, signal: AbortSignal.timeout(4000) });
+    const auth = await fetch(`${url.replace(/\/+$/, "")}/nada`, { method: "POST", headers: { "x-busca-token": token }, signal: AbortSignal.timeout(4000) });
     if (auth.status === 401) return { ok: false, mensagem: "Está no ar, mas o token não confere." };
-    return { ok: true, mensagem: "Rastro no ar e token certo." };
+    return { ok: true, mensagem: "Serviço Busca no ar e token correto." };
   } catch {
     return { ok: false, mensagem: `Nada respondendo em ${url}.` };
   }

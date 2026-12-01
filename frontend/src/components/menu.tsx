@@ -10,7 +10,7 @@ import { Mascote } from "@/components/mascote";
 
 type Item = { href: string; nome: string; conta?: number; icone: NomeIcone };
 type Grupo = { nome: string; itens: Item[] };
-export type StatusConexoes = { checkout: boolean; whatsapp: boolean; rastro: boolean; email: boolean };
+export type StatusConexoes = { checkout: boolean; whatsapp: boolean; busca: boolean; email: boolean };
 
 /** Recolhida: só os ícones (a escolha fica no navegador; o script do <head> aplica antes de pintar). */
 function useRecolhido() {
@@ -161,7 +161,7 @@ function StatusCard({ conexoes }: { conexoes: StatusConexoes }) {
   const itens: { id: keyof StatusConexoes; nome: string }[] = [
     { id: "checkout", nome: "Checkout" },
     { id: "whatsapp", nome: "WhatsApp" },
-    { id: "rastro", nome: "Rastro" },
+    { id: "busca", nome: "Busca" },
     { id: "email", nome: "E-mail" },
   ];
   const ligadas = itens.filter((i) => conexoes[i.id]).length;

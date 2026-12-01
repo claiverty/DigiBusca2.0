@@ -37,7 +37,7 @@ export type Grupo = {
   provedores: Provedor[];
 };
 
-export type GrupoId = "checkout" | "whatsapp" | "rastro" | "email" | "ia" | "transcricao" | "voz";
+export type GrupoId = "checkout" | "whatsapp" | "busca" | "email" | "ia" | "transcricao" | "voz";
 
 export const GRUPOS: Grupo[] = [
   {
@@ -144,19 +144,19 @@ export const GRUPOS: Grupo[] = [
     ],
   },
   {
-    id: "rastro",
-    nome: "Rastro",
-    pergunta: "Onde roda o Rastro, o buscador do Google Maps?",
+    id: "busca",
+    nome: "Busca",
+    pergunta: "Onde está rodando o serviço de busca do Google Maps?",
     multiplo: false,
     provedores: [
       {
-        id: "rastro",
-        nome: "Rastro",
-        resumo: "Busca negócios no Google Maps com um Chromium de verdade. Roda no seu computador ou na VPS (servicos/rastro).",
-        servico: "servicos/rastro",
+        id: "busca",
+        nome: "Busca",
+        resumo: "Busca negócios no Google Maps usando Chromium. Roda no seu computador ou na VPS (servicos/busca).",
+        servico: "servicos/busca",
         campos: [
-          { id: "url", rotulo: "Endereço do Rastro", tipo: "url", exemplo: "http://127.0.0.1:4310" },
-          { id: "token", rotulo: "Token do Rastro", secreto: true, dica: "O mesmo RASTRO_TOKEN do servicos/rastro/.env." },
+          { id: "url", rotulo: "Endereço do serviço", tipo: "url", exemplo: "http://127.0.0.1:4310" },
+          { id: "token", rotulo: "Token do serviço", secreto: true, dica: "O mesmo BUSCA_TOKEN do arquivo servicos/busca/.env." },
         ],
       },
     ],

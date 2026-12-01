@@ -1,6 +1,6 @@
 /**
- * Rastro — buscador do Google Maps do DigiBusca (127.0.0.1 por padrão; RASTRO_HOST=0.0.0.0 no Docker).
- * Usa um coletor próprio (collector.ts, URL direta do Maps) com o parser e os seletores em src/maps/. Perfil do Chromium em .local/rastro-profile.
+ * Busca — buscador do Google Maps do DigiBusca (127.0.0.1 por padrão; BUSCA_HOST=0.0.0.0 no Docker).
+ * Usa um coletor próprio (collector.ts, URL direta do Maps) com o parser e os seletores em src/maps/. Perfil do Chromium em .local/busca-profile.
  * Uma busca por vez, pausa aleatória de 5–15 s entre buscas, máximo de 20 buscas/hora.
  */
 import http from "node:http";
@@ -12,13 +12,13 @@ import { MapsActionRequired, type MapsLead } from "./maps/types";
 
 try { process.loadEnvFile(); } catch { /* sem .env: usa só o ambiente do processo */ }
 
-const HOST = process.env.RASTRO_HOST || "127.0.0.1";
-const PORT = Number(process.env.RASTRO_PORT) || 4310;
-const TOKEN = process.env.RASTRO_TOKEN || "";
-const SESSION_ID = "rastro";
+const HOST = process.env.BUSCA_HOST || "127.0.0.1";
+const PORT = Number(process.env.BUSCA_PORT) || 4310;
+const TOKEN = process.env.BUSCA_TOKEN || "";
+const SESSION_ID = "busca";
 const SEARCH_TIMEOUT_MS = 90_000;
-const MAX_PER_HOUR = Number(process.env.RASTRO_LIMITE_HORA) || 20;
-const MAX_RESULTS = Math.min(20, Number(process.env.RASTRO_MAX_RESULTADOS) || 20);
+const MAX_PER_HOUR = Number(process.env.BUSCA_LIMITE_HORA) || 20;
+const MAX_RESULTS = Math.min(20, Number(process.env.BUSCA_MAX_RESULTADOS) || 20);
 const MAX_BODY_BYTES = 10_000;
 
 type Lugar = { placeId: string | null; nome: string; endereco: string | null; nota: number | null; totalAvaliacoes: number | null; site: string | null; telefone: string | null; linkMaps: string | null; categoria: string | null };
@@ -90,7 +90,7 @@ function send(res: http.ServerResponse, status: number, body: unknown) {
 }
 
 function authorized(req: http.IncomingMessage) {
-  const given = req.headers["x-rastro-token"];
+  const given = req.headers["x-busca-token"];
   if (!TOKEN || typeof given !== "string") return false;
   const a = Buffer.from(given); const b = Buffer.from(TOKEN);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -141,7 +141,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
 const server = http.createServer((req, res) => {
   handle(req, res).catch(error => {
     if (error instanceof HttpError) return send(res, error.status, error.body);
-    console.error("[rastro] erro na busca:", error);
+    console.error("[busca] erro na busca:", error);
     if (!res.headersSent) send(res, 500, { motivo: "erro_interno" });
   });
 });
@@ -149,8 +149,8 @@ server.requestTimeout = 0; // a fila pode segurar a requisição além do padrã
 server.headersTimeout = 30_000;
 
 server.listen(PORT, HOST, () => {
-  console.log(`[rastro] ouvindo em http://${HOST}:${PORT}`);
-  if (!TOKEN) console.warn("[rastro] RASTRO_TOKEN não definido: todas as rotas com token responderão 401.");
+  console.log(`[busca] ouvindo em http://${HOST}:${PORT}`);
+  if (!TOKEN) console.warn("[busca] BUSCA_TOKEN não definido: todas as rotas com token responderão 401.");
 });
 
 async function shutdown() {
