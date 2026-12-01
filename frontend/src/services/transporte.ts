@@ -70,6 +70,17 @@ export async function chamarAcao<T = Resultado>(nome: string, ...argumentos: unk
   }
 }
 
+/** Chama uma ação sem navegar automaticamente quando ela devolve um destino. */
+export async function chamarAcaoSemNavegar<T = Resultado>(nome: string, ...argumentos: unknown[]): Promise<T> {
+  try {
+    const { resposta, dados } = await enviar(nome, argumentos);
+    if (!resposta.ok) return { ok: false, mensagem: mensagemDaFalha(dados) } as T;
+    return dados as T;
+  } catch {
+    return { ok: false, mensagem: "Não foi possível conectar ao servidor. Tente novamente." } as T;
+  }
+}
+
 /** Chama uma ação sem estado; atualiza os dados SSR após a conclusão. */
 export async function chamarAcaoSemRetorno(nome: string, ...argumentos: unknown[]): Promise<void> {
   const { resposta, dados } = await enviar(nome, argumentos);

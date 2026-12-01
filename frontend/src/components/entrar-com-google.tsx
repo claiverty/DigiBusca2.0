@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { GoogleAuthProvider, getRedirectResult, signInWithPopup, signInWithRedirect } from "firebase/auth";
 
-import { chamarAcao } from "@/services/transporte";
+import { chamarAcaoSemNavegar } from "@/services/transporte";
 import { obterFirebaseAuth } from "@/services/firebase-cliente";
 import type { Resultado } from "@/backend/application/resultado";
 
@@ -49,7 +49,39 @@ function marcarRedirecionamento(pendente: boolean): void {
 }
 
 async function validarNoDigiBusca(idToken: string): Promise<Resultado> {
-  return chamarAcao<Resultado>("entrarComGoogle", idToken);
+  return chamarAcaoSemNavegar<Resultado>("entrarComGoogle", idToken);
+}
+
+async function aguardarSessao(): Promise<boolean> {
+  const pausas = [0, 120, 250, 500, 900, 1400];
+  for (const pausa of pausas) {
+    if (pausa) await new Promise<void>((resolver) => window.setTimeout(resolver, pausa));
+    try {
+      const resposta = await fetch("/entrar", {
+        method: "HEAD",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const caminho = new URL(resposta.url).pathname;
+      if (resposta.ok && resposta.redirected && caminho !== "/entrar") return true;
+    } catch {
+      // Tenta novamente enquanto o navegador confirma o cookie de sessão.
+    }
+  }
+  return false;
+}
+
+async function concluirLoginGoogle(idToken: string): Promise<Resultado> {
+  const resultado = await validarNoDigiBusca(idToken);
+  if (!resultado?.ok) return resultado;
+  if (!resultado.ir) return { ok: false, mensagem: "Não recebi o destino após entrar com Google." };
+
+  if (!(await aguardarSessao())) {
+    return { ok: false, mensagem: "Sua conta foi validada, mas a sessão ainda não apareceu. Atualize a página para continuar." };
+  }
+
+  window.location.assign(resultado.ir);
+  return resultado;
 }
 
 export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: string }) {
@@ -84,7 +116,7 @@ export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: st
         if (!ativo) return;
 
         setPendente(true);
-        const resultado = await validarNoDigiBusca(await usuario.getIdToken());
+        const resultado = await concluirLoginGoogle(await usuario.getIdToken());
         if (ativo && !resultado?.ok) setErro(resultado?.mensagem ?? "Não foi possível entrar com Google.");
       } catch (falha) {
         if (retornoPendente) marcarRedirecionamento(false);
@@ -117,7 +149,7 @@ export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: st
       }
 
       const credencial = await signInWithPopup(auth, provedor);
-      const resultado = await validarNoDigiBusca(await credencial.user.getIdToken());
+      const resultado = await concluirLoginGoogle(await credencial.user.getIdToken());
       if (!resultado?.ok) setErro(resultado?.mensagem ?? "Não foi possível entrar com Google.");
     } catch (falha) {
       setErro(mensagemFirebase(falha));
