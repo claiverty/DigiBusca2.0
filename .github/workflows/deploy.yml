@@ -3,7 +3,15 @@ name: Publicar DigiBusca
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - .github/workflows/deploy.yml
   workflow_dispatch:
+    inputs:
+      deploy_backend:
+        description: Atualiza os serviços da VPS junto com o frontend
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -38,6 +46,7 @@ jobs:
         run: npm run build
 
       - name: Criar imagens do backend para a VPS
+        if: github.event_name != 'workflow_dispatch' || inputs.deploy_backend
         env:
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
@@ -74,6 +83,7 @@ jobs:
 
       - name: Guardar imagens do backend
         uses: actions/upload-artifact@v4
+        if: github.event_name != 'workflow_dispatch' || inputs.deploy_backend
         with:
           name: imagens-backend
           path: ${{ runner.temp }}/digibusca-images.tar.gz
@@ -83,7 +93,7 @@ jobs:
   publicar-backend:
     name: Atualizar backend na VPS HostGator
     needs: preparar
-    if: vars.DIGIBUSCA_DEPLOY_ENABLED == 'true'
+    if: vars.DIGIBUSCA_DEPLOY_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_backend)
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
@@ -126,8 +136,8 @@ jobs:
 
   publicar-cloudflare:
     name: Publicar Worker e frontend estático
-    needs: publicar-backend
-    if: vars.DIGIBUSCA_DEPLOY_ENABLED == 'true'
+    needs: [preparar, publicar-backend]
+    if: always() && vars.DIGIBUSCA_DEPLOY_ENABLED == 'true' && needs.preparar.result == 'success' && (needs.publicar-backend.result == 'success' || needs.publicar-backend.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
@@ -177,4 +187,13 @@ jobs:
             echo "Configure a variável VPS_BACKEND_ORIGIN no GitHub." >&2
             exit 1
           fi
-          npx wrangler deploy --var "BACKEND_ORIGIN:$BACKEND_ORIGIN"
+          VERSION_TAG="github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          npx wrangler versions upload \
+            --tag "$VERSION_TAG" \
+            --message "GitHub Actions run ${GITHUB_RUN_ID}" \
+            --var "BACKEND_ORIGIN:$BACKEND_ORIGIN"
+          npx wrangler versions deploy \
+            --version-tag "$VERSION_TAG" \
+            --percentage 100 \
+            --yes \
+            --message "GitHub Actions run ${GITHUB_RUN_ID}"
