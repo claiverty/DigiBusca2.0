@@ -114,8 +114,8 @@ const TITULOS: Record<PaginaId, string> = {
   travas: "Travas · DigiBusca",
   entrar: "Entrar · DigiBusca",
   "esqueci-senha": "Trocar a senha · DigiBusca",
-  instalacao: "Instalação · DigiBusca",
-  "passo-instalacao": "Instalação · DigiBusca",
+  instalacao: "Criar conta · DigiBusca",
+  "passo-instalacao": "Configuração inicial · DigiBusca",
   pagamento: "Pagamento · DigiBusca",
   "redefinir-senha": "Nova senha · DigiBusca",
 };
@@ -144,12 +144,12 @@ function identificar(segmentos: string[]): { id: PaginaId; argumentos: unknown[]
       travas: { id: "travas", protegida: true },
       entrar: { id: "entrar", protegida: false },
       esqueci: { id: "esqueci-senha", protegida: false },
-      instalar: { id: "instalacao", protegida: false },
+      criar: { id: "instalacao", protegida: false },
     };
     const encontrada = simples[caminho];
     return encontrada ? { ...encontrada, argumentos: [] } : null;
   }
-  if (segmentos[0] === "instalar" && segmentos.length === 2) return { id: "passo-instalacao", argumentos: [segmentos[1]], protegida: false };
+  if (segmentos[0] === "configurar" && segmentos.length === 2) return { id: "passo-instalacao", argumentos: [segmentos[1]], protegida: false };
   if (segmentos[0] === "pagar" && segmentos.length === 2) return { id: "pagamento", argumentos: [segmentos[1]], protegida: false };
   if (segmentos[0] === "redefinir" && segmentos.length === 2) return { id: "redefinir-senha", argumentos: [segmentos[1]], protegida: false };
   if (segmentos[0] === "negocios" && segmentos.length === 2) {
@@ -212,6 +212,17 @@ export default function PaginaRoteada({ pagina, dados: serializados, painel: pai
 export const getServerSideProps: GetServerSideProps<Props> = async (context: GetServerSidePropsContext) => {
   const parametro = context.params?.rota;
   const segmentos = Array.isArray(parametro) ? parametro : typeof parametro === "string" ? [parametro] : [];
+  if (segmentos[0] === "instalar") {
+    if (segmentos.length === 1) return { redirect: { destination: "/criar", permanent: false } };
+    if (segmentos.length === 2) {
+      const provedor = primeiro(context.query, "p");
+      const sufixo = provedor ? `?p=${encodeURIComponent(provedor)}` : "";
+      return { redirect: { destination: `/configurar/${encodeURIComponent(segmentos[1])}${sufixo}`, permanent: false } };
+    }
+  }
+  if (segmentos.length === 1 && segmentos[0] === "configurar") {
+    return { redirect: { destination: "/configurar/checkout", permanent: false } };
+  }
   const rota = identificar(segmentos);
   if (!rota) return { notFound: true };
 
@@ -233,7 +244,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async (context: Get
     );
   } catch (erro) {
     const problema = erro as { name?: string; destino?: string; permanente?: boolean; message?: string };
-    if (problema.name === "LoginNecessario" && (problema.destino === "/entrar" || problema.destino === "/instalar")) {
+    if (problema.name === "LoginNecessario" && (problema.destino === "/entrar" || problema.destino === "/criar")) {
       return { redirect: { destination: problema.destino, permanent: false } };
     }
     if (problema.name === "RedirecionarPagina" && typeof problema.destino === "string" && problema.destino.startsWith("/")) {

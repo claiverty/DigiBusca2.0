@@ -18,7 +18,7 @@ const PASSOS: { id: GrupoId | "pronto"; nome: string }[] = [
 
 export default function PassoInstalacaoPage({ passo, p, geral, resumo, webhooks, pergunta }: Props) {
   const i = PASSOS.findIndex((x) => x.id === passo);
-  const proximo = PASSOS[i + 1] ? `/instalar/${PASSOS[i + 1].id}` : "/";
+  const proximo = PASSOS[i + 1] ? `/configurar/${PASSOS[i + 1].id}` : "/";
 
   return <div className={styles.conteudo}>{(
     <div className="min-h-[100svh]">
@@ -32,13 +32,13 @@ export default function PassoInstalacaoPage({ passo, p, geral, resumo, webhooks,
         </Link>
       </header>
       <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-8 sm:py-12">
-        <ol className="mb-10 flex flex-wrap gap-x-1 gap-y-2 text-[13px]" aria-label="Passos">
+        <ol className="mb-10 flex flex-wrap gap-x-1 gap-y-2 text-[13px]" aria-label="Etapas da configuração inicial">
           <li className="flex items-center gap-1 text-tinta-3">
             <span className="num">✓</span> Conta <span className="mx-1.5 text-linha-forte">/</span>
           </li>
           {PASSOS.map((x, j) => (
             <li key={x.id} className="flex items-center gap-1">
-              <Link href={`/instalar/${x.id}`} aria-current={j === i ? "step" : undefined} className={j === i ? "font-medium text-tinta" : resumo[x.id as GrupoId]?.ativo || j < i ? "text-tinta-3" : "text-tinta-3/70"}>
+              <Link href={`/configurar/${x.id}`} aria-current={j === i ? "step" : undefined} className={j === i ? "font-medium text-tinta" : resumo[x.id as GrupoId]?.ativo || j < i ? "text-tinta-3" : "text-tinta-3/70"}>
                 {resumo[x.id as GrupoId]?.ativo ? "✓ " : ""}
                 {x.nome}
               </Link>
@@ -56,10 +56,10 @@ export default function PassoInstalacaoPage({ passo, p, geral, resumo, webhooks,
             </p>
             <h1 className="mt-1 text-[28px] font-semibold leading-tight">{pergunta}</h1>
             <p className="mt-2 max-w-[62ch] text-[14px] text-tinta-3">
-              Cole as chaves, salve e o sistema testa na hora. Dá para trocar tudo depois em Conexões.
+              Conecte os serviços que você quer usar. Dá para trocar tudo depois em Conexões.
             </p>
             <div className="mt-7">
-              <Integracao grupoId={passo as GrupoId} resumo={resumo[passo as GrupoId]} escolhido={p} hrefDe={(id) => `/instalar/${passo}?p=${id}`} proximo={proximo} webhooks={webhooks} aberto />
+              <Integracao grupoId={passo as GrupoId} resumo={resumo[passo as GrupoId]} escolhido={p} hrefDe={(id) => `/configurar/${passo}?p=${id}`} proximo={proximo} webhooks={webhooks} aberto />
             </div>
             <div className="mt-6 flex justify-end">
               <Link href={proximo} className="btn btn-fantasma">
@@ -95,7 +95,7 @@ function Pronto({ resumo }: { resumo: Props["resumo"] }) {
                 {!ok && <span className="hidden text-[13px] text-tinta-3 sm:inline">{i.falta}</span>}
               </span>
               {!ok && (
-                <Link href={`/instalar/${i.g}`} className="link text-[14px]">
+                <Link href={`/configurar/${i.g}`} className="link text-[14px]">
                   Ligar agora
                 </Link>
               )}

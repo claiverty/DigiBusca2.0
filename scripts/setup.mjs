@@ -40,10 +40,20 @@ console.log("   Informe o Project ID do Firebase. Se o Application Default Crede
 const FIREBASE_PROJECT_ID = await perguntar("  FIREBASE_PROJECT_ID", atual.FIREBASE_PROJECT_ID || "");
 const GOOGLE_APPLICATION_CREDENTIALS = await perguntar("  Caminho para chave de serviço JSON (opcional; deixe em branco para usar ADC)", atual.GOOGLE_APPLICATION_CREDENTIALS || "");
 
+console.log("\n  Firebase Authentication no navegador (opcional; configure depois de registrar um app Web):");
+const NEXT_PUBLIC_FIREBASE_API_KEY = await perguntar("  API key pública do app Web", atual.NEXT_PUBLIC_FIREBASE_API_KEY || "");
+const NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = await perguntar("  Domínio de autenticação", atual.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "");
+const NEXT_PUBLIC_FIREBASE_PROJECT_ID = await perguntar("  Project ID público", atual.NEXT_PUBLIC_FIREBASE_PROJECT_ID || FIREBASE_PROJECT_ID);
+const NEXT_PUBLIC_FIREBASE_APP_ID = await perguntar("  App ID público", atual.NEXT_PUBLIC_FIREBASE_APP_ID || "");
+
 const APP_URL = await perguntar("\n  Endereço público do DigiBusca", atual.APP_URL || "http://localhost:3000");
 const env = {
   FIREBASE_PROJECT_ID,
   GOOGLE_APPLICATION_CREDENTIALS,
+  NEXT_PUBLIC_FIREBASE_API_KEY,
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  NEXT_PUBLIC_FIREBASE_APP_ID,
   APP_SECRET: atual.APP_SECRET || token(),
   APP_URL,
   BUSCA_URL: atual.BUSCA_URL || "http://127.0.0.1:4310",

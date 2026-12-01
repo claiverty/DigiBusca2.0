@@ -1,9 +1,10 @@
+import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
 import { z } from "zod";
 
 import type { Resultado } from "@/backend/application/resultado";
 import { enderecoPublico, instalado, salvarGeral } from "@/backend/config/app";
 import { aleatorio, conferirSenha, hashSenha, sha256 } from "@/backend/config/cripto";
-import { db } from "@/backend/data/firestore";
+import { db, obterFirebaseAdminApp } from "@/backend/data/firestore";
 import { EmailIndisponivel, enviarEmail } from "@/backend/integrations/email";
 import { semear } from "@/backend/data/semente";
 import { abrirSessao, fecharSessao } from "@/backend/config/sessao";
@@ -35,7 +36,7 @@ export async function instalar(_: Resultado, f: FormData): Promise<Resultado> {
   if (r.data.sistema) await salvarGeral({ nomeSistema: r.data.sistema });
   await semear();
   await abrirSessao(u.id, u.versaoSessao);
-  throw new RedirecionarPagina("/instalar/checkout");
+  throw new RedirecionarPagina("/configurar/checkout");
 }
 
 export async function entrar(_: Resultado, f: FormData): Promise<Resultado> {
@@ -44,6 +45,43 @@ export async function entrar(_: Resultado, f: FormData): Promise<Resultado> {
   if (!freio(`login:${email}`)) return { ok: false, mensagem: "Muitas tentativas. Espere 15 minutos." };
   const u = await db.usuario.findUnique({ where: { email } });
   if (!u || !(await conferirSenha(senha, u.senhaHash))) return { ok: false, mensagem: "E-mail ou senha não conferem." };
+  await abrirSessao(u.id, u.versaoSessao);
+  tentativas.delete(`login:${email}`);
+  throw new RedirecionarPagina("/");
+}
+
+export async function entrarComGoogle(idToken: unknown): Promise<Resultado> {
+  if (typeof idToken !== "string" || idToken.length < 100 || idToken.length > 10_000) {
+    return { ok: false, mensagem: "Não consegui validar sua conta Google. Tente novamente." };
+  }
+
+  let identidade: DecodedIdToken;
+  try {
+    identidade = await getAuth(obterFirebaseAdminApp()).verifyIdToken(idToken);
+  } catch {
+    return { ok: false, mensagem: "Não consegui validar sua conta Google. Tente novamente." };
+  }
+
+  const email = typeof identidade.email === "string" ? identidade.email.trim().toLowerCase() : "";
+  const provedor = (identidade.firebase as { sign_in_provider?: unknown } | undefined)?.sign_in_provider;
+  if (!email || identidade.email_verified !== true || provedor !== "google.com") {
+    return { ok: false, mensagem: "Use uma conta Google com e-mail verificado." };
+  }
+  if (!freio(`login:${email}`)) return { ok: false, mensagem: "Muitas tentativas. Espere 15 minutos." };
+
+  let u = await db.usuario.findUnique({ where: { email } });
+  if (!u) {
+    if (await instalado()) return { ok: false, mensagem: "Esta conta Google ainda não tem acesso ao DigiBusca." };
+    const nome = typeof identidade.name === "string" && identidade.name.trim()
+      ? identidade.name.trim().slice(0, 80)
+      : email.split("@")[0].slice(0, 80);
+    u = await db.usuario.create({ data: { nome, email, senhaHash: await hashSenha(aleatorio(32)) } });
+    await semear();
+    await abrirSessao(u.id, u.versaoSessao);
+    tentativas.delete(`login:${email}`);
+    throw new RedirecionarPagina("/configurar/checkout");
+  }
+
   await abrirSessao(u.id, u.versaoSessao);
   tentativas.delete(`login:${email}`);
   throw new RedirecionarPagina("/");

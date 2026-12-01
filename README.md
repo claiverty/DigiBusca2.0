@@ -15,14 +15,15 @@ A interface usa o Design System da DigiBusca, com uma identidade em preto e bran
 1. Crie um projeto Firebase e habilite o Cloud Firestore em modo nativo.
 2. Configure as credenciais do Firebase Admin SDK. Em desenvolvimento, use Application Default Credentials ou defina `GOOGLE_APPLICATION_CREDENTIALS` com o caminho de um arquivo de serviço guardado fora deste repositório. Em produção, prefira a identidade gerenciada da plataforma.
 3. Copie `.env.example` para `.env` e preencha `FIREBASE_PROJECT_ID`, `APP_SECRET` e `APP_URL`. O arquivo `.env` pode ser criado pelo assistente `npm run setup`.
-4. Instale e inicie o projeto:
+4. Registre um app Web no projeto Firebase e habilite Google em **Authentication → Sign-in method**. Copie o `apiKey`, `authDomain`, `projectId` e `appId` do app Web para `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_APP_ID` no `.env`. Adicione `localhost` e o domínio do app em **Authentication → Settings → Authorized domains**.
+5. Instale e inicie o projeto:
 
    ```bash
    npm install
    npm run dev
    ```
 
-5. Abra `http://localhost:3000` e crie a primeira conta.
+6. Abra `http://localhost:3000/criar` e crie a primeira conta. As conexões iniciais ficam em `/configurar/...`. Endereços antigos em `/instalar/...` redirecionam para o novo caminho.
 
 O Firestore começa vazio; as coleções surgem quando o DigiBusca grava os primeiros registros. Não há importação de dados do banco anterior. O projeto não precisa executar scripts de criação de tabelas.
 
@@ -30,7 +31,7 @@ Para ambiente local, o Firestore Emulator pode ser selecionado com `FIRESTORE_EM
 
 ## Credenciais e acesso ao Firestore
 
-O Admin SDK é usado somente em código de servidor e autentica com Application Default Credentials. Não coloque arquivos de chave de serviço no repositório nem exponha credenciais em variáveis `NEXT_PUBLIC_*`.
+O Admin SDK é usado somente em código de servidor e autentica com Application Default Credentials. Não coloque arquivos de chave de serviço nem `APP_SECRET` no repositório ou em variáveis `NEXT_PUBLIC_*`. A configuração do app Web Firebase em `NEXT_PUBLIC_*` é pública e serve apenas para inicializar o SDK de autenticação no navegador; o servidor valida o ID token com o Admin SDK antes de criar uma sessão do DigiBusca.
 
 As regras em `firestore.rules` negam acesso direto pelo cliente. As rotas e ações do Next.js acessam o Firestore com a identidade do servidor. Depois de selecionar o projeto Firebase, instale o Firebase CLI e publique as regras e os índices com:
 
@@ -46,9 +47,9 @@ O GitHub Actions publica primeiro o backend na VPS e depois atualiza os arquivos
 
 Antes do primeiro deploy:
 
-1. Na VPS, instale Docker Engine e Docker Compose. Crie a pasta indicada por `VPS_APP_DIR` e coloque nela um `.env` com `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_SECRET` e `APP_URL=https://digibusca.digiuptech.com.br`. Defina `GOOGLE_APPLICATION_CREDENTIALS` como o caminho absoluto da chave JSON na VPS, fora do clone; o Compose monta esse arquivo como somente leitura no container.
+1. Na VPS, instale Docker Engine e Docker Compose. Crie a pasta indicada por `VPS_APP_DIR` e coloque nela um `.env` com `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_SECRET` e `APP_URL=https://digibusca.digiuptech.com.br`. Defina `GOOGLE_APPLICATION_CREDENTIALS` como o caminho absoluto da chave JSON na VPS, fora do clone; o Compose monta esse arquivo como somente leitura no container. O workflow passa as variáveis públicas `NEXT_PUBLIC_FIREBASE_*` do GitHub para o build Docker na VPS; em builds manuais, preencha-as também no `.env`.
 2. Configure estes **secrets** no repositório GitHub: `CLOUDFLARE_API_TOKEN` (com permissão para editar Workers e rotas da zona), `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_PRIVATE_KEY` e `VPS_KNOWN_HOSTS`.
-3. Configure estas **variables** do repositório: `VPS_APP_DIR` (caminho absoluto da pasta na VPS) e `VPS_BACKEND_ORIGIN` (origem HTTPS da VPS, separada de `digibusca.digiuptech.com.br`, para evitar o Worker chamar a si mesmo).
+3. Configure estas **variables** do repositório: `VPS_APP_DIR` (caminho absoluto da pasta na VPS), `VPS_BACKEND_ORIGIN` (origem HTTPS da VPS, separada de `digibusca.digiuptech.com.br`, para evitar o Worker chamar a si mesmo) e as quatro variáveis `NEXT_PUBLIC_FIREBASE_*` com a configuração pública do app Web. Elas são incluídas no JavaScript dos builds do frontend.
 4. Mantenha a origem da VPS acessível por HTTPS para a Cloudflare. O Worker rejeita uma origem em HTTP.
 
 Depois que os secrets, variables, `.env` e chave Firebase estiverem prontos, defina `DIGIBUSCA_DEPLOY_ENABLED=true` nas variables do repositório. A partir daí, cada push em `main` publica as duas partes. O GitHub Actions fixa a chave SSH do servidor usando `VPS_KNOWN_HOSTS` e interrompe o deploy se a configuração estiver incompleta. Sem essa variável, o primeiro push apenas compila e prepara os artefatos.

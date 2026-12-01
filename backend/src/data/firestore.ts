@@ -1,7 +1,7 @@
 
 import { createHash } from "node:crypto";
 
-import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
+import { applicationDefault, getApps, initializeApp, type App } from "firebase-admin/app";
 import { FieldValue, getFirestore, Timestamp, type DocumentData, type Firestore, type Query, type Transaction } from "firebase-admin/firestore";
 
 import type { ClienteFirestore, ClienteDeDados, ConsultaFirestore, ModelosFirestore, NomeModeloFirestore } from "@/backend/domain/models";
@@ -64,13 +64,16 @@ function hashId(valor: unknown) {
   return createHash("sha256").update(JSON.stringify(valor)).digest("hex");
 }
 
-function appFirestore(): Firestore {
+export function obterFirebaseAdminApp(): App {
   const existente = getApps().find((app) => app.name === "[DEFAULT]");
-  const app = existente ?? initializeApp({
+  return existente ?? initializeApp({
     credential: applicationDefault(),
     ...(process.env.FIREBASE_PROJECT_ID?.trim() ? { projectId: process.env.FIREBASE_PROJECT_ID.trim() } : {}),
   });
-  return getFirestore(app);
+}
+
+function appFirestore(): Firestore {
+  return getFirestore(obterFirebaseAdminApp());
 }
 
 function ref(modelo: NomeModeloFirestore, docId: string) {

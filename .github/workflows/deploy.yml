@@ -30,6 +30,11 @@ jobs:
         run: npm ci
 
       - name: Criar build de produção
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
         run: npm run build
 
       - name: Preparar arquivos para a Cloudflare
@@ -60,9 +65,13 @@ jobs:
           VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           VPS_APP_DIR: ${{ vars.VPS_APP_DIR }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
         run: |
           set -euo pipefail
-          for nome in VPS_HOST VPS_PORT VPS_USER VPS_SSH_PRIVATE_KEY VPS_KNOWN_HOSTS VPS_APP_DIR; do
+          for nome in VPS_HOST VPS_PORT VPS_USER VPS_SSH_PRIVATE_KEY VPS_KNOWN_HOSTS VPS_APP_DIR NEXT_PUBLIC_FIREBASE_API_KEY NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN NEXT_PUBLIC_FIREBASE_PROJECT_ID NEXT_PUBLIC_FIREBASE_APP_ID; do
             if [ -z "${!nome}" ]; then
               echo "Configure a variável ou segredo $nome no GitHub." >&2
               exit 1
@@ -80,7 +89,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
             "$VPS_USER@$VPS_HOST" \
-            "VPS_APP_DIR=$(printf '%q' "$VPS_APP_DIR") bash -s" \
+            "VPS_APP_DIR=$(printf '%q' "$VPS_APP_DIR") NEXT_PUBLIC_FIREBASE_API_KEY=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_API_KEY") NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN") NEXT_PUBLIC_FIREBASE_PROJECT_ID=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_PROJECT_ID") NEXT_PUBLIC_FIREBASE_APP_ID=$(printf '%q' "$NEXT_PUBLIC_FIREBASE_APP_ID") bash -s" \
             < scripts/deploy/vps.sh
 
   publicar-cloudflare:

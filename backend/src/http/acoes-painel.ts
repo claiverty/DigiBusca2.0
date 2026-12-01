@@ -12,13 +12,14 @@ import { withRequestContext } from "@/backend/config/request-context";
 import { RedirecionarPagina } from "@/backend/application/redirecionamento";
 
 const LIMITE_CORPO = 25 * 1024 * 1024;
-const PUBLICAS = new Set(["instalar", "entrar", "pedirNovaSenha", "redefinirSenha", "gerarPixMp", "sair"]);
+const PUBLICAS = new Set(["instalar", "entrar", "entrarComGoogle", "pedirNovaSenha", "redefinirSenha", "gerarPixMp", "sair"]);
 
 type Acao = (...argumentos: any[]) => unknown;
 
 const permitidas: Record<string, Acao> = {
   instalar: acesso.instalar,
   entrar: acesso.entrar,
+  entrarComGoogle: acesso.entrarComGoogle,
   pedirNovaSenha: acesso.pedirNovaSenha,
   redefinirSenha: acesso.redefinirSenha,
   sair: acesso.sair,

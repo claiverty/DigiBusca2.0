@@ -10,7 +10,7 @@ const DURACAO_S = 60 * 60 * 24 * 30;
 const SECURE = process.env.NODE_ENV === "production" && !process.env.APP_URL?.startsWith("http://");
 
 export class LoginNecessario extends Error {
-  constructor(readonly destino: "/entrar" | "/instalar") {
+  constructor(readonly destino: "/entrar" | "/criar") {
     super(`É necessário entrar. Destino: ${destino}`);
     this.name = "LoginNecessario";
   }
@@ -74,10 +74,10 @@ export const usuarioAtual = cache(async () => {
   return { id: u.id, nome: u.nome, email: u.email };
 });
 
-/** Para páginas e ações do painel: sem instalação vai para /instalar, sem login para /entrar. */
+/** Para páginas e ações do painel: sem instalação vai para /criar, sem login para /entrar. */
 export async function exigirUsuario() {
   const u = await usuarioAtual();
   if (u) return u;
-  const destino = (await instalado()) ? "/entrar" : "/instalar";
+  const destino = (await instalado()) ? "/entrar" : "/criar";
   throw new LoginNecessario(destino);
 }

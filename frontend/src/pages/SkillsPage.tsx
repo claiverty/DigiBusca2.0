@@ -29,7 +29,7 @@ export default function SkillsPage({ skills, repoPadrao, leitura }: Props) {
     <>
       <Cabecalho sobre="Material" titulo="Skills dos agentes" sub="O manual que o seu agente lê antes de prospectar. Ele baixa as ligadas em GET /api/v1/skills."
         acoes={<>
-          <Gaveta rotulo="Recarregar pasta" icone="recarregar" botao="btn btn-linha" titulo="Pasta skills/ do projeto" descricao="Skills em skills/ entram sozinhas na instalação. Mexeu nos arquivos? Recarregue. Skill editada aqui no painel não é sobrescrita.">
+          <Gaveta rotulo="Recarregar pasta" icone="recarregar" botao="btn btn-linha" titulo="Pasta skills/ do projeto" descricao="Skills em skills/ entram sozinhas na configuração inicial. Mexeu nos arquivos? Recarregue. Skill editada aqui no painel não é sobrescrita.">
             <Form acao={recarregarPasta}><Enviar className="btn btn-acao btn-lg w-full">Recarregar agora</Enviar></Form>
           </Gaveta>
           <Gaveta rotulo="Importar do GitHub" icone="github" botao="btn btn-linha" titulo="Importar do GitHub" descricao="Toda pasta com SKILL.md vira uma skill, com os arquivos de apoio.">

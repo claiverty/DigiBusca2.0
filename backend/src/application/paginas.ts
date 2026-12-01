@@ -639,7 +639,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
 }
 
 export async function carregarEntrar() {
-  if (!(await instalado())) throw new RedirecionarPagina("/instalar");
+  if (!(await instalado())) throw new RedirecionarPagina("/criar");
   if (await usuarioAtual()) throw new RedirecionarPagina("/");
   const { nomeSistema } = await configGeral();
   return { nomeSistema };
