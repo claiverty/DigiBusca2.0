@@ -7,15 +7,15 @@ import { db } from "@/backend/data/firestore";
 
 export type Referencia = { nome: string; conteudo: string };
 
-/** Lê o frontmatter (name, description) de um SKILL.md. */
-export function lerFrontmatter(md: string): { nome: string | null; descricao: string | null } {
+/** Lê o frontmatter (name, description e slug) de uma skill. */
+export function lerFrontmatter(md: string): { nome: string | null; descricao: string | null; slug: string | null } {
   const m = md.match(/^---\s*\n([\s\S]*?)\n---/);
-  if (!m) return { nome: null, descricao: null };
+  if (!m) return { nome: null, descricao: null, slug: null };
   const campo = (k: string) => {
     const l = m[1].match(new RegExp(`^${k}:\\s*(.*)$`, "m"))?.[1]?.trim() ?? null;
     return l ? l.replace(/^["']|["']$/g, "") : null;
   };
-  return { nome: campo("name"), descricao: campo("description") };
+  return { nome: campo("name"), descricao: campo("description"), slug: campo("slug") };
 }
 
 export const slugSkill = (s: string) =>
@@ -41,27 +41,51 @@ export async function salvarSkill(s: { slug: string; conteudo: string; referenci
   return db.skill.upsert({ where: { slug }, update: dados, create: { slug, ...dados } });
 }
 
-const PASTA = path.join(process.env.DIGIBUSCA_ROOT || process.cwd(), "skills");
 const TEXTO = /\.(md|txt|json|ya?ml|csv)$/i;
 
-/** Carrega a pasta skills/ do projeto (cada subpasta com um SKILL.md). Não sobrescreve skill editada no painel. */
+/** Carrega skills/*.md e mantém suporte às pastas antigas com SKILL.md. Não sobrescreve skill editada no painel. */
 export async function sincronizarPasta(): Promise<number> {
-  if (!existsSync(PASTA)) return 0;
-  let total = 0;
-  for (const d of await readdir(PASTA, { withFileTypes: true })) {
-    if (!d.isDirectory()) continue;
-    const dir = path.join(PASTA, d.name);
-    const principal = path.join(dir, "SKILL.md");
+  const pasta = path.join(process.env.DIGIBUSCA_ROOT || process.cwd(), "skills");
+  if (!existsSync(pasta)) return 0;
+  const entradas = await readdir(pasta, { withFileTypes: true });
+  const candidatos = new Map<string, { slug: string; conteudo: string; fonte: string; diretorio?: string }>();
+
+  for (const entrada of entradas) {
+    if (!entrada.isFile() || !entrada.name.toLowerCase().endsWith(".md")) continue;
+    const principal = path.join(pasta, entrada.name);
+    const conteudo = await readFile(principal, "utf8");
+    const metadados = lerFrontmatter(conteudo);
+    const slug = slugSkill(metadados.slug || path.basename(entrada.name, path.extname(entrada.name)));
+    if (!slug) continue;
+    if (candidatos.has(slug)) throw new Error(`Há mais de um arquivo para a skill ${slug}.`);
+    candidatos.set(slug, { slug, conteudo, fonte: `skills/${entrada.name}` });
+  }
+
+  for (const entrada of entradas) {
+    if (!entrada.isDirectory()) continue;
+    const diretorio = path.join(pasta, entrada.name);
+    const principal = path.join(diretorio, "SKILL.md");
     if (!existsSync(principal)) continue;
-    const existente = await db.skill.findUnique({ where: { slug: slugSkill(d.name) }, select: { origem: true } });
+    const conteudo = await readFile(principal, "utf8");
+    const metadados = lerFrontmatter(conteudo);
+    const slug = slugSkill(metadados.slug || entrada.name);
+    if (!slug || candidatos.has(slug)) continue;
+    candidatos.set(slug, { slug, conteudo, fonte: `skills/${entrada.name}`, diretorio });
+  }
+
+  let total = 0;
+  for (const candidato of candidatos.values()) {
+    const existente = await db.skill.findUnique({ where: { slug: candidato.slug }, select: { origem: true } });
     if (existente && existente.origem !== "pasta") continue;
     const referencias: Referencia[] = [];
-    for (const f of await readdir(dir, { recursive: true })) {
-      const nome = String(f);
-      if (nome === "SKILL.md" || !TEXTO.test(nome)) continue;
-      referencias.push({ nome, conteudo: (await readFile(path.join(dir, nome), "utf8")).slice(0, 200_000) });
+    if (candidato.diretorio) {
+      for (const f of await readdir(candidato.diretorio, { recursive: true })) {
+        const nome = String(f);
+        if (nome === "SKILL.md" || !TEXTO.test(nome)) continue;
+        referencias.push({ nome, conteudo: (await readFile(path.join(candidato.diretorio, nome), "utf8")).slice(0, 200_000) });
+      }
     }
-    await salvarSkill({ slug: d.name, conteudo: await readFile(principal, "utf8"), referencias, origem: "pasta", fonte: `skills/${d.name}` });
+    await salvarSkill({ slug: candidato.slug, conteudo: candidato.conteudo, referencias, origem: "pasta", fonte: candidato.fonte });
     total++;
   }
   return total;

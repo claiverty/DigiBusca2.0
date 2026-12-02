@@ -1,5 +1,6 @@
 ---
-name: 04-quebra-de-objecoes
+name: Quebra de objeções
+slug: 04-quebra-de-objecoes
 description: Classifica se a resposta do lead é dúvida real, receio de risco ou "não" definitivo em qualquer canal (WhatsApp, LinkedIn, E-mail e Direct). Aplica Empatia Tática, Fórmula C.D.D. (Clarificar, Discutir, Difundir) e Plano B para contornar 14 objeções reais sem brigar e sem dar desconto reflexo. Use sempre que o lead travar por preço, tempo, sócio, concorrência ou desconfiança.
 ---
 

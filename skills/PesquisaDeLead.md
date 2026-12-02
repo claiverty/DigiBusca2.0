@@ -1,5 +1,6 @@
 ---
-name: 02-pesquisa-de-lead
+name: Pesquisa de lead
+slug: 02-pesquisa-de-lead
 description: Executa pesquisa pré-abordagem em fontes públicas para qualquer tipo de empresa, profissional liberal ou conta grande (Whale Hunting), montando dossiê com decisor, gatilho de momento (trigger), custo atual do problema e lacuna verificada sem inventar dados. Use antes de abordar leads de ticket alto ou preparar reuniões.
 ---
 

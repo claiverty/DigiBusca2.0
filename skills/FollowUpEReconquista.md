@@ -1,5 +1,6 @@
 ---
-name: 05-follow-up-e-reconquista
+name: Follow-up e reconquista
+slug: 05-follow-up-e-reconquista
 description: Gerencia acompanhamento multi-canal (WhatsApp, LinkedIn, E-mail e Direct) com cadência de até 3 toques úteis, trava rígida de 30 dias, parada automática no primeiro "não" e protocolo de reconquista tardia (win-back 60-90+ dias). Use quando o lead parar de responder após abertura, diagnóstico, prévia ou proposta.
 ---
 

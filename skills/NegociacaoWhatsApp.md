@@ -1,5 +1,6 @@
 ---
-name: 03-negociacao-whatsapp
+name: Negociação pelo WhatsApp
+slug: 03-negociacao-whatsapp
 description: Conduz negociações consultivas multi-canal (WhatsApp, LinkedIn, E-mail e Direct) após a primeira resposta do lead. Aplica Empatia Tática (Chris Voss), Perguntas NEPQ (Jeremy Miner), Visualização, Equação de Valor + Empilhamento + Plano B e Fechamento com Reversão de Risco (Alex Hormozi). Use sempre que um lead responder, pedir exemplo, pedir orçamento ou avançar para fechamento.
 ---
 

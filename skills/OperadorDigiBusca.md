@@ -1,5 +1,6 @@
 ---
-name: 00-operador-digibusca
+name: Operador do DigiBusca
+slug: 00-operador-digibusca
 description: Como operar a prospecção pelo sistema DigiBusca via API (/api/v1). Leia primeiro, antes das skills 01 a 08. Diz a rotina do dia, a ordem das chamadas e o que nunca fazer.
 ---
 

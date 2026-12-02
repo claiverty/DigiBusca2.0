@@ -1,5 +1,6 @@
 ---
-name: 01-prospeccao-fria
+name: Prospecção fria
+slug: 01-prospeccao-fria
 description: Sistema completo de prospecção fria multi-canal (WhatsApp, LinkedIn, E-mail Frio e Direct) para vender qualquer produto ou serviço. Mapeia lacunas reais, prioriza fila (Tier A/B/C), aplica regras de identificação/opt-out e gera abordagens humanas sem pitch na primeira mensagem. Use ao montar lista, escolher quem abordar hoje ou escrever a primeira mensagem.
 ---
 

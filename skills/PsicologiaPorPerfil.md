@@ -1,5 +1,6 @@
 ---
-name: 07-psicologia-por-perfil
+name: Psicologia por perfil
+slug: 07-psicologia-por-perfil
 description: Mapeamento comportamental avançado para adaptar abordagem, diagnóstico, linguagem, prova e fechamento ao perfil exato de quem compra (engenheiro, arquiteto, designer, psicólogo, médico, advogado, gestor prático) e de quem usa na ponta (ex: pessoas idosas, público leigo ou apressado). Use antes de abordar qualquer lead ou montar proposta.
 ---
 

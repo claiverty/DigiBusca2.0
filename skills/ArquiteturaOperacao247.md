@@ -1,5 +1,6 @@
 ---
-name: 08-arquitetura-operacao-24-7
+name: Arquitetura de operação 24/7
+slug: 08-arquitetura-operacao-24-7
 description: Blueprint completo de arquitetura para rodar prospecção e vendas 24/7 sem vazar base nem derrubar número: estrutura de banco/CRM, endpoints de API, workers em rotina (monitoramento, disparo cadenciado e busca), aquecimento de chip em grupos de WhatsApp, limites anti-banimento e logs de conversão. Use ao montar ou escalar a infraestrutura técnica da operação.
 ---
 

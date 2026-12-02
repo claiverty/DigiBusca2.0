@@ -1,5 +1,6 @@
 ---
-name: 06-lista-negra-e-governanca
+name: Lista negra e governança
+slug: 06-lista-negra-e-governanca
 description: Define as ordens obrigatórias de governança para qualquer operação comercial multi-canal: Lista Negra de Jargões (35+ termos e clichês banidos com substituição obrigatória), Lista Negra definitiva de contatos (opt-out cross-channel), parâmetros configuráveis da operação, filtro de bots, limites anti-spam e autópsia pós-perda. Use antes de escrever ou enviar qualquer mensagem e após toda conversa encerrada.
 ---
 

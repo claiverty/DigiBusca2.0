@@ -29,7 +29,7 @@ export default function SkillsPage({ skills, repoPadrao, leitura }: Props) {
     <>
       <Cabecalho sobre="Material" titulo="Skills dos agentes" sub="O manual que o seu agente lê antes de prospectar. Ele baixa as ligadas em GET /api/v1/skills."
         acoes={<>
-          <Gaveta rotulo="Recarregar pasta" icone="recarregar" botao="btn btn-linha" titulo="Pasta skills/ do projeto" descricao="Skills em skills/ entram sozinhas na configuração inicial. Mexeu nos arquivos? Recarregue. Skill editada aqui no painel não é sobrescrita.">
+          <Gaveta rotulo="Recarregar pasta" icone="recarregar" botao="btn btn-linha" titulo="Pasta skills/ do projeto" descricao="Arquivos .md em skills/ entram na configuração inicial. Mexeu neles? Recarregue. Skill editada aqui no painel não é sobrescrita.">
             <Form acao={recarregarPasta}><Enviar className="btn btn-acao btn-lg w-full">Recarregar agora</Enviar></Form>
           </Gaveta>
           <Gaveta rotulo="Importar do GitHub" icone="github" botao="btn btn-linha" titulo="Importar do GitHub" descricao="Toda pasta com SKILL.md vira uma skill, com os arquivos de apoio.">
@@ -50,7 +50,8 @@ export default function SkillsPage({ skills, repoPadrao, leitura }: Props) {
 
       {skills.length ? <ul className="escalonado grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {skills.map((skill) => {
-          const { numero, nome } = legivel(skill.slug);
+          const { numero, nome: nomeLegivel } = legivel(skill.slug);
+          const nome = skill.nome || nomeLegivel;
           return <li key={skill.id} className={`caixa caixa-viva hachura group relative flex flex-col p-5 ${skill.ativa ? "" : "opacity-60"}`}>
             <div className="flex items-start justify-between gap-3">
               <span className="icone-chip h-11 w-11 rounded-[14px]"><Icone nome={iconeDaSkill(skill.slug, skill.descricao)} className="h-5 w-5" /></span>
