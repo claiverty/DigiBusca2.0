@@ -147,11 +147,13 @@ async function lerCorpo(req: NextApiRequest): Promise<Buffer> {
 }
 
 async function argumentosDaRequisicao(req: NextApiRequest, acao: Acao): Promise<unknown[]> {
-  const tipo = cabecalho(req.headers["content-type"])?.toLowerCase() ?? "";
+  const valorTipo = req.headers["content-type"];
+  const tipo = (Array.isArray(valorTipo) ? valorTipo[0] : valorTipo)?.trim() ?? "";
+  const tipoNormalizado = tipo.toLowerCase();
   const corpo = await lerCorpo(req);
   let argumentos: unknown[];
 
-  if (tipo.startsWith("multipart/form-data;")) {
+  if (tipoNormalizado.startsWith("multipart/form-data;")) {
     const campoMetadados = cabecalho(req.headers["x-digibusca-meta-field"]);
     if (!campoMetadados || !/^__digibusca_meta_[a-f0-9]{32}$/.test(campoMetadados)) {
       throw new ErroHttp(400, "Dados da ação inválidos.");
@@ -189,7 +191,7 @@ async function argumentosDaRequisicao(req: NextApiRequest, acao: Acao): Promise<
     formulario.delete(campoMetadados);
     argumentos = [...demais];
     argumentos.splice(indiceFormulario, 0, formulario);
-  } else if (tipo.startsWith("application/json")) {
+  } else if (tipoNormalizado.startsWith("application/json")) {
     let payload: unknown;
     try {
       payload = JSON.parse(corpo.toString("utf8"));
