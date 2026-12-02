@@ -215,6 +215,20 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "porIa",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "criadoEm",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "eventos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
           "fieldPath": "porAgente",
           "order": "ASCENDING"
         },
