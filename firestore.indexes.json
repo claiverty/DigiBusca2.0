@@ -53,6 +53,20 @@
         {
           "fieldPath": "placeId",
           "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "negocios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cidade",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placeId",
+          "order": "ASCENDING"
         },
         {
           "fieldPath": "criadoEm",
