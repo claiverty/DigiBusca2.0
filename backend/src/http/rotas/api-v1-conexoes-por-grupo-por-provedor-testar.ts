@@ -1,7 +1,7 @@
 import { ErroApi, ok, rota } from "@/backend/http/api";
 import { GRUPOS, provedor as achar, type GrupoId } from "@/backend/domain/conexoes";
 import { db } from "@/backend/data/firestore";
-import { testarIntegracao } from "@/backend/application/testes-conexao";
+import { testarIntegracao } from "@/backend/application/connectionTests";
 
 
 export const POST = rota<{ grupo: string; provedor: string }>(async (_, __, { grupo, provedor }) => {

@@ -4,7 +4,7 @@ import { pedirNovaSenha } from "@/services/acesso";
 import { Enviar, Form } from "@/components/cliente";
 import { TelaAcesso } from "@/components/tela-acesso";
 import { Campo } from "@/components/ui";
-import type { carregarEsqueciSenha } from "@/backend/application/paginas";
+import type { carregarEsqueciSenha } from "@/backend/application/pages";
 import styles from "./EsqueciSenhaPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarEsqueciSenha>>;

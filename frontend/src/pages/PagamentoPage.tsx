@@ -1,7 +1,7 @@
 import { Atualizar, Copiar } from "@/components/cliente";
 import { Marca } from "@/components/menu";
 import { PixMercadoPago } from "@/components/pix-mp";
-import type { carregarPagamento } from "@/backend/application/paginas";
+import type { carregarPagamento } from "@/backend/application/pages";
 import styles from "./PagamentoPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarPagamento>>;

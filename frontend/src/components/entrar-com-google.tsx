@@ -5,7 +5,7 @@ import { GoogleAuthProvider, getRedirectResult, signInWithPopup, signInWithRedir
 
 import { chamarAcaoSemNavegar } from "@/services/transporte";
 import { obterFirebaseAuth } from "@/services/firebase-cliente";
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 
 const MARCADOR_REDIRECIONAMENTO = "digibusca:google-redirect-pendente";
 

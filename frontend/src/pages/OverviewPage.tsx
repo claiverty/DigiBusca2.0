@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Icone, type NomeIcone } from "@/components/icones";
 import { Avatar, quando, Vazio } from "@/components/ui";
-import type { carregarVisaoGeral } from "@/backend/application/paginas";
+import type { carregarVisaoGeral } from "@/backend/application/pages";
 import styles from "./OverviewPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarVisaoGeral>>;

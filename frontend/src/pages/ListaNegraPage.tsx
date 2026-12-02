@@ -7,7 +7,7 @@ import { Gaveta } from "@/components/gaveta";
 import { Icone, type NomeIcone } from "@/components/icones";
 import { Testador } from "@/components/testador";
 import { Cabecalho, Campo } from "@/components/ui";
-import type { carregarListaNegra } from "@/backend/application/paginas";
+import type { carregarListaNegra } from "@/backend/application/pages";
 import styles from "./ListaNegraPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarListaNegra>>;

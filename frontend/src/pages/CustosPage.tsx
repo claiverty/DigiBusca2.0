@@ -6,7 +6,7 @@ import { Copiar, Enviar, Form } from "@/components/cliente";
 import { Expansivel } from "@/components/gaveta";
 import { LogoMarca } from "@/components/marcas";
 import { Cabecalho, quando } from "@/components/ui";
-import type { carregarCustos } from "@/backend/application/paginas";
+import type { carregarCustos } from "@/backend/application/pages";
 import styles from "./CustosPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarCustos>>;

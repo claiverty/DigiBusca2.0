@@ -1,7 +1,7 @@
 
 import { configConversa, salvarConversa } from "@/backend/config/app";
 import { db } from "@/backend/data/firestore";
-import { lerAgente, salvarAgente } from "@/backend/application/config-ia";
+import { lerAgente, salvarAgente } from "@/backend/application/aiConfig";
 
 /**
  * Travas: cada uma liga, desliga e se ajusta sozinha (página Travas e

@@ -8,7 +8,7 @@ import { Gaveta } from "@/components/gaveta";
 import { Icone } from "@/components/icones";
 import { Quadro } from "@/components/quadro";
 import { Cabecalho, Campo, Vazio } from "@/components/ui";
-import type { carregarEsteira } from "@/backend/application/paginas";
+import type { carregarEsteira } from "@/backend/application/pages";
 import styles from "./EsteiraPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarEsteira>>;

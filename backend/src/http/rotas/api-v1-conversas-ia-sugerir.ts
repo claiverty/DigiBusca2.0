@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, erro, ok, rota } from "@/backend/http/api";
-import { responderAgora } from "@/backend/application/agente-ia";
+import { responderAgora } from "@/backend/application/aiAgent";
 
 
 /** A IA conectada escreve a próxima mensagem para um negócio (não envia). */

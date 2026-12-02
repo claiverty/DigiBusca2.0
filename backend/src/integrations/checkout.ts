@@ -6,7 +6,7 @@ import { ativo, enderecoPublico, integracao, type Valores } from "@/backend/conf
 import { aleatorio, iguais } from "@/backend/config/cripto";
 import { db } from "@/backend/data/firestore";
 import { enviarEmailAdmin } from "@/backend/integrations/email";
-import { moverEtapa, registrarEvento } from "@/backend/application/negocios";
+import { moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { brl } from "@/backend/domain/etapas";
 
 /**

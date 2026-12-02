@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { BuscaGoogleMaps } from "@/components/busca-google-maps";
-import type { carregarBusca } from "@/backend/application/paginas";
+import type { carregarBusca } from "@/backend/application/pages";
 import styles from "./BuscaPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarBusca>>;

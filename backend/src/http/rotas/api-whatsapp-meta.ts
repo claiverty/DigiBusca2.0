@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 
 import { integracao } from "@/backend/config/app";
-import { receberMensagem } from "@/backend/application/conversa";
+import { receberMensagem } from "@/backend/application/conversation";
 import { iguais } from "@/backend/config/cripto";
 
 

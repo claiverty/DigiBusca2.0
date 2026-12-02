@@ -1,12 +1,12 @@
-import type { Resultado } from "@/backend/application/resultado";
-import { avulsaParaNegocio, EnvioBloqueado, enviarAvulsa, enviarMensagem, retranscrever } from "@/backend/application/conversa";
+import type { Resultado } from "@/backend/application/result";
+import { avulsaParaNegocio, EnvioBloqueado, enviarAvulsa, enviarMensagem, retranscrever } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
-import { responderAgora } from "@/backend/application/agente-ia";
-import { salvarAgente, type ConfigAgente } from "@/backend/application/config-ia";
+import { responderAgora } from "@/backend/application/aiAgent";
+import { salvarAgente, type ConfigAgente } from "@/backend/application/aiConfig";
 import { ehOgg, ehWebm, webmParaOgg } from "@/backend/data/ogg";
 import { exigirUsuario } from "@/backend/config/sessao";
 import { clonarVoz, falar, transcrever } from "@/backend/integrations/voz";
-import { RedirecionarPagina } from "@/backend/application/redirecionamento";
+import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const eu = async () => {
   const u = await exigirUsuario();

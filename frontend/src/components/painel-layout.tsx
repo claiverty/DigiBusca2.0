@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Menu } from "@/components/menu";
 import { sair } from "@/services/acesso";
-import type { carregarPainel } from "@/backend/application/paginas";
+import type { carregarPainel } from "@/backend/application/pages";
 
 type DadosPainel = Awaited<ReturnType<typeof carregarPainel>>;
 

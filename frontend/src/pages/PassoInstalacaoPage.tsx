@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Integracao } from "@/components/integracao";
 import { Mascote } from "@/components/mascote";
 import type { GrupoId } from "@/backend/domain/conexoes";
-import type { carregarPassoInstalacao } from "@/backend/application/paginas";
+import type { carregarPassoInstalacao } from "@/backend/application/pages";
 import styles from "./PassoInstalacaoPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarPassoInstalacao>>;

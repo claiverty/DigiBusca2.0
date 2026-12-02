@@ -1,5 +1,5 @@
 import { integracao } from "@/backend/config/app";
-import { receberMensagem } from "@/backend/application/conversa";
+import { receberMensagem } from "@/backend/application/conversation";
 import { marcaValida } from "@/backend/application/webhooks";
 
 

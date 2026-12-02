@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
-import { lerPrecos, salvarPrecos } from "@/backend/application/custos";
+import { lerPrecos, salvarPrecos } from "@/backend/application/costs";
 
 
 export const GET = rota(async () => ok({ precos: await lerPrecos() }));

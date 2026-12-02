@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { autorDe, corpo, ErroApi, ok, rota } from "@/backend/http/api";
 import { db } from "@/backend/data/firestore";
-import { registrarEvento } from "@/backend/application/negocios";
+import { registrarEvento } from "@/backend/application/businesses";
 
 
 export const POST = rota<{ id: string }>(async (req, quem, { id }) => {

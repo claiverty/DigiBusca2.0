@@ -5,7 +5,7 @@ import { Icone, type NomeIcone } from "@/components/icones";
 import { ClonarVoz } from "@/components/clonar-voz";
 import { Integracao } from "@/components/integracao";
 import { Cabecalho } from "@/components/ui";
-import type { carregarConexoes } from "@/backend/application/paginas";
+import type { carregarConexoes } from "@/backend/application/pages";
 import styles from "./ConexoesPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarConexoes>>;

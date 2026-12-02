@@ -6,7 +6,7 @@ import { Gaveta } from "@/components/gaveta";
 import { Icone, iconeDaSkill } from "@/components/icones";
 import { Interruptor } from "@/components/interruptor";
 import { Cabecalho, Campo, Vazio } from "@/components/ui";
-import type { carregarSkills } from "@/backend/application/paginas";
+import type { carregarSkills } from "@/backend/application/pages";
 import styles from "./SkillsPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarSkills>>;

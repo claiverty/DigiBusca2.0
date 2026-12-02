@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { autorDe, corpo, erro, ok, rota } from "@/backend/http/api";
-import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversa";
+import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 
 
 export const POST = rota(async (req, quem) => {

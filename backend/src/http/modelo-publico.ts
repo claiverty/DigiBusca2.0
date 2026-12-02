@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 import { db } from "@/backend/data/firestore";
 import { paginaSimples, respostaHtmlIsolada } from "@/backend/http/html-seguro";
-import { aplicarTrocas, preencher, VARIAVEIS, type Troca } from "@/backend/application/modelos-previa";
+import { aplicarTrocas, preencher, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
 import { withRequestContext } from "@/backend/config/request-context";
 import { usuarioAtual } from "@/backend/config/sessao";
 

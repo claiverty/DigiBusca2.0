@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { autorDe, corpo, erro, ok, rota } from "@/backend/http/api";
-import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversa";
-import { responderAgora } from "@/backend/application/agente-ia";
+import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
+import { responderAgora } from "@/backend/application/aiAgent";
 
 
 /** "Pedir para a IA": diga o que falar, a IA escreve no tom da conversa e já envia (texto ou áudio). */

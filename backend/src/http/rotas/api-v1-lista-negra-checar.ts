@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
-import { checarTexto } from "@/backend/application/lista-negra";
+import { checarTexto } from "@/backend/application/blacklist";
 
 
 export const POST = rota(async (req) => {

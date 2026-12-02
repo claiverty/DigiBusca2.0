@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import { renderizarPrevia } from "@/backend/application/previas";
+import { renderizarPrevia } from "@/backend/application/previews";
 import { withRequestContext } from "@/backend/config/request-context";
 import { usuarioAtual } from "@/backend/config/sessao";
 import { paginaSimples, respostaHtmlIsolada } from "@/backend/http/html-seguro";

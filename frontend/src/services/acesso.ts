@@ -1,6 +1,6 @@
 "use client";
 
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 import { chamarAcao, chamarAcaoSemRetorno } from "@/services/transporte";
 
 export function instalar(estado: Resultado, formulario: FormData): Promise<Resultado> {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { autorDe, corpo, ok, rota } from "@/backend/http/api";
-import { avulsaParaNegocio } from "@/backend/application/conversa";
+import { avulsaParaNegocio } from "@/backend/application/conversation";
 
 
 /** Põe a conversa avulsa na esteira: vira negócio, com as mensagens. */

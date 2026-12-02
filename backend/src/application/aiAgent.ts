@@ -1,13 +1,13 @@
 import { configGeral } from "@/backend/config/app";
-import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversa";
+import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
 import { NOME_ETAPA, type Etapa } from "@/backend/domain/etapas";
 import { chamarIa, ErroIa, iaLigada } from "@/backend/integrations/modelo-ia";
-import { checarTexto } from "@/backend/application/lista-negra";
-import { registrarEvento } from "@/backend/application/negocios";
+import { checarTexto } from "@/backend/application/blacklist";
+import { registrarEvento } from "@/backend/application/businesses";
 import { inicioDoDia } from "@/backend/domain/regras-conversa";
 import { vozLigada } from "@/backend/integrations/voz";
-import { lerAgente } from "@/backend/application/config-ia";
+import { lerAgente } from "@/backend/application/aiConfig";
 
 /**
  * A IA que responde as conversas (issue #2). Quando chega uma resposta humana:
@@ -36,7 +36,7 @@ export function agendarResposta(negocioId: string, eventoId: string, veioDeAudio
   const tarefa = async () => {
     const cfg = await lerAgente();
     if (cfg.modo === "desligado" || !(await iaLigada())) return;
-    const { lerTravas } = await import("@/backend/application/travas");
+    const { lerTravas } = await import("@/backend/application/guards");
     const seg = (await lerTravas()).iaAtraso.ligado ? cfg.atrasoMinSeg + Math.random() * Math.max(0, cfg.atrasoMaxSeg - cfg.atrasoMinSeg) : 3;
     await dorme(seg * 1000);
     await responderAgora(negocioId, { eventoId, veioDeAudio }).catch((e) => console.error("[ia]", e instanceof Error ? e.message : e));
@@ -84,7 +84,7 @@ async function responder(negocioId: string, o: { eventoId?: string; veioDeAudio?
       db.evento.count({ where: { negocioId, porIa: true, tipo: "MENSAGEM_ENVIADA", criadoEm: { gte: inicioDoDia() } } }),
       db.evento.count({ where: { porIa: true, tipo: "MENSAGEM_ENVIADA", criadoEm: { gte: inicioDoDia() } } }),
     ]);
-    const { lerTravas } = await import("@/backend/application/travas");
+    const { lerTravas } = await import("@/backend/application/guards");
     const tv = await lerTravas();
     if (tv.iaPorConversa.ligado && hojeConversa >= cfg.limitePorConversa) return nota(negocioId, `IA parou: ${cfg.limitePorConversa} mensagens hoje nesta conversa. Assuma daqui.`);
     if (tv.iaPorDia.ligado && hojeTotal >= cfg.limiteDia) return nota(negocioId, `IA parou: limite de ${cfg.limiteDia} mensagens por dia.`);

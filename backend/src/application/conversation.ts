@@ -1,8 +1,8 @@
 
 import { configConversa, salvarConversa, type ConfigConversa } from "@/backend/config/app";
 import { db } from "@/backend/data/firestore";
-import { checarTexto, type Violacao } from "@/backend/application/lista-negra";
-import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/negocios";
+import { checarTexto, type Violacao } from "@/backend/application/blacklist";
+import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/midia";
 import { inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica } from "@/backend/domain/regras-conversa";
 import { mesmoNumero, variantes } from "@/backend/domain/telefone";
@@ -45,7 +45,7 @@ export const enviosDeHoje = () => db.evento.count({ where: { tipo: "MENSAGEM_ENV
 type Alvo = { whatsapp: string | null; semWhatsapp: boolean; conversaPausada: boolean; etapa: string };
 
 async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boolean): Promise<EnvioBloqueado | null> {
-  const { lerTravas, dentroDoHorario } = await import("@/backend/application/travas");
+  const { lerTravas, dentroDoHorario } = await import("@/backend/application/guards");
   const t = await lerTravas();
   if (c.pausado && !manual) return new EnvioBloqueado("pausado", "A conversa automática está pausada. Ligue em Conversas → Travas.");
   if (n.conversaPausada) return new EnvioBloqueado("conversa_parada", "A conversa com este negócio está parada (pediu para parar, pediu uma pessoa ou foi parada à mão).");
@@ -135,7 +135,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   }
 
   // Reserva a vaga da primeira mensagem antes de enviar.
-  if (primeira && !manual && (await import("@/backend/application/travas").then((m) => m.lerTravas())).espacamento.ligado) {
+  if (primeira && !manual && (await import("@/backend/application/guards").then((m) => m.lerTravas())).espacamento.ligado) {
     const min = Math.max(30, c.intervaloMinSeg);
     const max = Math.max(min, c.intervaloMaxSeg);
     await salvarConversa({ proximoEnvioEm: new Date(Date.now() + (min + Math.random() * (max - min)) * 1000).toISOString() });
@@ -272,7 +272,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
 
   // Resposta humana: a IA (se ligada) responde depois de um atraso, sem segurar o webhook.
   if (!automatica && !pedido) {
-    const { agendarResposta } = await import("@/backend/application/agente-ia");
+    const { agendarResposta } = await import("@/backend/application/aiAgent");
     agendarResposta(n.id, evento.id, !!audio);
   }
   return "gravada";
@@ -314,7 +314,7 @@ export async function enviarAvulsa(conversaId: string, texto: string, opcoes: { 
 export async function avulsaParaNegocio(conversaId: string, nome: string | null, autor: Autor) {
   const conv = await db.conversaAvulsa.findUnique({ where: { id: conversaId }, include: { mensagens: { orderBy: { criadoEm: "asc" } } } });
   if (!conv) throw new Error("Conversa não encontrada.");
-  const { criarNegocio } = await import("@/backend/application/negocios");
+  const { criarNegocio } = await import("@/backend/application/businesses");
   const numero = conv.telefone?.replace(/^55(?=\d{10,11}$)/, "") ?? null;
   const r = await criarNegocio({ nome: (nome || conv.nome || numero || "Contato do WhatsApp").slice(0, 120), whatsapp: numero, origem: "whatsapp" }, autor);
   await db.$transaction(async (tx) => {

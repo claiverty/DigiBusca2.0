@@ -2,8 +2,8 @@
 import { aleatorio } from "@/backend/config/cripto";
 import { configGeral, enderecoPublico } from "@/backend/config/app";
 import { db } from "@/backend/data/firestore";
-import { aplicarTrocas, preencher, valoresDoNegocio, type Troca } from "@/backend/application/modelos-previa";
-import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/negocios";
+import { aplicarTrocas, preencher, valoresDoNegocio, type Troca } from "@/backend/application/previewModels";
+import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 
 const slugDe = (nome: string) =>
   nome

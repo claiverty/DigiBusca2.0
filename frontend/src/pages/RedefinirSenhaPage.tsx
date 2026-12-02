@@ -2,7 +2,7 @@ import { redefinirSenha } from "@/services/acesso";
 import { Enviar, Form } from "@/components/cliente";
 import { TelaAcesso } from "@/components/tela-acesso";
 import { Campo } from "@/components/ui";
-import type { carregarRedefinirSenha } from "@/backend/application/paginas";
+import type { carregarRedefinirSenha } from "@/backend/application/pages";
 import styles from "./RedefinirSenhaPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarRedefinirSenha>>;

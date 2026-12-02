@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, erro, ok, rota } from "@/backend/http/api";
-import { EnvioBloqueado, enviarAvulsa } from "@/backend/application/conversa";
+import { EnvioBloqueado, enviarAvulsa } from "@/backend/application/conversation";
 
 
 /** Responde numa conversa fora da esteira (lista negra e modo teste valem). */

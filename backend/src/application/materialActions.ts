@@ -1,15 +1,15 @@
 import { z } from "zod";
 
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 import { novaChave } from "@/backend/http/api";
 import { salvarGeral } from "@/backend/config/app";
 import { conferirSenha, hashSenha } from "@/backend/config/cripto";
 import { db } from "@/backend/data/firestore";
-import { checarTexto, limparTexto } from "@/backend/application/lista-negra";
-import type { Troca } from "@/backend/application/modelos-previa";
+import { checarTexto, limparTexto } from "@/backend/application/blacklist";
+import type { Troca } from "@/backend/application/previewModels";
 import { abrirSessao, exigirUsuario } from "@/backend/config/sessao";
 import { importarGithub, salvarSkill, sincronizarPasta, slugSkill } from "@/backend/application/skills";
-import { RedirecionarPagina } from "@/backend/application/redirecionamento";
+import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const t = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const falha = (e: unknown): Resultado => ({ ok: false, mensagem: e instanceof Error ? e.message : String(e) });

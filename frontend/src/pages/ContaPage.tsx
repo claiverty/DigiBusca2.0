@@ -3,7 +3,7 @@ import { novoUsuario, removerUsuario, salvarConta, salvarSistema, trocarSenha } 
 import { Confirmar, Enviar, Form } from "@/components/cliente";
 import { Expansivel, Gaveta } from "@/components/gaveta";
 import { Avatar, Cabecalho, Campo } from "@/components/ui";
-import type { carregarConta } from "@/backend/application/paginas";
+import type { carregarConta } from "@/backend/application/pages";
 import styles from "./ContaPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarConta>>;

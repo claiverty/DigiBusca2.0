@@ -1,8 +1,8 @@
 
-import type { Resultado } from "@/backend/application/resultado";
-import { lerPrecos, PRECOS_PADRAO, salvarPrecos, type Precos } from "@/backend/application/custos";
+import type { Resultado } from "@/backend/application/result";
+import { lerPrecos, PRECOS_PADRAO, salvarPrecos, type Precos } from "@/backend/application/costs";
 import { exigirUsuario } from "@/backend/config/sessao";
-import { salvarTrava, type IdTrava, type Travas } from "@/backend/application/travas";
+import { salvarTrava, type IdTrava, type Travas } from "@/backend/application/guards";
 
 const IDS: IdTrava[] = ["pausa", "modoTeste", "limiteDia", "espacamento", "horario", "iaPorConversa", "iaPorDia", "iaAtraso", "teto"];
 

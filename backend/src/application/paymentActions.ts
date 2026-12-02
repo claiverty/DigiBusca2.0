@@ -1,7 +1,7 @@
 
 import { z } from "zod";
 
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 import { pixMercadoPago } from "@/backend/integrations/checkout";
 import { db } from "@/backend/data/firestore";
 

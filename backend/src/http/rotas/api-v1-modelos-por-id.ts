@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { corpo, ErroApi, ok, rota } from "@/backend/http/api";
 import { db } from "@/backend/data/firestore";
-import { candidatos, marcacoes } from "@/backend/application/modelos-previa";
+import { candidatos, marcacoes } from "@/backend/application/previewModels";
 
 
 export const GET = rota<{ id: string }>(async (_, __, { id }) => {

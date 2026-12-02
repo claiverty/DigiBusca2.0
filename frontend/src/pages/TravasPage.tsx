@@ -7,7 +7,7 @@ import { Enviar, Form } from "@/components/cliente";
 import { Icone, type NomeIcone } from "@/components/icones";
 import { Interruptor } from "@/components/interruptor";
 import { Cabecalho, Campo } from "@/components/ui";
-import type { carregarTravas } from "@/backend/application/paginas";
+import type { carregarTravas } from "@/backend/application/pages";
 import styles from "./TravasPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarTravas>>;

@@ -3,7 +3,7 @@ import { Enviar, Form } from "@/components/cliente";
 import { TelaAcesso } from "@/components/tela-acesso";
 import { Campo } from "@/components/ui";
 import { EntrarComGoogle } from "@/components/entrar-com-google";
-import type { carregarInstalacao } from "@/backend/application/paginas";
+import type { carregarInstalacao } from "@/backend/application/pages";
 import styles from "./InstalacaoPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarInstalacao>>;

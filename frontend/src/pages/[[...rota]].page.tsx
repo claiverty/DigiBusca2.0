@@ -229,7 +229,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async (context: Get
   try {
     return await import("@/backend/config/request-context").then(({ withRequestContext }) =>
       withRequestContext(context.req, context.res, async () => {
-        const modulo = (await import("@/backend/application/paginas")) as unknown as MapaCarregadores;
+        const modulo = (await import("@/backend/application/pages")) as unknown as MapaCarregadores;
         const painel = rota.protegida ? await modulo.carregarPainel() : null;
         const dados = await carregar(modulo, rota.id, rota.argumentos, context.query);
         return {

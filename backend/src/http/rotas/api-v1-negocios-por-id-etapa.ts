@@ -3,7 +3,7 @@ import { z } from "zod";
 import { autorDe, corpo, ErroApi, ok, rota } from "@/backend/http/api";
 import { db } from "@/backend/data/firestore";
 import { ETAPAS, MOTIVOS, type Etapa, type Motivo } from "@/backend/domain/etapas";
-import { moverEtapa } from "@/backend/application/negocios";
+import { moverEtapa } from "@/backend/application/businesses";
 
 
 export const POST = rota<{ id: string }>(async (req, quem, { id }) => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
-import { lerAgente, salvarAgente } from "@/backend/application/config-ia";
+import { lerAgente, salvarAgente } from "@/backend/application/aiConfig";
 import { iaLigada } from "@/backend/integrations/modelo-ia";
 import { vozLigada } from "@/backend/integrations/voz";
 

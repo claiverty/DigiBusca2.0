@@ -5,7 +5,7 @@ import { Enviar, Form } from "@/components/cliente";
 import { TelaAcesso } from "@/components/tela-acesso";
 import { Campo } from "@/components/ui";
 import { EntrarComGoogle } from "@/components/entrar-com-google";
-import type { carregarEntrar } from "@/backend/application/paginas";
+import type { carregarEntrar } from "@/backend/application/pages";
 import styles from "./EntrarPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarEntrar>>;

@@ -6,7 +6,7 @@ import { Copiar, Enviar, Form } from "@/components/cliente";
 import { Gaveta } from "@/components/gaveta";
 import { Icone } from "@/components/icones";
 import { Avatar, Cabecalho, Campo, quando, Vazio } from "@/components/ui";
-import type { carregarCobrancas } from "@/backend/application/paginas";
+import type { carregarCobrancas } from "@/backend/application/pages";
 import styles from "./CobrancasPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarCobrancas>>;

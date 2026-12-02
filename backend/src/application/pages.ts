@@ -6,12 +6,12 @@ import { exigirUsuario, usuarioAtual } from "@/backend/config/sessao";
 import { db } from "@/backend/data/firestore";
 import { urlMidia } from "@/backend/data/midia";
 import { enderecosWebhook } from "@/backend/application/webhooks";
-import { enviosDeHoje, situacaoEnvio } from "@/backend/application/conversa";
-import { gastoDeHojeUsd, lerPrecos, resumoCustos, type Periodo } from "@/backend/application/custos";
-import { numerosDaSemana } from "@/backend/application/negocios";
-import { candidatos, marcacoes, VARIAVEIS, type Troca } from "@/backend/application/modelos-previa";
-import { lerAgente } from "@/backend/application/config-ia";
-import { dentroDoHorario, lerTravas } from "@/backend/application/travas";
+import { enviosDeHoje, situacaoEnvio } from "@/backend/application/conversation";
+import { gastoDeHojeUsd, lerPrecos, resumoCustos, type Periodo } from "@/backend/application/costs";
+import { numerosDaSemana } from "@/backend/application/businesses";
+import { candidatos, marcacoes, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
+import { lerAgente } from "@/backend/application/aiConfig";
+import { dentroDoHorario, lerTravas } from "@/backend/application/guards";
 import { garantirModelosProntos } from "@/backend/data/semente";
 import { REPO_PADRAO, type Referencia } from "@/backend/application/skills";
 import { conferirPagamento } from "@/backend/integrations/checkout";
@@ -23,7 +23,7 @@ import { AGENTES, ETAPAS, MOTIVOS, NOME_MOTIVO, brl, type Motivo } from "@/backe
 import { GRUPOS, grupo as pegarGrupo, type GrupoId } from "@/backend/domain/conexoes";
 import { numeroLegivel } from "@/backend/domain/telefone";
 import { ROTAS } from "@/backend/http/catalogo";
-import { RedirecionarPagina } from "@/backend/application/redirecionamento";
+import { RedirecionarPagina } from "@/backend/application/redirects";
 
 export class PaginaNaoEncontrada extends Error {
   constructor(mensagem = "Página não encontrada.") {

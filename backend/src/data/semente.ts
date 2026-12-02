@@ -1,7 +1,7 @@
 
 import { db } from "@/backend/data/firestore";
-import { LISTA_INICIAL } from "@/backend/application/lista-negra";
-import { MODELO_EXEMPLO } from "@/backend/application/modelos-previa";
+import { LISTA_INICIAL } from "@/backend/application/blacklist";
+import { MODELO_EXEMPLO } from "@/backend/application/previewModels";
 import { MODELOS_PRONTOS } from "@/backend/domain/modelos-prontos";
 import { sincronizarPasta } from "@/backend/application/skills";
 

@@ -1,7 +1,7 @@
 "use client";
 
-import type { Resultado } from "@/backend/application/resultado";
-import type { ResultadoBusca } from "@/backend/application/acoes-operacao";
+import type { Resultado } from "@/backend/application/result";
+import type { ResultadoBusca } from "@/backend/application/operationActions";
 import type { Lugar } from "@/backend/integrations/busca";
 import { chamarAcao, chamarAcaoSemRetorno } from "@/services/transporte";
 

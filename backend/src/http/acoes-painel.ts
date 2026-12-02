@@ -1,15 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import * as acesso from "@/backend/application/acoes-acesso";
-import * as conexoes from "@/backend/application/acoes-conexoes";
-import * as conversas from "@/backend/application/acoes-conversas";
-import * as material from "@/backend/application/acoes-material";
-import * as operacao from "@/backend/application/acoes-operacao";
-import * as pagar from "@/backend/application/acoes-pagar";
-import * as travas from "@/backend/application/acoes-travas";
+import * as acesso from "@/backend/application/accessActions";
+import * as conexoes from "@/backend/application/connectionActions";
+import * as conversas from "@/backend/application/conversationActions";
+import * as material from "@/backend/application/materialActions";
+import * as operacao from "@/backend/application/operationActions";
+import * as pagar from "@/backend/application/paymentActions";
+import * as travas from "@/backend/application/guardActions";
 import { exigirUsuario, LoginNecessario } from "@/backend/config/sessao";
 import { withRequestContext } from "@/backend/config/request-context";
-import { RedirecionarPagina } from "@/backend/application/redirecionamento";
+import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const LIMITE_CORPO = 25 * 1024 * 1024;
 const PUBLICAS = new Set(["instalar", "entrar", "entrarComGoogle", "pedirNovaSenha", "redefinirSenha", "gerarPixMp", "sair"]);

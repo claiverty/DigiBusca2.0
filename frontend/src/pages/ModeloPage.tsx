@@ -1,7 +1,7 @@
 import { apagarModelo, salvarModelo, salvarTrocas } from "@/services/material";
 import { Confirmar, Enviar, Form } from "@/components/cliente";
 import { Cabecalho, Caixa, Campo } from "@/components/ui";
-import type { carregarModelo } from "@/backend/application/paginas";
+import type { carregarModelo } from "@/backend/application/pages";
 import styles from "./ModeloPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarModelo>>;

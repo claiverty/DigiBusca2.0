@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
 import { configGeral, salvarGeral } from "@/backend/config/app";
-import { numerosDaSemana } from "@/backend/application/negocios";
+import { numerosDaSemana } from "@/backend/application/businesses";
 
 
 export const GET = rota(async () => ok({ sistema: await configGeral(), semana: await numerosDaSemana() }));

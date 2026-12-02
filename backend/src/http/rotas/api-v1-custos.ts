@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
-import { registrarGasto, resumoCustos, type Periodo } from "@/backend/application/custos";
+import { registrarGasto, resumoCustos, type Periodo } from "@/backend/application/costs";
 
 
 /** Resumo dos custos: por modelo, função, conversa, agente externo e dia. */

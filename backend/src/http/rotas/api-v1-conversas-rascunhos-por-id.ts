@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { autorDe, corpo, erro, ok, rota } from "@/backend/http/api";
-import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversa";
+import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
 
 

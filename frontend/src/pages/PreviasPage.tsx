@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Copiar } from "@/components/cliente";
 import { Icone } from "@/components/icones";
 import { Cabecalho, Caixa, quando, Vazio } from "@/components/ui";
-import type { carregarPrevias } from "@/backend/application/paginas";
+import type { carregarPrevias } from "@/backend/application/pages";
 import styles from "./PreviasPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarPrevias>>;

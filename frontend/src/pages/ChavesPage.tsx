@@ -5,7 +5,7 @@ import { Confirmar, Copiar } from "@/components/cliente";
 import { Gaveta } from "@/components/gaveta";
 import { Icone } from "@/components/icones";
 import { Cabecalho, quando } from "@/components/ui";
-import type { carregarChaves } from "@/backend/application/paginas";
+import type { carregarChaves } from "@/backend/application/pages";
 import styles from "./ChavesPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarChaves>>;

@@ -1,5 +1,5 @@
 import { ErroApi, ok, rota } from "@/backend/http/api";
-import { situacaoEnvio } from "@/backend/application/conversa";
+import { situacaoEnvio } from "@/backend/application/conversation";
 import { situacaoWhatsapp } from "@/backend/integrations/whatsapp";
 
 

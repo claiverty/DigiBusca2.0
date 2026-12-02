@@ -8,7 +8,7 @@ import { Expansivel, Gaveta } from "@/components/gaveta";
 import { CamposPrevia } from "@/components/gerar-previa";
 import { Icone } from "@/components/icones";
 import { Avatar, Campo, dataHora, quando, SeloEtapa } from "@/components/ui";
-import type { carregarNegocio } from "@/backend/application/paginas";
+import type { carregarNegocio } from "@/backend/application/pages";
 import styles from "./NegocioPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarNegocio>>;

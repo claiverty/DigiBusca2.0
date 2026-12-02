@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
 import { configConversa, salvarConversa } from "@/backend/config/app";
-import { enviosDeHoje } from "@/backend/application/conversa";
+import { enviosDeHoje } from "@/backend/application/conversation";
 import { normalizarNumero } from "@/backend/domain/telefone";
 
 

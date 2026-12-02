@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
-import { lerTravas, salvarTrava, type IdTrava } from "@/backend/application/travas";
+import { lerTravas, salvarTrava, type IdTrava } from "@/backend/application/guards";
 
 
 export const GET = rota(async () => ok({ travas: await lerTravas() }));

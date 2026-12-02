@@ -1,6 +1,6 @@
 "use client";
 
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 import { chamarAcao, chamarAcaoSemRetorno } from "@/services/transporte";
 
 export function sugerirComIa(negocioId: string): Promise<Resultado> {

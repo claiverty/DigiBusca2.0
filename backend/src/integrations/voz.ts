@@ -1,6 +1,6 @@
 
 import { ativo, integracao, salvarIntegracao, type Valores } from "@/backend/config/app";
-import { conferirTeto, duracaoAudio, registrarGasto, TetoAtingido, type Uso } from "@/backend/application/custos";
+import { conferirTeto, duracaoAudio, registrarGasto, TetoAtingido, type Uso } from "@/backend/application/costs";
 import { mimeBase } from "@/backend/data/midia";
 
 /**

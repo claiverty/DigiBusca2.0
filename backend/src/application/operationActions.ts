@@ -1,18 +1,18 @@
 import { z } from "zod";
 
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 import { confirmarPagamento, criarCobranca } from "@/backend/integrations/checkout";
 import { salvarConversa } from "@/backend/config/app";
-import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversa";
+import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
 import { ehEtapa, ehMotivo } from "@/backend/domain/etapas";
-import { criarNegocio, moverEtapa, registrarEvento } from "@/backend/application/negocios";
-import { gerarPrevia } from "@/backend/application/previas";
+import { criarNegocio, moverEtapa, registrarEvento } from "@/backend/application/businesses";
+import { gerarPrevia } from "@/backend/application/previews";
 import { buscarPorNome, buscarPorTipo, type Lugar } from "@/backend/integrations/busca";
 import { exigirUsuario } from "@/backend/config/sessao";
 import { normalizarNumero } from "@/backend/domain/telefone";
 import { whatsapp } from "@/backend/integrations/whatsapp";
-import { RedirecionarPagina } from "@/backend/application/redirecionamento";
+import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const eu = async () => {
   const u = await exigirUsuario();

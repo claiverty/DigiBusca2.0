@@ -10,7 +10,7 @@ import { Icone } from "@/components/icones";
 import { Avatar, Campo, SeloEtapa } from "@/components/ui";
 import { hora, Linha, mesmoDia, Selo } from "@/components/whatsapp";
 import { Rascunho } from "@/components/whatsapp-cliente";
-import type { carregarConversas } from "@/backend/application/paginas";
+import type { carregarConversas } from "@/backend/application/pages";
 import styles from "./ConversasPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarConversas>>;

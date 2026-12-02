@@ -1,7 +1,7 @@
 import { apagarSkill, salvarSkillPainel } from "@/services/material";
 import { Confirmar, Enviar, Form } from "@/components/cliente";
 import { Cabecalho, Caixa, Campo } from "@/components/ui";
-import type { carregarSkill } from "@/backend/application/paginas";
+import type { carregarSkill } from "@/backend/application/pages";
 import styles from "./SkillPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarSkill>>;

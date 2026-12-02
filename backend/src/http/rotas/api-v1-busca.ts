@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { autorDe, corpo, ErroApi, ok, rota } from "@/backend/http/api";
 import { db } from "@/backend/data/firestore";
-import { criarNegocio, registrarEvento } from "@/backend/application/negocios";
+import { criarNegocio, registrarEvento } from "@/backend/application/businesses";
 import { buscarPorNome, buscarPorTipo, BuscaErro } from "@/backend/integrations/busca";
 import { normalizarNumero } from "@/backend/domain/telefone";
 

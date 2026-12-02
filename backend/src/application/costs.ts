@@ -138,7 +138,7 @@ export class TetoAtingido extends Error {}
 
 /** Trava "Teto de gasto por dia": sem folga, IA, transcrição e voz param até amanhã. */
 export async function conferirTeto() {
-  const { lerTravas } = await import("@/backend/application/travas");
+  const { lerTravas } = await import("@/backend/application/guards");
   const t = await lerTravas();
   if (!t.teto.ligado) return;
   const p = await lerPrecos();

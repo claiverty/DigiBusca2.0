@@ -1,9 +1,9 @@
 
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/conexoes";
 import { apagarIntegracao, definirAtivo, marcarPasso, salvarIntegracao, type Valores } from "@/backend/config/app";
 import { exigirUsuario } from "@/backend/config/sessao";
-import { testarIntegracao } from "@/backend/application/testes-conexao";
+import { testarIntegracao } from "@/backend/application/connectionTests";
 
 function validar(g: string, p: string): asserts g is GrupoId {
   if (!GRUPOS.some((x) => x.id === g) || !provedor(g as GrupoId, p)) throw new Error("Integração desconhecida.");

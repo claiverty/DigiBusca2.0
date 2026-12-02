@@ -1,6 +1,6 @@
 "use client";
 
-import type { Resultado } from "@/backend/application/resultado";
+import type { Resultado } from "@/backend/application/result";
 
 const ENDPOINT = "/api/acoes";
 

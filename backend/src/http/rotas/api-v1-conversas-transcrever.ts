@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, erro, ok, rota } from "@/backend/http/api";
-import { retranscrever } from "@/backend/application/conversa";
+import { retranscrever } from "@/backend/application/conversation";
 
 
 /** Transcreve de novo um áudio recebido (ex.: depois de ligar a Transcrição). */

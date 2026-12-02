@@ -1,6 +1,6 @@
 
 import { ativo, integracao, type Valores } from "@/backend/config/app";
-import { conferirTeto, registrarGasto, TetoAtingido, type Uso } from "@/backend/application/custos";
+import { conferirTeto, registrarGasto, TetoAtingido, type Uso } from "@/backend/application/costs";
 
 /**
  * Uma porta só para qualquer IA conectada em Conexões → IA (veio da Central):

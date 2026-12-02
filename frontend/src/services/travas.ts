@@ -1,7 +1,7 @@
 "use client";
 
-import type { Resultado } from "@/backend/application/resultado";
-import type { IdTrava } from "@/backend/application/travas";
+import type { Resultado } from "@/backend/application/result";
+import type { IdTrava } from "@/backend/application/guards";
 import { chamarAcao, chamarAcaoSemRetorno } from "@/services/transporte";
 
 export function ligarTrava(id: IdTrava, ligado: boolean): Promise<void> {
