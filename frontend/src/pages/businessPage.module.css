@@ -1,0 +1,8 @@
+.conteudo {
+  composes: raiz from "../styles/pageBase.module.css";
+}
+
+.conteudo :global(ol[aria-label="Etapas"]) {
+  min-width: 0;
+  overflow-x: auto;
+}

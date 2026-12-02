@@ -4,8 +4,8 @@ import { db } from "@/backend/data/firestore";
 import { responderAgora } from "@/backend/application/aiAgent";
 import { salvarAgente, type ConfigAgente } from "@/backend/application/aiConfig";
 import { ehOgg, ehWebm, webmParaOgg } from "@/backend/data/ogg";
-import { exigirUsuario } from "@/backend/config/sessao";
-import { clonarVoz, falar, transcrever } from "@/backend/integrations/voz";
+import { exigirUsuario } from "@/backend/config/session";
+import { clonarVoz, falar, transcrever } from "@/backend/integrations/voice";
 import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const eu = async () => {

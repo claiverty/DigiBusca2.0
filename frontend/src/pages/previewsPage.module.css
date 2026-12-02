@@ -1,0 +1,13 @@
+.conteudo {
+  composes: raiz from "../styles/pageBase.module.css";
+}
+
+.conteudo :global(iframe) {
+  width: 100%;
+  border: 0;
+}
+
+.conteudo :global(table) {
+  width: 100%;
+  table-layout: fixed;
+}

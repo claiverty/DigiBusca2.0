@@ -3,11 +3,11 @@ import { z } from "zod";
 
 import type { Resultado } from "@/backend/application/result";
 import { enderecoPublico, instalado, salvarGeral } from "@/backend/config/app";
-import { aleatorio, conferirSenha, hashSenha, sha256 } from "@/backend/config/cripto";
+import { aleatorio, conferirSenha, hashSenha, sha256 } from "@/backend/config/crypto";
 import { db, obterFirebaseAdminApp } from "@/backend/data/firestore";
 import { EmailIndisponivel, enviarEmail } from "@/backend/integrations/email";
-import { semear } from "@/backend/data/semente";
-import { abrirSessao, fecharSessao } from "@/backend/config/sessao";
+import { semear } from "@/backend/data/seed";
+import { abrirSessao, fecharSessao } from "@/backend/config/session";
 import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const senhaForte = z.string().min(8, "A senha precisa de 8 caracteres ou mais.").max(200);

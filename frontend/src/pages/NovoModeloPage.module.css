@@ -1,8 +1,0 @@
-.conteudo {
-  composes: raiz from "../styles/pagina-base.module.css";
-}
-
-.conteudo :global(textarea) {
-  min-width: 0;
-  resize: vertical;
-}

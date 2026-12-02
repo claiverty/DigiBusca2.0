@@ -7,7 +7,7 @@ import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { collectPlaces } from "./collector";
-import { mapsBrowser } from "./maps/browser-manager";
+import { mapsBrowser } from "./maps/browserManager";
 import { MapsActionRequired, type MapsLead } from "./maps/types";
 
 try { process.loadEnvFile(); } catch { /* sem .env: usa só o ambiente do processo */ }

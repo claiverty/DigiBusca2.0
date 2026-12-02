@@ -1,7 +1,7 @@
 import type { AppProps } from "next/app";
 import Head from "next/head";
 
-import { AvisoAtualizacao } from "@/components/aviso-atualizacao";
+import { AvisoAtualizacao } from "@/components/updateNotice";
 import "@/styles/global.css";
 
 export default function DigiBuscaApp({ Component, pageProps }: AppProps) {

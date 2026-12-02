@@ -1,7 +1,0 @@
-.conteudo {
-  composes: raiz from "../styles/pagina-base.module.css";
-}
-
-.conteudo :global(li) {
-  min-width: 0;
-}

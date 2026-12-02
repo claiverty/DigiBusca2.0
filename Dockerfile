@@ -2,7 +2,7 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY scripts/ajustar-wrangler.mjs ./scripts/ajustar-wrangler.mjs
+COPY scripts/configureWrangler.mjs ./scripts/configureWrangler.mjs
 RUN npm ci
 COPY . .
 ARG NEXT_PUBLIC_FIREBASE_API_KEY

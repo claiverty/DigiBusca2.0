@@ -1,9 +1,9 @@
 
 import { z } from "zod";
 
-import { aleatorio, sha256 } from "@/backend/config/cripto";
+import { aleatorio, sha256 } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
-import { usuarioAtual } from "@/backend/config/sessao";
+import { usuarioAtual } from "@/backend/config/session";
 
 /**
  * API para agentes (/api/v1). Autenticação: Authorization: Bearer dgb_…

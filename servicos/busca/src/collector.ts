@@ -3,7 +3,7 @@
  * e usa os selectors.ts e o parser.ts de src/maps/.
  */
 import type { Page } from "playwright";
-import { mapsBrowser } from "./maps/browser-manager";
+import { mapsBrowser } from "./maps/browserManager";
 import { extractVisibleBusinessData, externalIdFromUrl } from "./maps/parser";
 import { acceptNormalConsent, actionRequiredReason, findResultsFeed, getResultCards } from "./maps/selectors";
 import { MapsActionRequired, type MapsLead } from "./maps/types";

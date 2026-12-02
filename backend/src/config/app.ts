@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 
 import type { IncomingHttpHeaders } from "node:http";
 
-import { cifrar, decifrar } from "@/backend/config/cripto";
-import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/conexoes";
+import { cifrar, decifrar } from "@/backend/config/crypto";
+import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/connections";
 import { db } from "@/backend/data/firestore";
-import { getRequestContext } from "@/backend/config/request-context";
+import { getRequestContext } from "@/backend/config/requestContext";
 
 /**
  * Configurações guardadas na coleção configuracoes do Cloud Firestore.

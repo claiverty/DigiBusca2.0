@@ -1,8 +1,8 @@
 
 import type { Resultado } from "@/backend/application/result";
-import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/conexoes";
+import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/connections";
 import { apagarIntegracao, definirAtivo, marcarPasso, salvarIntegracao, type Valores } from "@/backend/config/app";
-import { exigirUsuario } from "@/backend/config/sessao";
+import { exigirUsuario } from "@/backend/config/session";
 import { testarIntegracao } from "@/backend/application/connectionTests";
 
 function validar(g: string, p: string): asserts g is GrupoId {

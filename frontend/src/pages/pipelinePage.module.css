@@ -1,0 +1,9 @@
+.conteudo {
+  composes: raiz from "../styles/pageBase.module.css";
+}
+
+.conteudo :global(form),
+.conteudo :global(input),
+.conteudo :global(textarea) {
+  min-width: 0;
+}

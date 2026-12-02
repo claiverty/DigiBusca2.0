@@ -1,8 +1,0 @@
-.conteudo {
-  composes: raiz from "../styles/pagina-base.module.css";
-}
-
-.conteudo :global(form),
-.conteudo :global(fieldset) {
-  min-width: 0;
-}

@@ -1,0 +1,10 @@
+.conteudo {
+  composes: raiz from "../styles/pageBase.module.css";
+}
+
+.conteudo :global(pre),
+.conteudo :global(code),
+.conteudo :global(textarea) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

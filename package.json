@@ -8,15 +8,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "postinstall": "node scripts/ajustar-wrangler.mjs",
+    "postinstall": "node scripts/configureWrangler.mjs",
     "setup": "node scripts/setup.mjs",
-    "dev": "node scripts/next.mjs dev",
-    "build": "node scripts/next.mjs build",
-    "start": "node scripts/next.mjs start",
-    "cloudflare:assets": "node scripts/cloudflare-assets.mjs",
+    "dev": "node scripts/nextRunner.mjs dev",
+    "build": "node scripts/nextRunner.mjs build",
+    "start": "node scripts/nextRunner.mjs start",
+    "cloudflare:assets": "node scripts/cloudflareAssets.mjs",
     "cloudflare:deploy": "wrangler deploy",
-    "tudo": "node scripts/tudo.mjs",
-    "senha": "node scripts/senha.mjs",
+    "tudo": "node scripts/runAll.mjs",
+    "senha": "node scripts/password.mjs",
     "typecheck": "tsc --noEmit --project frontend/tsconfig.json"
   },
   "dependencies": {

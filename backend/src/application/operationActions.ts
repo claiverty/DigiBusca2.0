@@ -5,13 +5,13 @@ import { confirmarPagamento, criarCobranca } from "@/backend/integrations/checko
 import { salvarConversa } from "@/backend/config/app";
 import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
-import { ehEtapa, ehMotivo } from "@/backend/domain/etapas";
+import { ehEtapa, ehMotivo } from "@/backend/domain/stages";
 import { criarNegocio, moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { gerarPrevia } from "@/backend/application/previews";
-import { buscarPorNome, buscarPorTipo, type Lugar } from "@/backend/integrations/busca";
-import { exigirUsuario } from "@/backend/config/sessao";
-import { normalizarNumero } from "@/backend/domain/telefone";
-import { whatsapp } from "@/backend/integrations/whatsapp";
+import { buscarPorNome, buscarPorTipo, type Lugar } from "@/backend/integrations/search";
+import { exigirUsuario } from "@/backend/config/session";
+import { normalizarNumero } from "@/backend/domain/phone";
+import { whatsapp } from "@/backend/integrations/whatsApp";
 import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const eu = async () => {

@@ -1,0 +1,32 @@
+import Link from "next/link";
+
+import { entrar } from "@/services/access";
+import { Enviar, Form } from "@/components/client";
+import { TelaAcesso } from "@/components/accessScreen";
+import { Campo } from "@/components/ui";
+import { EntrarComGoogle } from "@/components/googleSignIn";
+import type { carregarEntrar } from "@/backend/application/pages";
+import styles from "./loginPage.module.css";
+
+type Props = Awaited<ReturnType<typeof carregarEntrar>>;
+
+export default function EntrarPage({ nomeSistema }: Props) {
+  return <div className={styles.conteudo}>{(
+    <TelaAcesso nomeSistema={nomeSistema} titulo="Entrar">
+      <Form acao={entrar} className="flex flex-col gap-4">
+        <Campo rotulo="E-mail">
+          <input name="email" type="email" className="campo" autoComplete="email" required autoFocus />
+        </Campo>
+        <Campo rotulo="Senha">
+          <input name="senha" type="password" className="campo" autoComplete="current-password" required />
+        </Campo>
+        <Enviar className="btn btn-acao btn-lg mt-2">Entrar</Enviar>
+        <div className="flex items-center gap-3 text-[12px] text-tinta-3" aria-hidden="true"><span className="h-px flex-1 bg-linha" />ou<span className="h-px flex-1 bg-linha" /></div>
+        <EntrarComGoogle />
+        <Link href="/esqueci" className="link self-start text-[14px]">
+          Esqueci a senha
+        </Link>
+      </Form>
+    </TelaAcesso>
+  )}</div>;
+}

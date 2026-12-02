@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { Icone, type NomeIcone } from "@/components/icones";
-import { Mascote } from "@/components/mascote";
+import { Icone, type NomeIcone } from "@/components/icons";
+import { Mascote } from "@/components/mascot";
 
 type Item = { href: string; nome: string; conta?: number; icone: NomeIcone };
 type Grupo = { nome: string; itens: Item[] };

@@ -1,6 +1,6 @@
 
 import { db } from "@/backend/data/firestore";
-import { inicioDoDia } from "@/backend/domain/regras-conversa";
+import { inicioDoDia } from "@/backend/domain/conversationRules";
 
 /**
  * Custos: cada chamada de IA, transcrição e voz vira uma linha em Gasto, com o

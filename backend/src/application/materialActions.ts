@@ -3,11 +3,11 @@ import { z } from "zod";
 import type { Resultado } from "@/backend/application/result";
 import { novaChave } from "@/backend/http/api";
 import { salvarGeral } from "@/backend/config/app";
-import { conferirSenha, hashSenha } from "@/backend/config/cripto";
+import { conferirSenha, hashSenha } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
 import { checarTexto, limparTexto } from "@/backend/application/blacklist";
 import type { Troca } from "@/backend/application/previewModels";
-import { abrirSessao, exigirUsuario } from "@/backend/config/sessao";
+import { abrirSessao, exigirUsuario } from "@/backend/config/session";
 import { importarGithub, salvarSkill, sincronizarPasta, slugSkill } from "@/backend/application/skills";
 import { RedirecionarPagina } from "@/backend/application/redirects";
 

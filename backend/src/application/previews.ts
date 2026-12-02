@@ -1,5 +1,5 @@
 
-import { aleatorio } from "@/backend/config/cripto";
+import { aleatorio } from "@/backend/config/crypto";
 import { configGeral, enderecoPublico } from "@/backend/config/app";
 import { db } from "@/backend/data/firestore";
 import { aplicarTrocas, preencher, valoresDoNegocio, type Troca } from "@/backend/application/previewModels";

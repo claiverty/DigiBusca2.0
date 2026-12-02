@@ -1,7 +1,0 @@
-.conteudo {
-  composes: raiz from "../styles/pagina-base.module.css";
-}
-
-.conteudo :global(svg) {
-  max-width: 100%;
-}

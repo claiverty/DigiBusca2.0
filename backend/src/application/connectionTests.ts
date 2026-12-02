@@ -1,11 +1,11 @@
 
-import type { GrupoId } from "@/backend/domain/conexoes";
+import type { GrupoId } from "@/backend/domain/connections";
 import { integracao } from "@/backend/config/app";
 import { enviarEmail } from "@/backend/integrations/email";
-import { testarBusca } from "@/backend/integrations/busca";
-import { testarIa } from "@/backend/integrations/modelo-ia";
-import { testarVoz } from "@/backend/integrations/voz";
-import { clienteDe } from "@/backend/integrations/whatsapp";
+import { testarBusca } from "@/backend/integrations/search";
+import { testarIa } from "@/backend/integrations/aiModel";
+import { testarVoz } from "@/backend/integrations/voice";
+import { clienteDe } from "@/backend/integrations/whatsApp";
 
 /** Confere se as chaves salvas funcionam, sem cobrar nem enviar nada para cliente. */
 export async function testarIntegracao(g: GrupoId, p: string, emailDoUsuario: string): Promise<{ ok: boolean; mensagem: string }> {

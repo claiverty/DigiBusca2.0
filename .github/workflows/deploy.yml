@@ -70,13 +70,13 @@ jobs:
                   estaticos=true
                   sistema=true
                   ;;
-                backend/**|Dockerfile|package.json|package-lock.json|scripts/next.mjs|scripts/ajustar-wrangler.mjs)
+                backend/**|Dockerfile|package.json|package-lock.json|scripts/nextRunner.mjs|scripts/configureWrangler.mjs)
                   sistema=true
-                  if [[ "$arquivo" == package.json || "$arquivo" == package-lock.json || "$arquivo" == scripts/next.mjs || "$arquivo" == scripts/ajustar-wrangler.mjs ]]; then
+                  if [[ "$arquivo" == package.json || "$arquivo" == package-lock.json || "$arquivo" == scripts/nextRunner.mjs || "$arquivo" == scripts/configureWrangler.mjs ]]; then
                     estaticos=true
                   fi
                   ;;
-                cloudflare/**|wrangler.jsonc|scripts/cloudflare-assets.mjs)
+                cloudflare/**|wrangler.jsonc|scripts/cloudflareAssets.mjs)
                   estaticos=true
                   ;;
                 servicos/busca/**)

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Icone, type NomeIcone } from "@/components/icones";
+import { Icone, type NomeIcone } from "@/components/icons";
 
 /** Cabeçalho de página: sobrelinha, título grande, uma linha do que ela faz e as ações. */
 export function Cabecalho({ titulo, sub, acoes, voltar, sobre }: { titulo: ReactNode; sub?: ReactNode; acoes?: ReactNode; voltar?: { href: string; texto: string }; sobre?: string }) {

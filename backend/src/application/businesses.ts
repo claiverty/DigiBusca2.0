@@ -1,8 +1,8 @@
 
 import { db } from "@/backend/data/firestore";
 import type { ClienteFirestore } from "@/backend/domain/models";
-import { NOME_ETAPA, NOME_MOTIVO, ordemEtapa, type Etapa, type Motivo } from "@/backend/domain/etapas";
-import { normalizarNumero, variantes } from "@/backend/domain/telefone";
+import { NOME_ETAPA, NOME_MOTIVO, ordemEtapa, type Etapa, type Motivo } from "@/backend/domain/stages";
+import { normalizarNumero, variantes } from "@/backend/domain/phone";
 
 type Cliente = ClienteFirestore;
 

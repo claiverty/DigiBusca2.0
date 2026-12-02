@@ -1,12 +1,12 @@
 import { configGeral } from "@/backend/config/app";
 import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
-import { NOME_ETAPA, type Etapa } from "@/backend/domain/etapas";
-import { chamarIa, ErroIa, iaLigada } from "@/backend/integrations/modelo-ia";
+import { NOME_ETAPA, type Etapa } from "@/backend/domain/stages";
+import { chamarIa, ErroIa, iaLigada } from "@/backend/integrations/aiModel";
 import { checarTexto } from "@/backend/application/blacklist";
 import { registrarEvento } from "@/backend/application/businesses";
-import { inicioDoDia } from "@/backend/domain/regras-conversa";
-import { vozLigada } from "@/backend/integrations/voz";
+import { inicioDoDia } from "@/backend/domain/conversationRules";
+import { vozLigada } from "@/backend/integrations/voice";
 import { lerAgente } from "@/backend/application/aiConfig";
 
 /**

@@ -1,10 +1,10 @@
 import QRCode from "qrcode";
 
 import { ativo, configConversa, configGeral, enderecoPublico, instalado, resumoIntegracoes } from "@/backend/config/app";
-import { getRequestContext } from "@/backend/config/request-context";
-import { exigirUsuario, usuarioAtual } from "@/backend/config/sessao";
+import { getRequestContext } from "@/backend/config/requestContext";
+import { exigirUsuario, usuarioAtual } from "@/backend/config/session";
 import { db } from "@/backend/data/firestore";
-import { urlMidia } from "@/backend/data/midia";
+import { urlMidia } from "@/backend/data/media";
 import { enderecosWebhook } from "@/backend/application/webhooks";
 import { enviosDeHoje, situacaoEnvio } from "@/backend/application/conversation";
 import { gastoDeHojeUsd, lerPrecos, resumoCustos, type Periodo } from "@/backend/application/costs";
@@ -12,17 +12,17 @@ import { numerosDaSemana } from "@/backend/application/businesses";
 import { candidatos, marcacoes, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
 import { lerAgente } from "@/backend/application/aiConfig";
 import { dentroDoHorario, lerTravas } from "@/backend/application/guards";
-import { garantirModelosProntos } from "@/backend/data/semente";
+import { garantirModelosProntos } from "@/backend/data/seed";
 import { REPO_PADRAO, type Referencia } from "@/backend/application/skills";
 import { conferirPagamento } from "@/backend/integrations/checkout";
-import { iaLigada } from "@/backend/integrations/modelo-ia";
-import { transcricaoLigada, vozLigada } from "@/backend/integrations/voz";
-import { situacaoWhatsapp } from "@/backend/integrations/whatsapp";
-import { inicioDoDia } from "@/backend/domain/regras-conversa";
-import { AGENTES, ETAPAS, MOTIVOS, NOME_MOTIVO, brl, type Motivo } from "@/backend/domain/etapas";
-import { GRUPOS, grupo as pegarGrupo, type GrupoId } from "@/backend/domain/conexoes";
-import { numeroLegivel } from "@/backend/domain/telefone";
-import { ROTAS } from "@/backend/http/catalogo";
+import { iaLigada } from "@/backend/integrations/aiModel";
+import { transcricaoLigada, vozLigada } from "@/backend/integrations/voice";
+import { situacaoWhatsapp } from "@/backend/integrations/whatsApp";
+import { inicioDoDia } from "@/backend/domain/conversationRules";
+import { AGENTES, ETAPAS, MOTIVOS, NOME_MOTIVO, brl, type Motivo } from "@/backend/domain/stages";
+import { GRUPOS, grupo as pegarGrupo, type GrupoId } from "@/backend/domain/connections";
+import { numeroLegivel } from "@/backend/domain/phone";
+import { ROTAS } from "@/backend/http/apiCatalog";
 import { RedirecionarPagina } from "@/backend/application/redirects";
 
 export class PaginaNaoEncontrada extends Error {

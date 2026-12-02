@@ -1,6 +1,6 @@
 
 import { enderecoPublico } from "@/backend/config/app";
-import { assinar, iguais } from "@/backend/config/cripto";
+import { assinar, iguais } from "@/backend/config/crypto";
 
 /** Marca na URL para provedores que não assinam o webhook (Evolution, Z-API). */
 export const marcaWebhook = async (provedor: string) => (await assinar(`webhook:${provedor}`)).slice(0, 24);

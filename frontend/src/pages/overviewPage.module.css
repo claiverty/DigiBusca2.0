@@ -1,0 +1,8 @@
+.conteudo {
+  composes: raiz from "../styles/pageBase.module.css";
+}
+
+.conteudo :global(svg),
+.conteudo :global(canvas) {
+  max-width: 100%;
+}

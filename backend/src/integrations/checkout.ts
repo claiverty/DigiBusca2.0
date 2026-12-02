@@ -3,11 +3,11 @@ import { createHmac } from "node:crypto";
 
 import { pixCopiaCola } from "@/backend/integrations/pix";
 import { ativo, enderecoPublico, integracao, type Valores } from "@/backend/config/app";
-import { aleatorio, iguais } from "@/backend/config/cripto";
+import { aleatorio, iguais } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
 import { enviarEmailAdmin } from "@/backend/integrations/email";
 import { moverEtapa, registrarEvento } from "@/backend/application/businesses";
-import { brl } from "@/backend/domain/etapas";
+import { brl } from "@/backend/domain/stages";
 
 /**
  * Cobranças: um link /pagar/{token} que abre o pagamento no provedor ligado.

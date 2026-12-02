@@ -3,11 +3,11 @@ import { configConversa, salvarConversa, type ConfigConversa } from "@/backend/c
 import { db } from "@/backend/data/firestore";
 import { checarTexto, type Violacao } from "@/backend/application/blacklist";
 import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
-import { salvarMidia } from "@/backend/data/midia";
-import { inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica } from "@/backend/domain/regras-conversa";
-import { mesmoNumero, variantes } from "@/backend/domain/telefone";
-import { ErroVoz, falar, transcrever } from "@/backend/integrations/voz";
-import { whatsapp, type Recebida } from "@/backend/integrations/whatsapp";
+import { salvarMidia } from "@/backend/data/media";
+import { inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica } from "@/backend/domain/conversationRules";
+import { mesmoNumero, variantes } from "@/backend/domain/phone";
+import { ErroVoz, falar, transcrever } from "@/backend/integrations/voice";
+import { whatsapp, type Recebida } from "@/backend/integrations/whatsApp";
 
 /**
  * Conversa: o único caminho de envio. Toda mensagem passa pelas travas, na
@@ -186,7 +186,7 @@ async function processarAudio(a: NonNullable<Recebida["audio"]>, negocioId: stri
 
 /** Transcreve de novo um áudio já guardado (botão "Transcrever" e API). */
 export async function retranscrever(eventoId: string) {
-  const { lerMidia } = await import("@/backend/data/midia");
+  const { lerMidia } = await import("@/backend/data/media");
   const e = await db.evento.findUnique({ where: { id: eventoId }, select: { midiaArquivo: true, negocioId: true } });
   const m = e?.midiaArquivo ? await lerMidia(e.midiaArquivo) : null;
   if (!m) throw new Error("Este evento não tem áudio guardado.");
