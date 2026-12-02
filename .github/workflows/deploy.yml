@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - .github/workflows/deploy.yml
+      - firestore.indexes.json
   workflow_dispatch:
     inputs:
       deploy_backend:
@@ -87,7 +88,7 @@ jobs:
                 servicos/voz/**)
                   voz=true
                   ;;
-                README.md|AGENTS.md|decisions.md|docs/**|skills/**)
+                README.md|AGENTS.md|decisions.md|docs/**|skills/**|firestore.indexes.json|.github/workflows/**)
                   ;;
                 *)
                   completo=true
