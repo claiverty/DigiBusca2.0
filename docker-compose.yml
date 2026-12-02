@@ -18,7 +18,7 @@ services:
       VOZ_URL: http://voz:4330
       OPENCLAW_GATEWAY_URL: http://openclaw-gateway:18789/v1
       OPENCLAW_GATEWAY_TOKEN_FILE: /run/openclaw-token/openclaw-gateway-token
-      OPENCLAW_MODEL: openclaw/digibusca2
+      OPENCLAW_MODEL: openclaw/default
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-service-account.json
     expose: ["3000"]
     volumes:

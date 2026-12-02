@@ -258,12 +258,12 @@ export const GRUPOS: Grupo[] = [
       {
         id: "openclaw",
         nome: "OpenClaw",
-        resumo: "Usa seu agente OpenClaw para escrever respostas nas conversas. O DigiBusca mantém a conexão atual do WhatsApp.",
+        resumo: "Usa o agente padrão do OpenClaw para escrever respostas nas conversas. O DigiBusca mantém sua própria conexão do WhatsApp.",
         ondePegar: { texto: "OpenClaw → API OpenAI compatível", link: "https://docs.openclaw.ai/gateway/openai-http-api" },
         campos: [
           { id: "url", rotulo: "URL base do Gateway", tipo: "url", exemplo: "http://openclaw:18789/v1", dica: "O Gateway precisa estar acessível pelo DigiBusca. Informe a URL até /v1." },
           { id: "chave", rotulo: "Token do Gateway", secreto: true, dica: "Esse token tem acesso de operador ao OpenClaw. Mantenha o Gateway numa rede privada; o DigiBusca guarda o token cifrado." },
-          { id: "modelo", rotulo: "Agente / modelo", exemplo: "openclaw/default", dica: "Use openclaw/default ou openclaw/<id-do-agente>." },
+          { id: "modelo", rotulo: "Agente / modelo", exemplo: "openclaw/default", dica: "openclaw/default usa o agente padrão do Gateway (Cristhian neste OpenClaw)." },
         ],
       },
     ],
