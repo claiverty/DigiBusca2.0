@@ -21,23 +21,120 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detectar:
+    name: Detectar mudanças
+    runs-on: ubuntu-latest
+    outputs:
+      estaticos: ${{ steps.alvos.outputs.estaticos }}
+      backend: ${{ steps.alvos.outputs.backend }}
+      sistema: ${{ steps.alvos.outputs.sistema }}
+      busca: ${{ steps.alvos.outputs.busca }}
+      whatsapp: ${{ steps.alvos.outputs.whatsapp }}
+      voz: ${{ steps.alvos.outputs.voz }}
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Classificar mudanças
+        id: alvos
+        env:
+          EVENTO: ${{ github.event_name }}
+          COMMIT_ANTERIOR: ${{ github.event.before }}
+          PUBLICAR_BACKEND: ${{ inputs.deploy_backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          estaticos=false
+          sistema=false
+          busca=false
+          whatsapp=false
+          voz=false
+          completo=false
+
+          if [[ "$EVENTO" == "workflow_dispatch" ]]; then
+            estaticos=true
+            if [[ "$PUBLICAR_BACKEND" == "true" ]]; then
+              completo=true
+            fi
+          elif [[ -z "$COMMIT_ANTERIOR" || "$COMMIT_ANTERIOR" =~ ^0+$ ]]; then
+            completo=true
+          else
+            arquivos="$(git diff --name-only "$COMMIT_ANTERIOR" "$GITHUB_SHA")"
+            while IFS= read -r arquivo; do
+              [[ -z "$arquivo" ]] && continue
+              case "$arquivo" in
+                frontend/**)
+                  estaticos=true
+                  sistema=true
+                  ;;
+                backend/**|Dockerfile|package.json|package-lock.json|scripts/next.mjs|scripts/ajustar-wrangler.mjs)
+                  sistema=true
+                  if [[ "$arquivo" == package.json || "$arquivo" == package-lock.json || "$arquivo" == scripts/next.mjs || "$arquivo" == scripts/ajustar-wrangler.mjs ]]; then
+                    estaticos=true
+                  fi
+                  ;;
+                cloudflare/**|wrangler.jsonc|scripts/cloudflare-assets.mjs)
+                  estaticos=true
+                  ;;
+                servicos/busca/**)
+                  busca=true
+                  ;;
+                servicos/whatsapp/**)
+                  whatsapp=true
+                  ;;
+                servicos/voz/**)
+                  voz=true
+                  ;;
+                README.md|AGENTS.md|decisions.md|docs/**|skills/**)
+                  ;;
+                *)
+                  completo=true
+                  ;;
+              esac
+            done <<< "$arquivos"
+          fi
+
+          if [[ "$completo" == "true" ]]; then
+            estaticos=true
+            sistema=true
+            busca=true
+            whatsapp=true
+            voz=true
+          fi
+
+          backend=false
+          if [[ "$sistema" == "true" || "$busca" == "true" || "$whatsapp" == "true" || "$voz" == "true" ]]; then
+            backend=true
+          fi
+
+          for nome in estaticos backend sistema busca whatsapp voz; do
+            printf '%s=%s\n' "$nome" "${!nome}" >> "$GITHUB_OUTPUT"
+          done
+
   preparar:
     name: Preparar build e arquivos estáticos
+    needs: detectar
+    if: needs.detectar.outputs.estaticos == 'true' || needs.detectar.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        if: needs.detectar.outputs.estaticos == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - name: Instalar dependências
+        if: needs.detectar.outputs.estaticos == 'true'
         run: npm ci
 
       - name: Criar build de produção
+        if: needs.detectar.outputs.estaticos == 'true'
         env:
           NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
@@ -46,39 +143,88 @@ jobs:
           NEXT_PUBLIC_RELEASE_VERSION: ${{ github.sha }}
         run: npm run build
 
-      - name: Criar imagens do backend para a VPS
-        if: github.event_name != 'workflow_dispatch' || inputs.deploy_backend
+      - name: Configurar Buildx
+        if: needs.detectar.outputs.backend == 'true'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir imagem do sistema
+        if: needs.detectar.outputs.sistema == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          tags: digibusca-nextjs-sistema
+          build-args: |
+            NEXT_PUBLIC_FIREBASE_API_KEY=${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+            NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+            NEXT_PUBLIC_FIREBASE_PROJECT_ID=${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+            NEXT_PUBLIC_FIREBASE_APP_ID=${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+            NEXT_PUBLIC_RELEASE_VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=digibusca-nextjs-sistema
+          cache-to: type=gha,mode=max,scope=digibusca-nextjs-sistema
+
+      - name: Construir imagem do serviço Busca
+        if: needs.detectar.outputs.busca == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ./servicos/busca
+          file: ./servicos/busca/Dockerfile
+          load: true
+          tags: digibusca-nextjs-busca
+          cache-from: type=gha,scope=digibusca-nextjs-busca
+          cache-to: type=gha,mode=max,scope=digibusca-nextjs-busca
+
+      - name: Construir imagem do WhatsApp
+        if: needs.detectar.outputs.whatsapp == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ./servicos/whatsapp
+          file: ./servicos/whatsapp/Dockerfile
+          load: true
+          tags: digibusca-nextjs-whatsapp
+          cache-from: type=gha,scope=digibusca-nextjs-whatsapp
+          cache-to: type=gha,mode=max,scope=digibusca-nextjs-whatsapp
+
+      - name: Construir imagem do serviço de voz
+        if: needs.detectar.outputs.voz == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: ./servicos/voz
+          file: ./servicos/voz/Dockerfile
+          load: true
+          tags: digibusca-nextjs-voz
+          cache-from: type=gha,scope=digibusca-nextjs-voz
+          cache-to: type=gha,mode=max,scope=digibusca-nextjs-voz
+
+      - name: Empacotar imagens alteradas
+        if: needs.detectar.outputs.backend == 'true'
         env:
-          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
-          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
-          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
-          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          BUILD_SISTEMA: ${{ needs.detectar.outputs.sistema }}
+          BUILD_BUSCA: ${{ needs.detectar.outputs.busca }}
+          BUILD_WHATSAPP: ${{ needs.detectar.outputs.whatsapp }}
+          BUILD_VOZ: ${{ needs.detectar.outputs.voz }}
         run: |
           set -euo pipefail
-          docker build \
-            --file Dockerfile \
-            --tag digibusca-nextjs-sistema \
-            --build-arg NEXT_PUBLIC_FIREBASE_API_KEY="$NEXT_PUBLIC_FIREBASE_API_KEY" \
-            --build-arg NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="$NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN" \
-            --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID="$NEXT_PUBLIC_FIREBASE_PROJECT_ID" \
-            --build-arg NEXT_PUBLIC_FIREBASE_APP_ID="$NEXT_PUBLIC_FIREBASE_APP_ID" \
-            --build-arg NEXT_PUBLIC_RELEASE_VERSION="$GITHUB_SHA" \
-            .
-          docker build --file servicos/busca/Dockerfile --tag digibusca-nextjs-busca servicos/busca
-          docker build --file servicos/whatsapp/Dockerfile --tag digibusca-nextjs-whatsapp servicos/whatsapp
-          docker build --file servicos/voz/Dockerfile --tag digibusca-nextjs-voz servicos/voz
-          docker save \
-            digibusca-nextjs-sistema \
-            digibusca-nextjs-busca \
-            digibusca-nextjs-whatsapp \
-            digibusca-nextjs-voz \
-            | gzip -1 > "$RUNNER_TEMP/digibusca-images.tar.gz"
+          imagens=()
+          if [[ "$BUILD_SISTEMA" == "true" ]]; then imagens+=(digibusca-nextjs-sistema); fi
+          if [[ "$BUILD_BUSCA" == "true" ]]; then imagens+=(digibusca-nextjs-busca); fi
+          if [[ "$BUILD_WHATSAPP" == "true" ]]; then imagens+=(digibusca-nextjs-whatsapp); fi
+          if [[ "$BUILD_VOZ" == "true" ]]; then imagens+=(digibusca-nextjs-voz); fi
+          if ((${#imagens[@]} == 0)); then
+            echo "Nenhuma imagem selecionada para o deploy." >&2
+            exit 1
+          fi
+          # Push parcial reutiliza as outras imagens que já estão na VPS. Dispatch manual verdadeiro sempre cria todas.
+          docker save "${imagens[@]}" | gzip -1 > "$RUNNER_TEMP/digibusca-images.tar.gz"
 
       - name: Preparar arquivos para a Cloudflare
+        if: needs.detectar.outputs.estaticos == 'true'
         run: npm run cloudflare:assets
 
       - name: Guardar arquivos estáticos
-        uses: actions/upload-artifact@v4
+        if: needs.detectar.outputs.estaticos == 'true'
+        uses: actions/upload-artifact@v7
         with:
           name: arquivos-cloudflare
           path: cloudflare/assets
@@ -86,8 +232,8 @@ jobs:
           retention-days: 1
 
       - name: Guardar imagens do backend
-        uses: actions/upload-artifact@v4
-        if: github.event_name != 'workflow_dispatch' || inputs.deploy_backend
+        uses: actions/upload-artifact@v7
+        if: needs.detectar.outputs.backend == 'true'
         with:
           name: imagens-backend
           path: ${{ runner.temp }}/digibusca-images.tar.gz
@@ -96,15 +242,20 @@ jobs:
 
   publicar-backend:
     name: Atualizar backend na VPS HostGator
-    needs: preparar
-    if: vars.DIGIBUSCA_DEPLOY_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || inputs.deploy_backend)
+    needs: [detectar, preparar]
+    if: >-
+      always() &&
+      vars.DIGIBUSCA_DEPLOY_ENABLED == 'true' &&
+      needs.detectar.result == 'success' &&
+      needs.detectar.outputs.backend == 'true' &&
+      needs.preparar.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Baixar imagens do backend
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: imagens-backend
           path: ${{ runner.temp }}
@@ -140,15 +291,21 @@ jobs:
 
   publicar-cloudflare:
     name: Publicar Worker e frontend estático
-    needs: [preparar, publicar-backend]
-    if: always() && vars.DIGIBUSCA_DEPLOY_ENABLED == 'true' && needs.preparar.result == 'success' && (needs.publicar-backend.result == 'success' || needs.publicar-backend.result == 'skipped')
+    needs: [detectar, preparar, publicar-backend]
+    if: >-
+      always() &&
+      vars.DIGIBUSCA_DEPLOY_ENABLED == 'true' &&
+      needs.detectar.result == 'success' &&
+      needs.detectar.outputs.estaticos == 'true' &&
+      needs.preparar.result == 'success' &&
+      (needs.publicar-backend.result == 'success' || needs.publicar-backend.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -157,7 +314,7 @@ jobs:
         run: npm ci
 
       - name: Baixar arquivos estáticos
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: arquivos-cloudflare
           path: cloudflare/assets
