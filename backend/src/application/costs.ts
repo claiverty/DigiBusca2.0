@@ -183,21 +183,29 @@ export const NOME_TIPO: Record<string, string> = {
 export async function resumoCustos(periodo: Periodo) {
   const desde = desdeDo(periodo);
   const onde = { criadoEm: { gte: desde } };
-  const [total, porTipo, porModelo, linhas, porNegocio, porChave, chaves, semPreco, respostas, fechados, precos] = await Promise.all([
+  // Todas as dimensões são agrupadas no período; filtrar null junto com a faixa
+  // de data exige índices compostos extras no Firestore.
+  const [total, porTipo, porModelo, linhas, porNegocio, porChave, chaves, porSemPreco, respostas, fechados, precos] = await Promise.all([
     db.gasto.aggregate({ where: onde, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true, segundos: true, caracteres: true }, _count: { _all: true } }),
     db.gasto.groupBy({ by: ["tipo"], where: onde, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true }, _count: { _all: true } }),
     db.gasto.groupBy({ by: ["grupo", "provedor", "modelo"], where: onde, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true, segundos: true, caracteres: true }, _count: { _all: true } }),
     db.gasto.findMany({ where: onde, select: { criadoEm: true, custoMicro: true, grupo: true }, take: 50_000 }),
-    db.gasto.groupBy({ by: ["negocioId"], where: { ...onde, negocioId: { not: null } }, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true }, _count: { _all: true }, orderBy: { _sum: { custoMicro: "desc" } }, take: 10 }),
-    db.gasto.groupBy({ by: ["chaveId"], where: { ...onde, chaveId: { not: null } }, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true }, _count: { _all: true } }),
+    db.gasto.groupBy({ by: ["negocioId"], where: onde, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true }, _count: { _all: true } }),
+    db.gasto.groupBy({ by: ["chaveId"], where: onde, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true }, _count: { _all: true } }),
     db.chaveApi.findMany({ orderBy: { criadoEm: "asc" }, select: { id: true, nome: true, prefixo: true, chamadas: true, ultimoUsoEm: true, ativa: true } }),
-    db.gasto.count({ where: { ...onde, semPreco: true } }),
+    db.gasto.groupBy({ by: ["semPreco"], where: onde, _count: { _all: true } }),
     db.evento.count({ where: { tipo: "RESPOSTA_RECEBIDA", automatica: false, criadoEm: { gte: desde } } }),
     db.negocio.count({ where: { etapa: "FECHADO", etapaEm: { gte: desde } } }),
     lerPrecos(),
   ]);
-  const nomes = new Map((await db.negocio.findMany({ where: { id: { in: porNegocio.map((n) => n.negocioId!) } }, select: { id: true, nome: true } })).map((n) => [n.id, n.nome]));
+  const gruposNegocio = porNegocio.filter((n) => typeof n.negocioId === "string");
+  const nomes = new Map((await db.negocio.findMany({ where: { id: { in: gruposNegocio.map((n) => n.negocioId!) } }, select: { id: true, nome: true } })).map((n) => [n.id, n.nome]));
   const usd = (m: number | null | undefined) => (m ?? 0) / 1_000_000;
+  const topNegocios = gruposNegocio
+    .map((x) => ({ id: x.negocioId!, nome: nomes.get(x.negocioId!) ?? "(apagado)", usd: usd(x._sum.custoMicro), chamadas: x._count._all, tokens: (x._sum.tokensEntrada ?? 0) + (x._sum.tokensSaida ?? 0) }))
+    .sort((a, b) => b.usd - a.usd)
+    .slice(0, 10);
+  const semPreco = porSemPreco.find((x) => x.semPreco === true)?._count._all ?? 0;
 
   // Por dia (fuso do negócio)
   const fuso = process.env.TZ_NEGOCIO || "America/Sao_Paulo";
@@ -238,7 +246,7 @@ export async function resumoCustos(periodo: Periodo) {
     porModelo: porModelo
       .map((x) => ({ grupo: x.grupo, provedor: x.provedor, modelo: x.modelo, usd: usd(x._sum.custoMicro), chamadas: x._count._all, tokensEntrada: x._sum.tokensEntrada ?? 0, tokensSaida: x._sum.tokensSaida ?? 0, segundos: x._sum.segundos ?? 0, caracteres: x._sum.caracteres ?? 0 }))
       .sort((a, b) => b.usd - a.usd || b.chamadas - a.chamadas),
-    porNegocio: porNegocio.map((x) => ({ id: x.negocioId!, nome: nomes.get(x.negocioId!) ?? "(apagado)", usd: usd(x._sum.custoMicro), chamadas: x._count._all, tokens: (x._sum.tokensEntrada ?? 0) + (x._sum.tokensSaida ?? 0) })),
+    porNegocio: topNegocios,
     agentes: chaves.map((c) => {
       const g = porChave.find((x) => x.chaveId === c.id);
       return { id: c.id, nome: c.nome, prefixo: c.prefixo, ativa: c.ativa, chamadasApi: c.chamadas, ultimoUsoEm: c.ultimoUsoEm, reportes: g?._count._all ?? 0, usd: usd(g?._sum.custoMicro), tokens: (g?._sum.tokensEntrada ?? 0) + (g?._sum.tokensSaida ?? 0) };
