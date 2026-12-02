@@ -31,7 +31,7 @@ function Carregando() {
         <Mascote tamanho={72} />
         <div>
           <p className="display text-[18px]">Buscando no Google Maps…</p>
-          <p className="mt-1 text-[14px] text-tinta-3">A Busca percorre o Maps como uma pessoa faria, um lugar por vez. Leva de 20 s a 1 min.</p>
+          <p className="mt-1 text-[14px] text-tinta-3">A Busca percorre o Maps lugar por lugar e pode levar até 2 min em buscas maiores. Se atingir o limite, mostra os resultados encontrados até ali.</p>
         </div>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
