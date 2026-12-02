@@ -19,7 +19,8 @@ function legivel(slug: string) {
   const resto = (match ? match[2] : slug).replace(/-/g, " ");
   const acentos: Record<string, string> = { prospeccao: "prospecção", negociacao: "negociação", objecoes: "objeções", governanca: "governança", operacao: "operação", psicologia: "psicologia", arquitetura: "arquitetura" };
   const nome = resto.split(" ").map((parte) => acentos[parte] ?? parte).join(" ");
-  return { numero: match?.[1] ?? null, nome: nome.charAt(0).toUpperCase() + nome.slice(1) };
+  const numero = match ? String(Number(match[1]) + 1).padStart(2, "0") : null;
+  return { numero, nome: nome.charAt(0).toUpperCase() + nome.slice(1) };
 }
 
 export default function SkillsPage({ skills, repoPadrao, leitura }: Props) {
