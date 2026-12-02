@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - .github/workflows/deploy.yml
       - firestore.indexes.json
   workflow_dispatch:
     inputs:
@@ -72,12 +71,14 @@ jobs:
                   ;;
                 backend/**|Dockerfile|package.json|package-lock.json|scripts/nextRunner.mjs|scripts/configureWrangler.mjs)
                   sistema=true
-                  if [[ "$arquivo" == package.json || "$arquivo" == package-lock.json || "$arquivo" == scripts/nextRunner.mjs || "$arquivo" == scripts/configureWrangler.mjs ]]; then
-                    estaticos=true
-                  fi
+                  estaticos=true
                   ;;
                 cloudflare/**|wrangler.jsonc|scripts/cloudflareAssets.mjs)
                   estaticos=true
+                  sistema=true
+                  ;;
+                .github/workflows/deploy.yml)
+                  completo=true
                   ;;
                 servicos/busca/**)
                   busca=true
@@ -339,6 +340,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           BACKEND_ORIGIN: ${{ vars.VPS_BACKEND_ORIGIN }}
+          APP_ALTERADO: ${{ needs.detectar.outputs.sistema }}
         run: |
           set -euo pipefail
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
@@ -349,12 +351,20 @@ jobs:
             echo "Configure a variável VPS_BACKEND_ORIGIN no GitHub." >&2
             exit 1
           fi
+          RELEASE_VERSION="$GITHUB_SHA"
+          if [[ "$APP_ALTERADO" != "true" ]]; then
+            RELEASE_VERSION="$(
+              curl --fail --silent --show-error \
+                "https://digibusca.digiuptech.com.br/_digibusca/version?run=$GITHUB_RUN_ID" \
+              | node -e 'let body = ""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { const version = JSON.parse(body).version; if (typeof version !== "string" || !version.trim()) process.exitCode = 1; else console.log(version); });'
+            )"
+          fi
           VERSION_TAG="github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           npx wrangler versions upload \
             --tag "$VERSION_TAG" \
             --message "GitHub Actions run ${GITHUB_RUN_ID}" \
             --var "BACKEND_ORIGIN:$BACKEND_ORIGIN" \
-            --var "RELEASE_VERSION:$GITHUB_SHA"
+            --var "RELEASE_VERSION:$RELEASE_VERSION"
           npx wrangler versions deploy \
             --version-tag "$VERSION_TAG" \
             --percentage 100 \
