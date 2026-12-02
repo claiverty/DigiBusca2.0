@@ -184,10 +184,10 @@ export async function enviarDoPainel(id: string, _: Resultado, f: FormData): Pro
   const t = texto(f, "texto");
   if (!t) return { ok: false, mensagem: "Escreva a mensagem." };
   try {
-    await enviarMensagem(id, t, autor, { manual: true, ignorarListaNegra: f.get("forcar") === "1", emAudio: f.get("audio") === "1" });
+    await enviarMensagem(id, t, autor, { manual: true, emAudio: f.get("audio") === "1" });
     return { ok: true, mensagem: f.get("audio") === "1" ? "Áudio enviado." : "Enviada." };
   } catch (e) {
-    if (e instanceof EnvioBloqueado && e.motivo === "lista_negra") return { ok: false, mensagem: `${e.message} Reescreva, ou marque "enviar mesmo assim".` };
+    if (e instanceof EnvioBloqueado && e.motivo === "lista_negra") return { ok: false, mensagem: `${e.message} Reescreva a mensagem para continuar.` };
     return falha(e);
   }
 }

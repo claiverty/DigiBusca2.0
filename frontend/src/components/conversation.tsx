@@ -49,7 +49,6 @@ export function Escrever({
   const [rEscrever, enviar] = useActionState(acao, null);
   const [rIa, pedirIa] = useActionState(negocioId ? iaEscreveEManda.bind(null, negocioId) : async () => null, null);
   const [texto, setTexto] = useState("");
-  const [forcar, setForcar] = useState(false);
   const [comoVoz, setComoVoz] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [ouvir, setOuvir] = useState<string | null>(null);
@@ -63,7 +62,6 @@ export function Escrever({
   useEffect(() => {
     if (r?.ok) {
       setTexto("");
-      setForcar(false);
       setOuvir(null);
       if (modo === "ia" && r.mensagem) setAviso({ ok: true, texto: r.mensagem });
       void router.replace(router.asPath, undefined, { scroll: false });
@@ -206,14 +204,7 @@ export function Escrever({
             )}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 pl-2 text-[12px] text-tinta-3">
-            {modo === "escrever" ? (
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="forcar" value="1" checked={forcar} onChange={(e) => setForcar(e.target.checked)} className="accent-[var(--wa-verde)]" />
-                enviar mesmo com termo da lista negra
-              </label>
-            ) : (
-              <span>A IA escreve no tom da conversa, passa pela lista negra e já manda{comoVoz ? " em áudio" : ""}.</span>
-            )}
+            <span>Mensagens passam pela Lista negra antes do envio{modo === "ia" && comoVoz ? " em áudio" : ""}.</span>
             {comoVoz && modo === "escrever" && (
               <button
                 type="button"

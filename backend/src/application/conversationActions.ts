@@ -5,7 +5,7 @@ import { responderAgora } from "@/backend/application/aiAgent";
 import { salvarAgente, type ConfigAgente } from "@/backend/application/aiConfig";
 import { ehOgg, ehWebm, webmParaOgg } from "@/backend/data/ogg";
 import { exigirUsuario } from "@/backend/config/session";
-import { clonarVoz, falar, transcrever } from "@/backend/integrations/voice";
+import { clonarVoz, falar } from "@/backend/integrations/voice";
 import { RedirecionarPagina } from "@/backend/application/redirects";
 
 const eu = async () => {
@@ -86,10 +86,10 @@ export async function enviarNaAvulsa(conversaId: string, _: Resultado, f: FormDa
   const t = String(f.get("texto") ?? "").trim();
   if (!t) return { ok: false, mensagem: "Escreva a mensagem." };
   try {
-    await enviarAvulsa(conversaId, t, { ignorarListaNegra: f.get("forcar") === "1", emAudio: f.get("audio") === "1" });
+    await enviarAvulsa(conversaId, t, { emAudio: f.get("audio") === "1" });
     return { ok: true, mensagem: "Enviada." };
   } catch (e) {
-    if (e instanceof EnvioBloqueado && e.motivo === "lista_negra") return { ok: false, mensagem: `${e.message} Reescreva, ou marque "enviar mesmo assim".` };
+    if (e instanceof EnvioBloqueado && e.motivo === "lista_negra") return { ok: false, mensagem: `${e.message} Reescreva a mensagem para continuar.` };
     return falha(e);
   }
 }
@@ -128,10 +128,8 @@ export async function enviarGravacao(alvo: { negocioId?: string; conversaId?: st
   const autor = await eu();
   try {
     const g = await lerGravacao(f);
-    // O que você falou também vira texto (se houver Transcrição): a IA e o histórico entendem.
-    const transcricao = await transcrever(g.audio, g.mime, { tipo: "transcricao", negocioId: alvo.negocioId ?? null }).catch(() => null);
-    if (alvo.negocioId) await enviarMensagem(alvo.negocioId, transcricao ?? "", autor, { manual: true, ignorarListaNegra: true, audioPronto: { ...g, transcricao } });
-    else if (alvo.conversaId) await enviarAvulsa(alvo.conversaId, "", { ignorarListaNegra: true, audioPronto: { ...g, transcricao } });
+    if (alvo.negocioId) await enviarMensagem(alvo.negocioId, "", autor, { manual: true, audioPronto: g });
+    else if (alvo.conversaId) await enviarAvulsa(alvo.conversaId, "", { audioPronto: g });
     return { ok: true, mensagem: "Áudio enviado." };
   } catch (e) {
     return falha(e);

@@ -19,7 +19,7 @@ export const POST = rota(async (req, quem) => {
     const audio = ehWebm(bruto) ? Buffer.from(webmParaOgg(bruto)) : Buffer.from(bruto);
     const mime = ehWebm(bruto) || ehOgg(bruto) ? "audio/ogg; codecs=opus" : arq.type || "audio/mpeg";
     try {
-      return ok({ enviada: await enviarMensagem(negocioId, "", autorDe(quem), { manual: quem.tipo === "painel", ignorarListaNegra: true, audioPronto: { audio, mime } }) });
+      return ok({ enviada: await enviarMensagem(negocioId, "", autorDe(quem), { manual: quem.tipo === "painel", audioPronto: { audio, mime } }) });
     } catch (e) {
       if (e instanceof EnvioBloqueado) return erro(e.motivo === "nao_encontrado" ? 404 : 409, e.motivo, e.message, e.extra);
       throw e;

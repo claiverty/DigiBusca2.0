@@ -28,6 +28,7 @@ export type Bloqueio =
   | "sem_provedor"
   | "desconectado"
   | "sem_voz"
+  | "audio_nao_verificado"
   | "fora_do_horario";
 
 export class EnvioBloqueado extends Error {
@@ -83,15 +84,44 @@ const carregar = (id: string) =>
  */
 export type OpcoesEnvio = {
   manual?: boolean;
-  ignorarListaNegra?: boolean;
   /** Vira nota de voz com a Voz ligada em Conexões (o texto fica como transcrição). */
   emAudio?: boolean;
   /** Escrita pela IA: aparece marcada e conta os tokens. */
   porIa?: boolean;
   tokens?: number | null;
   /** Áudio gravado no navegador (já em ogg/opus): vai como nota de voz, sem gerar voz. */
-  audioPronto?: { audio: Buffer; mime: string; ptt?: boolean; transcricao?: string | null } | null;
+  audioPronto?: { audio: Buffer; mime: string; ptt?: boolean } | null;
 };
+
+/** Toda saída de mensagem passa por aqui, inclusive áudio gravado. Sem transcrição verificável, falha fechada. */
+async function verificarSaida(texto: string, audioPronto?: OpcoesEnvio["audioPronto"], negocioId?: string): Promise<string | null> {
+  let textoVerificado = texto;
+  let transcricao: string | null = null;
+  if (audioPronto) {
+    try {
+      transcricao = (await transcrever(audioPronto.audio, audioPronto.mime, { tipo: "transcricao", ...(negocioId ? { negocioId } : {}) }))?.trim() || null;
+    } catch (e) {
+      throw new EnvioBloqueado(
+        "audio_nao_verificado",
+        `Não foi possível conferir o áudio. ${e instanceof Error ? e.message : "Confira a conexão de Transcrição."} Nada foi enviado.`,
+      );
+    }
+    if (!transcricao) {
+      throw new EnvioBloqueado("audio_nao_verificado", "Não há transcrição para conferir este áudio. Conecte um serviço em Conexões → Transcrição. Nada foi enviado.");
+    }
+    textoVerificado = transcricao;
+  }
+
+  const lista = await checarTexto(textoVerificado);
+  if (!lista.ok) {
+    throw new EnvioBloqueado(
+      "lista_negra",
+      `O texto tem ${lista.violacoes.length === 1 ? "um termo" : `${lista.violacoes.length} termos`} da lista negra: ${lista.violacoes.map((v) => `"${v.trecho}"`).join(", ")}.`,
+      { violacoes: lista.violacoes },
+    );
+  }
+  return transcricao;
+}
 
 export async function enviarMensagem(negocioId: string, texto: string, autor: Autor, opcoes: OpcoesEnvio = {}) {
   const manual = !!opcoes.manual;
@@ -101,12 +131,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   const b = await travas(c, n, primeira, manual);
   if (b) throw b;
 
-  if (!opcoes.ignorarListaNegra) {
-    const lista = await checarTexto(texto);
-    if (!lista.ok) {
-      throw new EnvioBloqueado("lista_negra", `O texto tem ${lista.violacoes.length === 1 ? "um termo" : `${lista.violacoes.length} termos`} da lista negra: ${lista.violacoes.map((v) => `"${v.trecho}"`).join(", ")}.`, { violacoes: lista.violacoes });
-    }
-  }
+  const transcricaoAudio = await verificarSaida(texto, opcoes.audioPronto, negocioId);
 
   const cliente = await whatsapp();
   if (!cliente) throw new EnvioBloqueado("sem_provedor", "Nenhum WhatsApp ligado. Escolha um em Conexões.");
@@ -123,8 +148,8 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   }
 
   // A voz é gerada antes de reservar a vaga: se a voz falhar, nada foi gasto.
-  let fala: { audio: Buffer; mime: string; arquivo: string } | null = null;
-  if (opcoes.audioPronto) fala = { ...opcoes.audioPronto, arquivo: await salvarMidia(opcoes.audioPronto.audio, opcoes.audioPronto.mime) };
+  let fala: { audio: Buffer; mime: string; arquivo: string; transcricao?: string | null } | null = null;
+  if (opcoes.audioPronto) fala = { ...opcoes.audioPronto, transcricao: transcricaoAudio, arquivo: await salvarMidia(opcoes.audioPronto.audio, opcoes.audioPronto.mime) };
   else if (opcoes.emAudio) {
     try {
       const f = await falar(texto, { tipo: "voz", negocioId });
@@ -154,7 +179,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
         criadoEm: r.em,
         porIa: opcoes.porIa,
         tokens: opcoes.tokens ?? null,
-        ...(fala ? { midia: "audio", midiaArquivo: fala.arquivo, transcricao: opcoes.audioPronto ? (opcoes.audioPronto.transcricao ?? null) : texto } : {}),
+        ...(fala ? { midia: "audio", midiaArquivo: fala.arquivo, transcricao: opcoes.audioPronto ? (fala.transcricao ?? null) : texto } : {}),
       },
       tx,
     );
@@ -281,19 +306,16 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
 // ------------------------------------------------------------------ conversas avulsas
 
 /** Envio numa conversa avulsa (fora da esteira): só do painel, com lista negra e modo teste. */
-export async function enviarAvulsa(conversaId: string, texto: string, opcoes: { ignorarListaNegra?: boolean; emAudio?: boolean; audioPronto?: OpcoesEnvio["audioPronto"] } = {}) {
+export async function enviarAvulsa(conversaId: string, texto: string, opcoes: { emAudio?: boolean; audioPronto?: OpcoesEnvio["audioPronto"] } = {}) {
   const [c, conv] = await Promise.all([configConversa(), db.conversaAvulsa.findUnique({ where: { id: conversaId } })]);
   if (!conv) throw new EnvioBloqueado("nao_encontrado", "Conversa não encontrada.");
   if (c.somenteTeste && !mesmoNumero(conv.telefone ?? conv.jid.split("@")[0], c.numerosTeste)) throw new EnvioBloqueado("modo_teste", "Modo teste ligado: só envia para os números de teste.");
-  if (!opcoes.ignorarListaNegra && texto) {
-    const lista = await checarTexto(texto);
-    if (!lista.ok) throw new EnvioBloqueado("lista_negra", `O texto tem termo da lista negra: ${lista.violacoes.map((v) => `"${v.trecho}"`).join(", ")}.`, { violacoes: lista.violacoes });
-  }
+  const transcricaoAudio = await verificarSaida(texto, opcoes.audioPronto);
   const cliente = await whatsapp();
   if (!cliente) throw new EnvioBloqueado("sem_provedor", "Nenhum WhatsApp ligado. Escolha um em Conexões.");
   if ((await cliente.situacao()).estado !== "conectado") throw new EnvioBloqueado("desconectado", "O WhatsApp não está conectado.");
-  let fala: { audio: Buffer; mime: string; arquivo: string } | null = null;
-  if (opcoes.audioPronto) fala = { ...opcoes.audioPronto, arquivo: await salvarMidia(opcoes.audioPronto.audio, opcoes.audioPronto.mime) };
+  let fala: { audio: Buffer; mime: string; arquivo: string; transcricao?: string | null } | null = null;
+  if (opcoes.audioPronto) fala = { ...opcoes.audioPronto, transcricao: transcricaoAudio, arquivo: await salvarMidia(opcoes.audioPronto.audio, opcoes.audioPronto.mime) };
   else if (opcoes.emAudio) {
     try {
       const f = await falar(texto, { tipo: "voz" });
@@ -304,7 +326,7 @@ export async function enviarAvulsa(conversaId: string, texto: string, opcoes: { 
   }
   const r = fala ? await cliente.enviarAudio(conv.jid, fala.audio, fala.mime) : await cliente.enviar(conv.jid, texto, { primeira: false });
   await db.$transaction(async (tx) => {
-    await tx.mensagemAvulsa.create({ data: { conversaId: conv.id, externoId: r.id, deMim: true, texto: fala ? "[áudio]" : texto, ...(fala ? { midia: "audio", midiaArquivo: fala.arquivo, transcricao: opcoes.audioPronto ? (opcoes.audioPronto.transcricao ?? null) : texto } : {}), criadoEm: r.em } });
+    await tx.mensagemAvulsa.create({ data: { conversaId: conv.id, externoId: r.id, deMim: true, texto: fala ? "[áudio]" : texto, ...(fala ? { midia: "audio", midiaArquivo: fala.arquivo, transcricao: opcoes.audioPronto ? (fala.transcricao ?? null) : texto } : {}), criadoEm: r.em } });
     await tx.conversaAvulsa.update({ where: { id: conv.id }, data: { ultimaEm: r.em, naoLidas: 0 } });
   });
   return { externoId: r.id };
