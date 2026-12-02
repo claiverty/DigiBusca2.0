@@ -4,7 +4,7 @@ slug: 08-arquitetura-operacao-24-7
 description: Blueprint completo de arquitetura para rodar prospecção e vendas 24/7 sem vazar base nem derrubar número: estrutura de banco/CRM, endpoints de API, workers em rotina (monitoramento, disparo cadenciado e busca), aquecimento de chip em grupos de WhatsApp, limites anti-banimento e logs de conversão. Use ao montar ou escalar a infraestrutura técnica da operação.
 ---
 
-# 08. Arquitetura de Operação 24/7 (API, CRM e Blindagem de Número)
+# Arquitetura de Operação 24/7 (API, CRM e Blindagem de Número)
 
 Skill sem estrutura técnica vira trabalho manual. Esta skill mostra **como montar a máquina** para rodar 24/7 com segurança, previsibilidade e taxa de bloqueio próxima de zero.
 
@@ -48,8 +48,8 @@ Separe o cérebro (agente de IA + skills) do transporte (WhatsApp / E-mail / Lin
 
 | Worker | Frequência | O Que Faz na Prática |
 | :--- | :--- | :--- |
-| **1. Monitor de Respostas** | A cada **10 min** | Varre leads em `CONTATO_FEITO` e `RESPONDEU`. Se a última mensagem for do lead (`automatica = false`), aciona o agente para responder usando as skills `03`, `04` e `07`. Se não houver nada novo, encerra em silêncio. |
-| **2. Disparo Cadenciado** | A cada **1 hora** (dentro de `08:00-19:59`) | Checa quantos envios novos já saíram hoje e nesta hora. Se estiver abaixo do teto, pega 1 a 2 leads Tier A da fila `ENCONTRADO`, valida lista negra e envia a abertura (Skill `01`). |
+| **1. Monitor de Respostas** | A cada **10 min** | Varre leads em `CONTATO_FEITO` e `RESPONDEU`. Se a última mensagem for do lead (`automatica = false`), aciona o agente para responder usando Negociação pelo WhatsApp (`NegociacaoWhatsApp.md`), Quebra de objeções (`QuebraDeObjecoes.md`) e Psicologia por perfil (`PsicologiaPorPerfil.md`). Se não houver nada novo, encerra em silêncio. |
+| **2. Disparo Cadenciado** | A cada **1 hora** (dentro de `08:00-19:59`) | Checa quantos envios novos já saíram hoje e nesta hora. Se estiver abaixo do teto, pega 1 a 2 leads Tier A da fila `ENCONTRADO`, valida a Lista negra e governança (`ListaNegraEGovernanca.md`) e envia a abertura seguindo Prospecção fria (`ProspeccaoFria.md`). |
 | **3. Abastecedor de Fila** | Sob demanda (quando fila < 10) | Busca 1 praça/nicho por vez com pausa de 10 a 15 segundos entre requisições para evitar erro `429` (rate limit). |
 
 ---
@@ -84,5 +84,5 @@ Entrar em grupos do seu público-alvo serve para duas coisas ao mesmo tempo:
 ## 6. Logs e Otimização Contínua (Dados > Achismo)
 Salve cada tentativa em um arquivo `logs/envios.jsonl` com timestamp, cidade, nicho, modelo de abertura e resultado:
 - **Taxa de resposta < 10%:** o problema está na **abertura** (parece robô, tem jargão ou tem oferta cedo demais) ou na **qualidade da lista** (contatos sem a dor).
-- **Respondem mas somem depois do preço:** o problema está no **diagnóstico** (Skill `03`: faltou dor, faltou Regra do Imaginar ou falou preço antes da hora).
+- **Respondem mas somem depois do preço:** o problema está no **diagnóstico** (Negociação pelo WhatsApp, `NegociacaoWhatsApp.md`: faltou dor, faltou Regra do Imaginar ou falou preço antes da hora).
 - **Muitos erros `422 sem_whatsapp`:** mude a fonte de extração ou o filtro de busca (números fixos antigos têm baixa taxa de WhatsApp ativo).

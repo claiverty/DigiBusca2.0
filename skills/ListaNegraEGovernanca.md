@@ -4,7 +4,7 @@ slug: 06-lista-negra-e-governanca
 description: Define as ordens obrigatórias de governança para qualquer operação comercial multi-canal: Lista Negra de Jargões (35+ termos e clichês banidos com substituição obrigatória), Lista Negra definitiva de contatos (opt-out cross-channel), parâmetros configuráveis da operação, filtro de bots, limites anti-spam e autópsia pós-perda. Use antes de escrever ou enviar qualquer mensagem e após toda conversa encerrada.
 ---
 
-# 06. Lista Negra, Anti-Jargão e Governança de Operação
+# Lista Negra, Anti-Jargão e Governança de Operação
 
 Esta skill é o **controle de qualidade e segurança** da operação. Nenhuma abordagem, resposta ou follow-up pode violar as ordens abaixo.
 
@@ -94,4 +94,4 @@ Toda conversa importante encerrada ou lead perdido deve passar por uma revisão 
 1. **Canal e Etapa:** onde o lead travou (abertura, pesquisa, diagnóstico, exemplo, preço ou objeção)?
 2. **Frase de Atrito:** qual frase exata sua gerou silêncio, resposta seca ou recusa?
 3. **Falha de Qualificação:** esse lead deveria ter sido filtrado antes (sem decisor, nicho errado, sem orçamento)?
-4. **Ajuste no Playbook:** qual mudança entra nas skills `01` a `05` para não repetir o mesmo erro na próxima conversa?
+4. **Ajuste no playbook:** qual mudança entra em Prospecção fria (`ProspeccaoFria.md`), Pesquisa de lead (`PesquisaDeLead.md`), Negociação pelo WhatsApp (`NegociacaoWhatsApp.md`), Quebra de objeções (`QuebraDeObjecoes.md`) ou Follow-up e reconquista (`FollowUpEReconquista.md`) para não repetir o mesmo erro na próxima conversa?

@@ -4,13 +4,13 @@ slug: 04-quebra-de-objecoes
 description: Classifica se a resposta do lead é dúvida real, receio de risco ou "não" definitivo em qualquer canal (WhatsApp, LinkedIn, E-mail e Direct). Aplica Empatia Tática, Fórmula C.D.D. (Clarificar, Discutir, Difundir) e Plano B para contornar 14 objeções reais sem brigar e sem dar desconto reflexo. Use sempre que o lead travar por preço, tempo, sócio, concorrência ou desconfiança.
 ---
 
-# 04. Quebra de Objeções (Qualquer Produto, Serviço ou Canal)
+# Quebra de Objeções (Qualquer Produto, Serviço ou Canal)
 
 Quando envolve dinheiro, tempo ou mudança de fornecedor, quase toda objeção é uma pergunta mal formulada. O operador ruim entra na defensiva e tenta vencer no argumento. O operador sênior **valida a preocupação, descobre o medo real por trás da frase e devolve o controle com 1 pergunta calibrada**.
 
 ## Ordens Diretas ao Agente
 1. **Classifique antes de responder:** toda resposta difícil cai em uma de 3 caixas: **Dúvida Real**, **Falta de Confiança/Timing** ou **Não Definitivo**.
-2. **Parada imediata no "Não" definitivo:** se o lead disser *"não tenho interesse"*, *"já resolvemos"*, *"para de mandar mensagem"* ou *"me tira da lista"*, **NÃO argumente**. Encerre com 1 linha educada (ou em silêncio) e aplique bloqueio imediato na Lista Negra (Skill `06`).
+2. **Parada imediata no "Não" definitivo:** se o lead disser *"não tenho interesse"*, *"já resolvemos"*, *"para de mandar mensagem"* ou *"me tira da lista"*, **NÃO argumente**. Encerre com 1 linha educada (ou em silêncio) e aplique bloqueio imediato conforme Lista negra e governança (`ListaNegraEGovernanca.md`).
 3. **Nunca discuta com lógica contra emoção:** valide primeiro (*"Faz total sentido pensar assim"*), só depois faça a pergunta.
 4. **Proibido dar desconto reflexo:** se o lead diz *"tá caro"* e você baixa o preço na hora, você prova que o preço inicial era inflado. Primeiro entenda se o problema é caixa, prioridade ou dúvida de retorno; se precisar ajustar valor, use o **Plano B (escopo menor)** ou condição de pagamento.
 5. **Proibido usar "Por que":** troque *"Por que achou caro?"* por *"O que ficou mais pesado: o valor total ou o formato de entrada?"*.
@@ -22,7 +22,7 @@ Quando envolve dinheiro, tempo ou mudança de fornecedor, quase toda objeção �
 | O Que o Lead Disse | Classificação | Regra Obrigatória |
 | :--- | :--- | :--- |
 | *"Tá caro"*, *"Vou pensar"*, *"Preciso falar com meu sócio"*, *"Manda por e-mail"* | **Dúvida Real / Receio** | Responder com Fórmula C.D.D. |
-| *"Não tenho interesse"*, *"Não precisamos disso"*, *"Me tira da lista"* | **Não Definitivo** | Zero argumento. Opt-out na Skill `06`. |
+| *"Não tenho interesse"*, *"Não precisamos disso"*, *"Me tira da lista"* | **Não Definitivo** | Zero argumento. Opt-out conforme Lista negra e governança (`ListaNegraEGovernanca.md`). |
 | Resposta morna (*"Talvez depois, não sei ainda"*) | **Zona Cinzenta** | Pergunta honesta: *"Você prefere que eu deixe isso de lado por enquanto ou ainda faz sentido olhar com calma?"* |
 
 ---

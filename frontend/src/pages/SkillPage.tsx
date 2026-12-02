@@ -17,7 +17,7 @@ export default function SkillPage({ s, refs }: Props) {
               <Campo rotulo="Nome"><input name="nome" defaultValue={s.nome} className="campo" /></Campo>
               <Campo rotulo="Descrição (quando usar)"><input name="descricao" defaultValue={s.descricao} className="campo" /></Campo>
             </div>
-            <Campo rotulo="SKILL.md"><textarea name="conteudo" defaultValue={s.conteudo} rows={28} className="campo num text-[13px] leading-[1.5]" spellCheck={false} /></Campo>
+            <Campo rotulo="Conteúdo da skill"><textarea name="conteudo" defaultValue={s.conteudo} rows={28} className="campo num text-[13px] leading-[1.5]" spellCheck={false} /></Campo>
             <div><Enviar>Salvar</Enviar></div>
           </Form>
         </Caixa>

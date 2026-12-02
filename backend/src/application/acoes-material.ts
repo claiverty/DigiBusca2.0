@@ -130,7 +130,7 @@ export async function salvarSkillPainel(slugAtual: string | null, _: Resultado, 
   await exigirUsuario();
   const conteudo = String(f.get("conteudo") ?? "");
   const nome = t(f, "nome");
-  if (conteudo.trim().length < 20) return { ok: false, mensagem: "O SKILL.md está vazio." };
+  if (conteudo.trim().length < 20) return { ok: false, mensagem: "O conteúdo da skill está vazio." };
   const s = slugAtual ?? slugSkill(t(f, "slug") || nome);
   if (!s) return { ok: false, mensagem: "Dê um nome à skill." };
   if (!slugAtual && (await db.skill.findUnique({ where: { slug: s } }))) return { ok: false, mensagem: "Já existe uma skill com esse nome." };

@@ -25,7 +25,7 @@ export default function NovaSkillPage() {
         <Campo rotulo="Nome (vira o endereço)" dica="Ex.: abordagem-clinicas">
           <input name="slug" className="campo num" required />
         </Campo>
-        <Campo rotulo="SKILL.md">
+        <Campo rotulo="Conteúdo da skill">
           <textarea name="conteudo" defaultValue={MODELO} rows={22} className="campo num text-[13px]" spellCheck={false} />
         </Campo>
         <div>

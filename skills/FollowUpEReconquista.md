@@ -4,13 +4,13 @@ slug: 05-follow-up-e-reconquista
 description: Gerencia acompanhamento multi-canal (WhatsApp, LinkedIn, E-mail e Direct) com cadência de até 3 toques úteis, trava rígida de 30 dias, parada automática no primeiro "não" e protocolo de reconquista tardia (win-back 60-90+ dias). Use quando o lead parar de responder após abertura, diagnóstico, prévia ou proposta.
 ---
 
-# 05. Follow-up e Reconquista Multi-Canal
+# Follow-up e Reconquista Multi-Canal
 
 A maioria das vendas B2B se perde no silêncio entre o "achei interessante" e o "vamos fechar", não por um "não" direto. Esta skill garante constância profissional sem virar spam.
 
 ## Ordens Diretas ao Agente
 1. **Proibido mensagem vazia:** nunca escreva *"Oi, conseguiu ver?"*, *"Passando para lembrar"*, *"Alguma novidade?"* ou *"Subindo meu e-mail"*. Isso gera culpa e silêncio.
-2. **Pare no primeiro "não":** qualquer recusa explícita encerra na hora e envia o contato para a Lista Negra (Skill `06`).
+2. **Pare no primeiro "não":** qualquer recusa explícita encerra na hora e bloqueia o contato conforme Lista negra e governança (`ListaNegraEGovernanca.md`).
 3. **Pare ao agendar ou fechar:** se o lead marcou call, respondeu avançando ou pagou, o ciclo de follow-up termina imediatamente.
 4. **Máximo de 3 follow-ups no ciclo ativo:** o terceiro toque sempre avisa que é a última tentativa.
 5. **Trava de 30 dias:** se passaram 30 dias desde a primeira abordagem sem resposta humana real, encerre o ciclo ativo.

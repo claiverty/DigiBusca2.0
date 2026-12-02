@@ -4,14 +4,14 @@ slug: 02-pesquisa-de-lead
 description: Executa pesquisa pré-abordagem em fontes públicas para qualquer tipo de empresa, profissional liberal ou conta grande (Whale Hunting), montando dossiê com decisor, gatilho de momento (trigger), custo atual do problema e lacuna verificada sem inventar dados. Use antes de abordar leads de ticket alto ou preparar reuniões.
 ---
 
-# 02. Pesquisa de Lead e Caça a Contas Grandes
+# Pesquisa de Lead e Caça a Contas Grandes
 
 Mensagem genérica é ignorada porque todo mundo percebe que foi disparada em massa. Esta skill garante que o operador entre na conversa com **fatos reais**, **decisor certo** e **motivo claro de "por que agora"**.
 
 ## Ordens Diretas ao Agente
 1. **Nunca invente informação:** se não encontrou faturamento, tamanho de equipe, nome de sócio ou ferramenta usada, marque `[não verificado]`.
 2. **Separe fato de hipótese:** o que está escrito no site/vaga é fato; o que você deduz a partir disso é hipótese a ser confirmada com pergunta na conversa.
-3. **Nunca despeje o dossiê inteiro no lead:** use apenas **1 fato público óbvio** na abertura e guarde os demais pontos para a fase de diagnóstico (Skill `03`).
+3. **Nunca despeje o dossiê inteiro no lead:** use apenas **1 fato público óbvio** na abertura e guarde os demais pontos para a fase de diagnóstico com Negociação pelo WhatsApp (`NegociacaoWhatsApp.md`).
 4. **Mapeie quem assina o cheque:** em empresas maiores, falar com a pessoa errada atrasa semanas. Identifique o decisor antes de gastar o primeiro toque.
 
 ---

@@ -4,7 +4,7 @@ slug: 07-psicologia-por-perfil
 description: Mapeamento comportamental avançado para adaptar abordagem, diagnóstico, linguagem, prova e fechamento ao perfil exato de quem compra (engenheiro, arquiteto, designer, psicólogo, médico, advogado, gestor prático) e de quem usa na ponta (ex: pessoas idosas, público leigo ou apressado). Use antes de abordar qualquer lead ou montar proposta.
 ---
 
-# 07. Psicologia de Compra e Comportamento por Perfil
+# Psicologia de Compra e Comportamento por Perfil
 
 Vender igual para todo mundo é o jeito mais rápido de perder venda boa. Um engenheiro, um arquiteto, um psicólogo e uma pessoa idosa tentando usar um site complicado reagem a gatilhos completamente diferentes.
 
@@ -89,4 +89,4 @@ Quando o negócio do lead atende público mais velho ou leigo:
 1. **Quem lê esta mensagem?** (Engenheiro / Arquiteto / Psicólogo / Médico / Advogado / Gestor).
 2. **O tom bate com o perfil?** (Lógico e direto para técnico; estético e seletivo para criativo; calmo e ético para saúde; sóbrio para jurídico; prático e focado em retorno para gestor).
 3. **O usuário final do meu lead foi considerado?** (Se atende idosos ou leigos, citei a redução de complexidade?).
-4. **Passei pela Lista Negra de Jargões (Skill 06)?** (Zero clichê, zero travessão artificial).
+4. **Passei pela Lista Negra de Jargões** definida em Lista negra e governança (`ListaNegraEGovernanca.md`)? Zero clichê e zero travessão artificial.

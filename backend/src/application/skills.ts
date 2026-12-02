@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { db } from "@/backend/data/firestore";
+import { db, sincronizarSkillsDoProjeto } from "@/backend/data/firestore";
 
 export type Referencia = { nome: string; conteudo: string };
 
@@ -73,10 +73,8 @@ export async function sincronizarPasta(): Promise<number> {
     candidatos.set(slug, { slug, conteudo, fonte: `skills/${entrada.name}`, diretorio });
   }
 
-  let total = 0;
+  const skills: { slug: string; nome: string; descricao: string; conteudo: string; referencias: string; fonte: string }[] = [];
   for (const candidato of candidatos.values()) {
-    const existente = await db.skill.findUnique({ where: { slug: candidato.slug }, select: { origem: true } });
-    if (existente && existente.origem !== "pasta") continue;
     const referencias: Referencia[] = [];
     if (candidato.diretorio) {
       for (const f of await readdir(candidato.diretorio, { recursive: true })) {
@@ -85,10 +83,17 @@ export async function sincronizarPasta(): Promise<number> {
         referencias.push({ nome, conteudo: (await readFile(path.join(candidato.diretorio, nome), "utf8")).slice(0, 200_000) });
       }
     }
-    await salvarSkill({ slug: candidato.slug, conteudo: candidato.conteudo, referencias, origem: "pasta", fonte: candidato.fonte });
-    total++;
+    const metadados = lerFrontmatter(candidato.conteudo);
+    skills.push({
+      slug: candidato.slug,
+      nome: metadados.nome || candidato.slug,
+      descricao: metadados.descricao || "",
+      conteudo: candidato.conteudo,
+      referencias: JSON.stringify(referencias),
+      fonte: candidato.fonte,
+    });
   }
-  return total;
+  return sincronizarSkillsDoProjeto(skills);
 }
 
 /**

@@ -4,7 +4,7 @@ slug: 03-negociacao-whatsapp
 description: Conduz negociações consultivas multi-canal (WhatsApp, LinkedIn, E-mail e Direct) após a primeira resposta do lead. Aplica Empatia Tática (Chris Voss), Perguntas NEPQ (Jeremy Miner), Visualização, Equação de Valor + Empilhamento + Plano B e Fechamento com Reversão de Risco (Alex Hormozi). Use sempre que um lead responder, pedir exemplo, pedir orçamento ou avançar para fechamento.
 ---
 
-# 03. Negociação Consultiva e Fechamento (Multi-Canal)
+# Negociação Consultiva e Fechamento (Multi-Canal)
 
 Quando o lead responde, o jogo muda: o objetivo deixa de ser chamar atenção e passa a ser **fazer o próprio lead enxergar o tamanho do problema, visualizar a solução rodando e sentir segurança para pagar**.
 
@@ -16,7 +16,7 @@ Quando o lead responde, o jogo muda: o objetivo deixa de ser chamar atenção e 
    - **WhatsApp / Direct / LinkedIn DM:** 1 a 3 blocos curtos (1 a 2 linhas cada). Nunca mande textão de 15 linhas.
    - **E-mail:** máximo 120 a 150 palavras, direto, sem parágrafos enormes.
 5. **Uma pergunta por mensagem:** terminar com duas perguntas diferentes faz o lead responder só a mais fácil ou ignorar as duas.
-6. **Passe pela Lista Negra de Jargões (Skill 06):** zero clichê corporativo em qualquer resposta.
+6. **Passe pela Lista Negra de Jargões** definida em Lista negra e governança (`ListaNegraEGovernanca.md`): zero clichê corporativo em qualquer resposta.
 
 ---
 

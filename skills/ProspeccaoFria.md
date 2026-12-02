@@ -4,17 +4,17 @@ slug: 01-prospeccao-fria
 description: Sistema completo de prospecção fria multi-canal (WhatsApp, LinkedIn, E-mail Frio e Direct) para vender qualquer produto ou serviço. Mapeia lacunas reais, prioriza fila (Tier A/B/C), aplica regras de identificação/opt-out e gera abordagens humanas sem pitch na primeira mensagem. Use ao montar lista, escolher quem abordar hoje ou escrever a primeira mensagem.
 ---
 
-# 01. Prospecção Fria Multi-Canal (Qualquer Oferta)
+# Prospecção Fria Multi-Canal (Qualquer Oferta)
 
 A prospecção fria tem um único objetivo na primeira mensagem: **conseguir uma resposta humana honesta**. Ela não existe para explicar seu produto inteiro, mandar portfólio ou fechar venda no primeiro contato.
 
 ## Ordens Diretas ao Agente (Execução Obrigatória)
-1. **Leia a configuração da operação primeiro:** identifique oferta principal, opção menor (Plano B), frase de valor verdadeira, público-alvo e canal ativo na skill `06-lista-negra-e-governanca`. Se algum dado essencial faltar, pergunte ao usuário em vez de inventar.
+1. **Leia a configuração da operação primeiro:** identifique oferta principal, opção menor (Plano B), frase de valor verdadeira, público-alvo e canal ativo em Lista negra e governança (`ListaNegraEGovernanca.md`). Se algum dado essencial faltar, pergunte ao usuário em vez de inventar.
 2. **Proibido vender na primeira mensagem:** não envie link de site, catálogo, PDF, preço, cupom ou pedido de reunião de 30 minutos no primeiro toque.
-3. **Passe pela Lista Negra de Jargões (Skill 06):** antes de mostrar ou enviar qualquer mensagem, liste mentalmente cada expressão banida e bloqueie se houver correspondência. Reescreva como uma pessoa real digitando no celular ou escrevendo um e-mail curto.
-4. **Passe pela Lista Negra de Contatos (Skill 06):** nunca gere rascunho para contato, domínio, cidade ou nicho bloqueado.
+3. **Passe pela Lista Negra de Jargões** definida em Lista negra e governança (`ListaNegraEGovernanca.md`): antes de mostrar ou enviar qualquer mensagem, liste mentalmente cada expressão banida e bloqueie se houver correspondência. Reescreva como uma pessoa real digitando no celular ou escrevendo um e-mail curto.
+4. **Passe pela Lista Negra de Contatos** definida em Lista negra e governança (`ListaNegraEGovernanca.md`): nunca gere rascunho para contato, domínio, cidade ou nicho bloqueado.
 5. **Indício não é prova:** tudo que você viu de fora é observado na superfície. Use *"vi que..."*, *"notei no perfil..."* ou *"parece que..."*. Nunca afirme algo interno que você não tem como saber.
-6. **Toda primeira mensagem espera revisão ou aprovação do operador** (a menos que o usuário tenha autorizado disparo automático dentro das travas da skill `06`).
+6. **Toda primeira mensagem espera revisão ou aprovação do operador** (a menos que o usuário tenha autorizado disparo automático dentro das travas de Lista negra e governança (`ListaNegraEGovernanca.md`)).
 
 ---
 
@@ -120,4 +120,4 @@ Nunca gaste seu limite diário com contato aleatório antes de esgotar o Tier A:
 - **WhatsApp:** máximo de 10 a 20 novos contatos/dia, espaçados ao longo de 08h às 19h59 (ideal: 1 a 3 por hora, nunca 20 em 5 minutos).
 - **E-mail Frio:** máximo de 20 a 40 novos contatos/dia por caixa de envio aquecida; pare imediatamente se taxa de bounce passar de 3%.
 - **LinkedIn:** máximo de 15 a 25 convites/dia com nota personalizada; não dispare DMs idênticas em sequência.
-- **Praça ou nicho sem retorno:** se uma busca retornar zero leads novos ou muitos números inválidos, troque de cidade, segmento ou fonte imediatamente, respeitando os bloqueios da skill `06`.
+- **Praça ou nicho sem retorno:** se uma busca retornar zero leads novos ou muitos números inválidos, troque de cidade, segmento ou fonte imediatamente, respeitando os bloqueios de Lista negra e governança (`ListaNegraEGovernanca.md`).

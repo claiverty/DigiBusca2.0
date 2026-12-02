@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { applicationDefault, getApps, initializeApp, type App } from "firebase-admin/app";
 import { FieldValue, getFirestore, Timestamp, type DocumentData, type Firestore, type Query, type Transaction } from "firebase-admin/firestore";
 
-import type { ClienteFirestore, ClienteDeDados, ConsultaFirestore, ModelosFirestore, NomeModeloFirestore } from "@/backend/domain/models";
+import type { ClienteFirestore, ClienteDeDados, ConsultaFirestore, ModelosFirestore, NomeModeloFirestore, Skill } from "@/backend/domain/models";
 
 type Registro = { docId: string; dados: DocumentData; fragmentos?: Record<string, number> };
 type Escrita = { tipo: "set" | "delete"; dados?: DocumentData };
@@ -176,6 +176,59 @@ async function persistirDocumento(
     }
   }
   await lote.commit();
+}
+
+/** Sincroniza as skills dos arquivos em um lote, preservando as editadas fora da pasta. */
+export async function sincronizarSkillsDoProjeto(skills: Pick<Skill, "slug" | "nome" | "descricao" | "conteudo" | "referencias" | "fonte">[]): Promise<number> {
+  if (!skills.length) return 0;
+
+  const firestore = appFirestore();
+  const colecao = firestore.collection(COLECOES.skill);
+  const snapshot = await colecao.get();
+  const existentes = new Map(snapshot.docs.map((documento) => [String(documento.get("slug") ?? ""), documento] as const));
+  const lote = firestore.batch();
+  let total = 0;
+
+  for (const skill of skills) {
+    const existente = existentes.get(skill.slug);
+    const anterior = existente ? paraData(existente.data() ?? {}) as DocumentData : {};
+    if (existente && anterior.origem !== "pasta") continue;
+
+    const id = existente?.id ?? docIdDaIdentidade("skill", { slug: skill.slug });
+    if (!id) continue;
+    const agora = new Date();
+    const dados = valoresPadrao("skill", {
+      ...anterior,
+      ...skill,
+      ativa: typeof anterior.ativa === "boolean" ? anterior.ativa : true,
+      origem: "pasta",
+      criadoEm: anterior.criadoEm ?? agora,
+      atualizadoEm: agora,
+    }, id);
+    const preparado = prepararDocumento("skill", dados);
+    lote.set(ref("skill", id), preparado.armazenado);
+
+    const anteriores = anterior.__fragmentos && isObjeto(anterior.__fragmentos)
+      ? anterior.__fragmentos as Record<string, number>
+      : {};
+    const quantidade = new Map<string, number>(Object.entries(anteriores));
+    for (const [campo, partes] of preparado.partes) {
+      quantidade.set(campo, Math.max(partes.length, quantidade.get(campo) ?? 0));
+    }
+    for (const [campo, totalPartes] of quantidade) {
+      const novasPartes = preparado.partes.get(campo) ?? [];
+      for (let indice = 0; indice < totalPartes; indice++) {
+        const fragmento = firestore.doc(chaveFragmento("skill", id, campo, indice));
+        if (indice < novasPartes.length) lote.set(fragmento, { valor: novasPartes[indice] });
+        else lote.delete(fragmento);
+      }
+    }
+
+    total++;
+  }
+
+  if (total) await lote.commit();
+  return total;
 }
 
 async function hidratarRegistro(modelo: NomeModeloFirestore, registro: Registro, contexto: Contexto): Promise<Registro> {
