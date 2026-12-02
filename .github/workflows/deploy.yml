@@ -63,10 +63,12 @@ jobs:
             --build-arg NEXT_PUBLIC_FIREBASE_APP_ID="$NEXT_PUBLIC_FIREBASE_APP_ID" \
             .
           docker build --file servicos/busca/Dockerfile --tag digibusca-nextjs-busca servicos/busca
+          docker build --file servicos/whatsapp/Dockerfile --tag digibusca-nextjs-whatsapp servicos/whatsapp
           docker build --file servicos/voz/Dockerfile --tag digibusca-nextjs-voz servicos/voz
           docker save \
             digibusca-nextjs-sistema \
             digibusca-nextjs-busca \
+            digibusca-nextjs-whatsapp \
             digibusca-nextjs-voz \
             | gzip -1 > "$RUNNER_TEMP/digibusca-images.tar.gz"
 

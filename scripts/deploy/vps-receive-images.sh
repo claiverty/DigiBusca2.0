@@ -19,6 +19,35 @@ if [[ ! -f "/opt/digibusca/secrets/firebase-service-account.json" ]]; then
   exit 1
 fi
 
+# Gera um token exclusivo para o serviço WhatsApp somente se ainda não existir.
+python3 - "$APP_DIR/.env" <<'PY'
+from pathlib import Path
+import os
+import secrets
+import sys
+import tempfile
+
+env = Path(sys.argv[1])
+lines = env.read_text().splitlines()
+for index, line in enumerate(lines):
+    if line.lstrip().startswith("WHATSAPP_TOKEN="):
+        if line.split("=", 1)[1].strip().strip("\\\"'"):
+            sys.exit(0)
+        lines[index] = f"WHATSAPP_TOKEN={secrets.token_urlsafe(48)}"
+        break
+else:
+    lines.append(f"WHATSAPP_TOKEN={secrets.token_urlsafe(48)}")
+
+fd, temporary = tempfile.mkstemp(prefix=".env.", dir=env.parent)
+try:
+    with os.fdopen(fd, "w") as output:
+        output.write("\n".join(lines) + "\n")
+    os.replace(temporary, env)
+finally:
+    if os.path.exists(temporary):
+        os.unlink(temporary)
+PY
+
 if [[ ! -d "$REPO_DIR/.git" ]]; then
   mkdir -p "$APP_DIR"
   git clone --branch main --single-branch \
@@ -34,10 +63,12 @@ gzip -dc "$IMAGES_FILE" | docker load
 docker image inspect \
   digibusca-nextjs-sistema \
   digibusca-nextjs-busca \
+  digibusca-nextjs-whatsapp \
   digibusca-nextjs-voz >/dev/null
 
 ln -sfn "$APP_DIR/.env" "$REPO_DIR/.env"
 docker compose \
+  --profile whatsapp \
   --project-name digibusca-nextjs \
   --project-directory "$REPO_DIR" \
   --env-file "$APP_DIR/.env" \
