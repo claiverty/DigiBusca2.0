@@ -483,7 +483,10 @@ async function buscar(modelo: NomeModeloFirestore, args: ConsultaFirestore = {},
   if (args.skip) documentos = documentos.slice(args.skip);
   if (typeof args.take === "number") documentos = documentos.slice(0, args.take);
   const selecionados = documentos.map((documento) => projetar(documento, args.select as Record<string, unknown> | undefined));
-  const incluidos = await incluirRelacoes(modelo, selecionados, args.include as Record<string, unknown> | undefined, contexto);
+  const relacoesIncluidas = { ...(args.include as Record<string, unknown> | undefined) };
+  const contagensSelecionadas = (args.select as Record<string, unknown> | undefined)?._count;
+  if (contagensSelecionadas && !relacoesIncluidas._count) relacoesIncluidas._count = contagensSelecionadas;
+  const incluidos = await incluirRelacoes(modelo, selecionados, relacoesIncluidas, contexto);
   return incluidos;
 }
 
