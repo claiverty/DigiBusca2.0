@@ -72,14 +72,14 @@ async function tratarEndpointEspecial(req: NextApiRequest, res: NextApiResponse)
     return true;
   }
 
-  const previa = pathname.match(/^\/api\/publico\/previa\/([^/]+)$/);
+  const previa = pathname.match(/^\/(?:api\/publico\/previa|p)\/([^/]+)$/);
   if (previa) {
     req.query = { ...req.query, slug: decodeURIComponent(previa[1]) };
     await exibirPrevia(req, res);
     return true;
   }
 
-  const modelo = pathname.match(/^\/api\/publico\/modelo\/([^/]+)$/);
+  const modelo = pathname.match(/^\/(?:api\/publico\/modelo|ver-modelo)\/([^/]+)$/);
   if (modelo) {
     req.query = { ...req.query, id: decodeURIComponent(modelo[1]) };
     await exibirModelo(req, res);
