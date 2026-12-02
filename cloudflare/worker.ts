@@ -3,6 +3,7 @@ interface Env {
     fetch(request: Request): Promise<Response>;
   };
   BACKEND_ORIGIN: string;
+  RELEASE_VERSION?: string;
 }
 
 const FIREBASE_AUTH_ORIGIN = "https://digibusca.firebaseapp.com";
@@ -45,6 +46,17 @@ async function encaminharFirebaseAuth(request: Request): Promise<Response> {
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const caminho = new URL(request.url).pathname;
+    if (caminho === "/_digibusca/version" && request.method === "GET") {
+      return new Response(JSON.stringify({ version: env.RELEASE_VERSION ?? "" }), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+          "CDN-Cache-Control": "no-store",
+          Pragma: "no-cache",
+        },
+      });
+    }
+
     if (caminho === "/__/auth" || caminho.startsWith("/__/auth/")) {
       return encaminharFirebaseAuth(request);
     }

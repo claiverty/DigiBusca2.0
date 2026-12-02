@@ -43,6 +43,7 @@ jobs:
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_RELEASE_VERSION: ${{ github.sha }}
         run: npm run build
 
       - name: Criar imagens do backend para a VPS
@@ -61,6 +62,7 @@ jobs:
             --build-arg NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="$NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN" \
             --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID="$NEXT_PUBLIC_FIREBASE_PROJECT_ID" \
             --build-arg NEXT_PUBLIC_FIREBASE_APP_ID="$NEXT_PUBLIC_FIREBASE_APP_ID" \
+            --build-arg NEXT_PUBLIC_RELEASE_VERSION="$GITHUB_SHA" \
             .
           docker build --file servicos/busca/Dockerfile --tag digibusca-nextjs-busca servicos/busca
           docker build --file servicos/whatsapp/Dockerfile --tag digibusca-nextjs-whatsapp servicos/whatsapp
@@ -193,7 +195,8 @@ jobs:
           npx wrangler versions upload \
             --tag "$VERSION_TAG" \
             --message "GitHub Actions run ${GITHUB_RUN_ID}" \
-            --var "BACKEND_ORIGIN:$BACKEND_ORIGIN"
+            --var "BACKEND_ORIGIN:$BACKEND_ORIGIN" \
+            --var "RELEASE_VERSION:$GITHUB_SHA"
           npx wrangler versions deploy \
             --version-tag "$VERSION_TAG" \
             --percentage 100 \

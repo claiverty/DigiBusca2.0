@@ -1,6 +1,7 @@
 import type { AppProps } from "next/app";
 import Head from "next/head";
 
+import { AvisoAtualizacao } from "@/components/aviso-atualizacao";
 import "@/styles/global.css";
 
 export default function DigiBuscaApp({ Component, pageProps }: AppProps) {
@@ -16,6 +17,7 @@ export default function DigiBuscaApp({ Component, pageProps }: AppProps) {
         <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)" />
       </Head>
       <Component {...pageProps} />
+      <AvisoAtualizacao />
     </>
   );
 }
