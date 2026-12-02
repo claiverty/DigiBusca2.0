@@ -99,3 +99,32 @@ if [[ "$CURRENT_TUNNEL_CONFIG_HASH" != "$PREVIOUS_TUNNEL_CONFIG_HASH" ]]; then
   docker restart digibusca-hostgator-cloudflared-1 >/dev/null
   printf '%s\n' "$CURRENT_TUNNEL_CONFIG_HASH" > "$TUNNEL_STATE_FILE"
 fi
+
+# Diagnóstico do OpenClaw sem expor valores de variáveis ou tokens nos logs do CI.
+echo "=== Estado OpenClaw (sem segredos) ==="
+OPENCLAW_CONTAINERS="$(docker ps -a --format '{{.Names}} {{.Image}}' | grep -i openclaw || true)"
+if [[ -n "$OPENCLAW_CONTAINERS" ]]; then
+  printf 'Containers OpenClaw encontrados:\n%s\n' "$OPENCLAW_CONTAINERS"
+else
+  echo "Nenhum container OpenClaw encontrado."
+fi
+if command -v openclaw >/dev/null 2>&1; then
+  echo "CLI OpenClaw no host: presente"
+else
+  echo "CLI OpenClaw no host: ausente"
+fi
+docker volume ls --format '{{.Name}}' | grep -i openclaw || echo "Nenhum volume OpenClaw encontrado."
+python3 - "$APP_DIR/.env" <<'PY'
+from pathlib import Path
+import sys
+
+present = set()
+for line in Path(sys.argv[1]).read_text().splitlines():
+    key, separator, value = line.partition("=")
+    if separator and value.strip().strip("\"'"):
+        present.add(key.strip())
+for key in ("OPENAI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+    print(f"{key}: {'presente' if key in present else 'ausente'}")
+PY
+free -m | sed -n '1,2p'
+df -h "$APP_DIR" | sed -n '1,2p'
