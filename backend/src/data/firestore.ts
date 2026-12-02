@@ -660,9 +660,10 @@ function construirCliente(contexto: Contexto = {}): ClienteFirestore {
     };
     delegado.upsert = async ({ where, create, update, select, include }: { where: Record<string, unknown>; create: Record<string, unknown>; update: Record<string, unknown>; select?: Record<string, unknown>; include?: Record<string, unknown> }) => {
       const executar = async (ctx: Contexto) => {
+        const clienteContextual = construirCliente(ctx);
         const registro = (await lerRegistros(modelo, where, ctx))[0];
-        if (registro) return (cliente[modelo] as any).update({ where: whereDoRegistro(modelo, registro.dados), data: update, select, include });
-        return (cliente[modelo] as any).create({ data: create, select, include });
+        if (registro) return (clienteContextual[modelo] as any).update({ where: whereDoRegistro(modelo, registro.dados), data: update, select, include });
+        return (clienteContextual[modelo] as any).create({ data: create, select, include });
       };
       if (contexto.transacao) return executar(contexto) as Promise<ModelosFirestore[typeof modelo]>;
       return appFirestore().runTransaction(async (transacao) => {

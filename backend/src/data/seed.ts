@@ -7,6 +7,16 @@ import { sincronizarPasta } from "@/backend/application/skills";
 
 /** O que vem pronto na instalação: lista negra de partida, um modelo de exemplo e as skills da pasta. */
 export async function semear() {
+  await garantirListaNegraInicial();
+  if (!(await db.modelo.count())) {
+    await db.modelo.create({ data: { nome: "Exemplo: página de negócio local", slug: "exemplo-negocio-local", html: MODELO_EXEMPLO } });
+  }
+  await garantirModelosProntos();
+  await sincronizarPasta().catch((e) => console.error("[semente] skills:", e));
+}
+
+/** Acrescenta regras padrão ausentes sem sobrescrever regras editadas pelo usuário. */
+export async function garantirListaNegraInicial() {
   for (const i of LISTA_INICIAL) {
     await db.itemListaNegra.upsert({
       where: { tipo_termo: { tipo: i.tipo, termo: i.termo } },
@@ -14,11 +24,6 @@ export async function semear() {
       create: { termo: i.termo, tipo: i.tipo, substituicao: i.substituicao ?? null, motivo: i.motivo },
     });
   }
-  if (!(await db.modelo.count())) {
-    await db.modelo.create({ data: { nome: "Exemplo: página de negócio local", slug: "exemplo-negocio-local", html: MODELO_EXEMPLO } });
-  }
-  await garantirModelosProntos();
-  await sincronizarPasta().catch((e) => console.error("[semente] skills:", e));
 }
 
 /**
