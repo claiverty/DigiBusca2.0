@@ -14,7 +14,7 @@ import { conferirTeto, registrarGasto, TetoAtingido, type Uso } from "@/backend/
 export type MensagemIa = { papel: "usuario" | "assistente"; texto: string };
 export type RespostaIa = { texto: string; tokensEntrada: number; tokensSaida: number; cortada: boolean; provedor: string; modelo: string; custoUsd?: number | null };
 
-const NOME: Record<string, string> = { anthropic: "Claude", openai: "OpenAI", google: "Gemini", xai: "Grok", deepseek: "DeepSeek", openrouter: "OpenRouter", compativel: "IA compatível" };
+const NOME: Record<string, string> = { anthropic: "Claude", openai: "OpenAI", google: "Gemini", xai: "Grok", deepseek: "DeepSeek", openrouter: "OpenRouter", compativel: "IA compatível", openclaw: "OpenClaw" };
 
 const BASE: Record<string, string> = {
   openai: "https://api.openai.com/v1",
@@ -48,7 +48,7 @@ async function buscar(p: string, url: string, init: RequestInit, timeoutMs: numb
   }
 }
 
-type Pedido = { provedor: string; valores: Valores; sistema: string; mensagens: MensagemIa[]; maxTokens?: number; timeoutMs?: number };
+type Pedido = { provedor: string; valores: Valores; sistema: string; mensagens: MensagemIa[]; maxTokens?: number; timeoutMs?: number; sessao?: string };
 
 export async function chamarCom(p: Pedido): Promise<RespostaIa> {
   const chave = String(p.valores.chave ?? "");
@@ -85,19 +85,21 @@ export async function chamarCom(p: Pedido): Promise<RespostaIa> {
     return { ...base, texto: (c?.content?.parts ?? []).filter((x) => !x.thought && x.text).map((x) => x.text).join("").trim(), tokensEntrada: u.promptTokenCount ?? 0, tokensSaida: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0), cortada: c?.finishReason === "MAX_TOKENS" };
   }
 
-  const url = p.provedor === "compativel" ? String(p.valores.url ?? "").replace(/\/+$/, "") : BASE[p.provedor];
+  const url = p.provedor === "compativel" || p.provedor === "openclaw" ? String(p.valores.url ?? "").replace(/\/+$/, "") : BASE[p.provedor];
   if (!url) throw new ErroIa(`IA desconhecida: ${p.provedor}`);
   const r = await buscar(p.provedor, `${url}/chat/completions`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...(chave ? { authorization: `Bearer ${chave}` } : {}),
+      ...(p.provedor === "openclaw" && p.sessao ? { "x-openclaw-message-channel": "whatsapp" } : {}),
       ...(p.provedor === "openrouter" ? { "HTTP-Referer": "https://github.com/claiverty/DigiBusca", "X-Title": "DigiBusca" } : {}),
     },
     body: JSON.stringify({
       model: modelo,
+      ...(p.provedor === "openclaw" && p.sessao ? { user: p.sessao } : {}),
       messages: [{ role: "system", content: p.sistema }, ...p.mensagens.map((m) => ({ role: m.papel === "usuario" ? "user" : "assistant", content: m.texto }))],
-      ...(p.provedor === "openai" ? { max_completion_tokens: max } : { max_tokens: p.provedor === "deepseek" ? Math.min(max, 8192) : max }),
+      ...(p.provedor === "openai" || p.provedor === "openclaw" ? { max_completion_tokens: max } : { max_tokens: p.provedor === "deepseek" ? Math.min(max, 8192) : max }),
       // OpenRouter devolve o custo exato da chamada.
       ...(p.provedor === "openrouter" ? { usage: { include: true } } : {}),
     }),
@@ -119,7 +121,7 @@ export async function chamarIa(p: Omit<Pedido, "provedor" | "valores"> & { uso?:
     if (e instanceof TetoAtingido) throw new ErroIa(e.message);
     throw e;
   }
-  const r = await chamarCom({ ...p, provedor: a.id, valores: a.valores });
+  const r = await chamarCom({ ...p, provedor: a.id, valores: a.valores, ...(a.id === "openclaw" && p.uso?.negocioId ? { sessao: `digibusca:${p.uso.negocioId}` } : {}) });
   await registrarGasto({ tipo: p.uso?.tipo ?? "resposta", grupo: "ia", provedor: a.id, modelo: r.modelo, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida, custoUsd: r.custoUsd ?? null, negocioId: p.uso?.negocioId });
   return r;
 }
@@ -147,7 +149,7 @@ async function contarModelos(p: string, v: Valores): Promise<string | null> {
   const [url, headers] =
     p === "anthropic" ? ["https://api.anthropic.com/v1/models?limit=100", { "x-api-key": chave, "anthropic-version": "2023-06-01" }]
     : p === "google" ? ["https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { "x-goog-api-key": chave }]
-    : p === "compativel" ? [`${String(v.url ?? "").replace(/\/+$/, "")}/models`, chave ? { authorization: `Bearer ${chave}` } : {}]
+    : p === "compativel" || p === "openclaw" ? [`${String(v.url ?? "").replace(/\/+$/, "")}/models`, chave ? { authorization: `Bearer ${chave}` } : {}]
     : [`${BASE[p]}/models`, { authorization: `Bearer ${chave}` }];
   const r = await fetch(url as string, { headers: headers as Record<string, string>, signal: AbortSignal.timeout(10_000), cache: "no-store" });
   if (!r.ok) return null;

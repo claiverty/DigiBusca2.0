@@ -38,6 +38,7 @@ const SIGLAS: Record<string, { sigla: string; cor: string }> = {
   openai: { sigla: "AI", cor: "#10a37f" },
   groq: { sigla: "gq", cor: "#f55036" },
   compativel: { sigla: "</>", cor: "#475467" },
+  openclaw: { sigla: "OC", cor: "#ef6c3b" },
   local: { sigla: "BR", cor: "#15803d" },
 };
 

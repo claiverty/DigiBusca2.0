@@ -31,7 +31,7 @@ const FILTROS = [
   { id: "paradas", nome: "Paradas" },
 ];
 
-const NOME_IA: Record<string, string> = { anthropic: "Claude", openai: "ChatGPT", google: "Gemini", xai: "Grok", deepseek: "DeepSeek", openrouter: "OpenRouter", compativel: "IA própria" };
+const NOME_IA: Record<string, string> = { anthropic: "Claude", openai: "ChatGPT", google: "Gemini", xai: "Grok", deepseek: "DeepSeek", openrouter: "OpenRouter", compativel: "IA própria", openclaw: "OpenClaw" };
 const NOME_ETAPA: Record<string, string> = { ENCONTRADO: "Encontrado", PREVIA_PRONTA: "Prévia pronta", CONTATADO: "Contatado", RESPONDEU: "Respondeu", FECHADO: "Fechado", DESCARTADO: "Descartado" };
 
 function numeroLegivel(raw: string | null | undefined) {

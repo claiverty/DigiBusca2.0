@@ -93,7 +93,7 @@ O mascote de lupa usa o SVG fornecido para o projeto, embutido no componente da 
 - Custos de IA, transcrição e voz
 - Conta, usuários, sessões e troca de senha
 
-A conexão com WhatsApp continua usando a configuração existente. Mudanças de provedor ou comportamento ficam para uma etapa posterior.
+O WhatsApp continua usando a conexão Baileys existente. O OpenClaw pode ser selecionado em **Conexões → IA** para gerar respostas que saem pelo mesmo número; configure a URL `/v1`, o token do Gateway e um modelo `openclaw/default`, com o endpoint `/v1/chat/completions` habilitado. O token do Gateway equivale a acesso de operador, então mantenha o serviço privado e restrinja as ferramentas do agente.
 
 ## Comandos
 
