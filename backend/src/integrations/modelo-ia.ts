@@ -99,6 +99,7 @@ export async function chamarCom(p: Pedido): Promise<RespostaIa> {
       model: modelo,
       ...(p.provedor === "openclaw" && p.sessao ? { user: p.sessao } : {}),
       messages: [{ role: "system", content: p.sistema }, ...p.mensagens.map((m) => ({ role: m.papel === "usuario" ? "user" : "assistant", content: m.texto }))],
+      ...(p.provedor === "openclaw" ? { tool_choice: "none" } : {}),
       ...(p.provedor === "openai" || p.provedor === "openclaw" ? { max_completion_tokens: max } : { max_tokens: p.provedor === "deepseek" ? Math.min(max, 8192) : max }),
       // OpenRouter devolve o custo exato da chamada.
       ...(p.provedor === "openrouter" ? { usage: { include: true } } : {}),

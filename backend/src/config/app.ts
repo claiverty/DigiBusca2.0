@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 
 import type { IncomingHttpHeaders } from "node:http";
 
@@ -43,6 +44,18 @@ async function lerJson<T>(chave: string, padrao: T): Promise<T> {
 function doAmbiente(g: GrupoId, p: string): Valores | null {
   if (g === "busca" && p === "busca" && process.env.BUSCA_TOKEN) return { url: process.env.BUSCA_URL || "http://127.0.0.1:4310", token: process.env.BUSCA_TOKEN };
   if (g === "whatsapp" && p === "baileys" && process.env.WHATSAPP_TOKEN) return { url: process.env.WHATSAPP_URL || "http://127.0.0.1:4320", token: process.env.WHATSAPP_TOKEN };
+  if (g === "ia" && p === "openclaw") {
+    let chave = process.env.OPENCLAW_GATEWAY_TOKEN?.trim() ?? "";
+    const arquivo = process.env.OPENCLAW_GATEWAY_TOKEN_FILE;
+    if (arquivo) {
+      try {
+        chave = readFileSync(arquivo, "utf8").trim() || chave;
+      } catch {
+        // O provedor fica indisponível até o segredo existir no volume privado.
+      }
+    }
+    if (chave) return { url: process.env.OPENCLAW_GATEWAY_URL || "http://openclaw-gateway:18789/v1", chave, modelo: process.env.OPENCLAW_MODEL || "openclaw/digibusca2" };
+  }
   if (g === "voz" && p === "local" && process.env.VOZ_TOKEN) return { url: process.env.VOZ_URL || "http://127.0.0.1:4330", token: process.env.VOZ_TOKEN, voz: "dii", velocidade: "1.0" };
   return null;
 }
@@ -113,11 +126,18 @@ export async function resumoIntegracoes() {
     const chaveAtual = `integracao.${g.id}.${g.provedores[0].id}`;
     if (!g.multiplo && linhas.some((l) => l.chave === chaveAtual)) r[g.id].ativo = g.provedores[0].id;
   }
-  for (const [g, p] of [["busca", "busca"], ["whatsapp", "baileys"], ["voz", "local"]] as [GrupoId, string][]) {
+  for (const [g, p] of [["busca", "busca"], ["whatsapp", "baileys"], ["voz", "local"], ["ia", "openclaw"]] as [GrupoId, string][]) {
     const amb = doAmbiente(g, p);
     if (!amb || linhas.some((l) => l.chave === `integracao.${g}.${p}`)) continue;
-    r[g].provedores[p] = { url: { id: "url", preenchido: true, mostra: String(amb.url) }, token: { id: "token", preenchido: true, mostra: `••••${String(amb.token).slice(-4)} (.env)` }, ...(amb.voz ? { voz: { id: "voz", preenchido: true, mostra: String(amb.voz) } } : {}) };
-    if (!r[g].ativo) r[g].ativo = p;
+    const campos: Record<string, ResumoCampo> = {};
+    if (amb.url) campos.url = { id: "url", preenchido: true, mostra: String(amb.url) };
+    const idChave = g === "ia" ? "chave" : "token";
+    if (amb[idChave]) campos[idChave] = { id: idChave, preenchido: true, mostra: `••••${String(amb[idChave]).slice(-4)} (.env)` };
+    if (amb.modelo) campos.modelo = { id: "modelo", preenchido: true, mostra: String(amb.modelo) };
+    if (amb.voz) campos.voz = { id: "voz", preenchido: true, mostra: String(amb.voz) };
+    if (amb.velocidade) campos.velocidade = { id: "velocidade", preenchido: true, mostra: String(amb.velocidade) };
+    r[g].provedores[p] = campos;
+    if (g !== "ia" && !r[g].ativo) r[g].ativo = p;
   }
   for (const l of linhas) {
     const [, g, p] = l.chave.split(".") as [string, GrupoId, string];
