@@ -4,11 +4,11 @@
  */
 import type { Page } from "playwright";
 import { mapsBrowser } from "./maps/browser-manager";
-import { extractVisibleBusinessData } from "./maps/parser";
+import { extractVisibleBusinessData, externalIdFromUrl } from "./maps/parser";
 import { acceptNormalConsent, actionRequiredReason, findResultsFeed, getResultCards } from "./maps/selectors";
 import { MapsActionRequired, type MapsLead } from "./maps/types";
 
-export type CollectInput = { sessionId: string; termo: string; cidade: string; target: number; isCancelled: () => boolean };
+export type CollectInput = { sessionId: string; termo: string; cidade: string; target: number; excludedPlaceIds?: readonly string[]; isCancelled: () => boolean };
 
 const NOT_FOUND = /O Google Maps não encontrou|não encontrou resultados|Google Maps can't find|No results found/i;
 const END_OF_LIST = /Você chegou ao fim da lista|You've reached the end of the list/i;
@@ -41,12 +41,20 @@ async function readPlace(page: Page, input: CollectInput, mapsUrl: string) {
 
 /** Junta links de lugares da lista, rolando o painel até ter o suficiente ou a lista acabar. */
 async function collectLinks(page: Page, input: CollectInput, wanted: number) {
-  const links = new Set<string>(); let stagnant = 0;
+  const links = new Map<string, string>();
+  const excluded = new Set(input.excludedPlaceIds ?? []);
+  let stagnant = 0;
   while (links.size < wanted && !input.isCancelled()) {
     const feed = await findResultsFeed(page);
     const hrefs = await getResultCards(page, feed).evaluateAll(nodes => nodes.map(n => (n as HTMLAnchorElement).href));
     const before = links.size;
-    for (const href of hrefs) if (href.includes("/maps/place/")) links.add(href.split("&")[0]);
+    for (const href of hrefs) {
+      if (!href.includes("/maps/place/")) continue;
+      const url = href.split("&")[0];
+      const placeId = externalIdFromUrl(url);
+      if (placeId && excluded.has(placeId)) continue;
+      links.set(placeId ?? url, url);
+    }
     if (links.size >= wanted || !feed) break;
     const tail = (await feed.innerText().catch(() => "")).slice(-3_000);
     if (END_OF_LIST.test(tail)) break;
@@ -55,7 +63,7 @@ async function collectLinks(page: Page, input: CollectInput, wanted: number) {
     await feed.evaluate(el => el.scrollBy(0, Math.max(500, el.clientHeight * 0.85)));
     await pause(page, 700, 1_400);
   }
-  return [...links];
+  return [...links.values()];
 }
 
 export async function collectPlaces(input: CollectInput): Promise<MapsLead[]> {
@@ -89,6 +97,7 @@ export async function collectPlaces(input: CollectInput): Promise<MapsLead[]> {
       if (leads.length >= input.target || input.isCancelled()) break;
       await pause(page, 800, 2_000);
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => undefined);
+      if (input.isCancelled()) break;
       await checkBlocked(page);
       const lead = await readPlace(page, input, url);
       if (lead) leads.push(lead);

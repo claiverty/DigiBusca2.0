@@ -60,12 +60,17 @@ function enqueue<T>(job: (isCancelled: () => boolean) => Promise<T>): Promise<T>
       const wait = lastFinishedAt + pauseMs - Date.now();
       if (wait > 0) await sleep(wait);
       let cancelled = false;
-      // O 504 sai na hora; a busca recebe o cancelamento e a fila continua presa até ela terminar de fato.
-      const timer = setTimeout(() => { cancelled = true; reject(new HttpError(504, { motivo: "timeout" })); }, SEARCH_TIMEOUT_MS);
+      // Ao atingir o limite, para de abrir páginas e devolve o que já foi encontrado.
+      const timer = setTimeout(() => { cancelled = true; }, SEARCH_TIMEOUT_MS);
+      const hardTimer = setTimeout(() => {
+        cancelled = true;
+        reject(new HttpError(504, { motivo: "timeout" }));
+      }, SEARCH_TIMEOUT_MS + 30_000);
       try { resolve(await job(() => cancelled)); }
       catch (error) { reject(error); }
       finally {
         clearTimeout(timer);
+        clearTimeout(hardTimer);
         lastFinishedAt = Date.now();
         pauseMs = 5_000 + Math.random() * 10_000;
       }
@@ -74,8 +79,11 @@ function enqueue<T>(job: (isCancelled: () => boolean) => Promise<T>): Promise<T>
   });
 }
 
-async function runSearch(termo: string, cidade: string, target: number, isCancelled: () => boolean) {
-  try { return await collectPlaces({ sessionId: SESSION_ID, termo, cidade, target, isCancelled }); }
+async function runSearch(termo: string, cidade: string, target: number, isCancelled: () => boolean, excludedPlaceIds: readonly string[] = []) {
+  try {
+    const lugares = await collectPlaces({ sessionId: SESSION_ID, termo, cidade, target, excludedPlaceIds, isCancelled });
+    return { lugares, parcial: isCancelled() };
+  }
   catch (error) {
     if (error instanceof MapsActionRequired) throw new HttpError(503, { motivo: /verificação humana/i.test(error.reason) ? "captcha" : "acao_manual", detalhe: error.reason });
     throw error;
@@ -121,18 +129,18 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (req.method === "POST" && url.pathname === "/buscar") {
     const { nome, cidade } = parse(buscarSchema, await readJson(req));
     takeRateSlot();
-    const leads = await enqueue(isCancelled => runSearch(nome, cidade, Math.min(5, MAX_RESULTS), isCancelled));
-    return send(res, 200, { lugares: leads.slice(0, 5).map(toLugar) });
+    const resultado = await enqueue(isCancelled => runSearch(nome, cidade, Math.min(5, MAX_RESULTS), isCancelled));
+    return send(res, 200, { lugares: resultado.lugares.slice(0, 5).map(toLugar), parcial: resultado.parcial });
   }
 
   if (req.method === "POST" && url.pathname === "/vizinhos") {
     const { tipo, cidade, excluir, limite } = parse(vizinhosSchema, await readJson(req));
     const excluded = new Set((Array.isArray(excluir) ? excluir : excluir ? [excluir] : []).filter(Boolean));
     takeRateSlot();
-    // Busca alguns a mais para compensar os excluídos (por placeId ou link do Maps).
-    const leads = await enqueue(isCancelled => runSearch(tipo, cidade, limite + excluded.size, isCancelled));
-    const lugares = leads.map(toLugar).filter(l => !(l.placeId && excluded.has(l.placeId)) && !(l.linkMaps && excluded.has(l.linkMaps))).slice(0, limite);
-    return send(res, 200, { lugares });
+    // Pula os placeIds conhecidos antes de abrir cada página de detalhes do Maps.
+    const resultado = await enqueue(isCancelled => runSearch(tipo, cidade, limite, isCancelled, [...excluded]));
+    const lugares = resultado.lugares.map(toLugar).filter(l => !(l.placeId && excluded.has(l.placeId)) && !(l.linkMaps && excluded.has(l.linkMaps))).slice(0, limite);
+    return send(res, 200, { lugares, parcial: resultado.parcial });
   }
 
   return send(res, 404, { motivo: "rota_inexistente" });

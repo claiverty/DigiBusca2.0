@@ -33,20 +33,37 @@ export async function buscarNoGoogleMaps(_: ResultadoBusca, f: FormData): Promis
   if (termo.length < 2 || cidade.length < 2) return { ok: false, mensagem: "Diga o que buscar e a cidade." };
   try {
     let lugares: Lugar[];
+    let parcial = false;
     const semSite = f.get("semSite") === "1";
     const limite = Math.min(20, Math.max(1, Number(texto(f, "limite")) || 5));
-    if (modo === "nome") lugares = await buscarPorNome(termo, cidade);
-    else {
+    if (modo === "nome") {
+      const resultado = await buscarPorNome(termo, cidade);
+      lugares = resultado.lugares;
+      parcial = resultado.parcial;
+    } else {
       const ja = await db.negocio.findMany({ where: { placeId: { not: null }, cidade }, select: { placeId: true }, take: 20, orderBy: { criadoEm: "desc" } });
       // Só sem site: pede mais ao Maps e filtra (a maioria dos negócios tem site).
-      lugares = await buscarPorTipo(termo, cidade, semSite ? Math.min(20, limite * 3) : limite, ja.map((x) => x.placeId!));
+      const resultado = await buscarPorTipo(termo, cidade, semSite ? Math.min(20, limite * 3) : limite, ja.map((x) => x.placeId!));
+      lugares = resultado.lugares;
+      parcial = resultado.parcial;
     }
     const total = lugares.length;
     if (semSite) lugares = lugares.filter((l) => !l.site).slice(0, limite);
-    if (semSite && !lugares.length) return { ok: true, mensagem: `Os ${total} lugares encontrados já têm site. Tente outra cidade ou outro termo.` };
+    if (semSite && !lugares.length) {
+      return {
+        ok: true,
+        mensagem: parcial
+          ? "A busca atingiu o limite de tempo antes de encontrar um lugar sem site. Tente uma cidade menor ou uma busca mais específica."
+          : `Os ${total} lugares encontrados já têm site. Tente outra cidade ou outro termo.`,
+      };
+    }
     const ids = lugares.map((l) => l.placeId).filter(Boolean) as string[];
-    const existentes = new Set((await db.negocio.findMany({ where: { placeId: { in: ids } }, select: { placeId: true } })).map((x) => x.placeId));
-    return { ok: true, mensagem: lugares.length ? undefined : "Nada encontrado. Tente outro termo ou cidade.", lugares: lugares.map((l) => ({ ...l, jaTem: !!l.placeId && existentes.has(l.placeId) })) };
+    const existentes = new Set(ids.length ? (await db.negocio.findMany({ where: { placeId: { in: ids } }, select: { placeId: true } })).map((x) => x.placeId) : []);
+    return {
+      ok: true,
+      mensagem: parcial ? "Busca parcial: o limite de tempo chegou; estes são os lugares encontrados até agora." : lugares.length ? undefined : "Nada encontrado. Tente outro termo ou cidade.",
+      lugares: lugares.map((l) => ({ ...l, jaTem: !!l.placeId && existentes.has(l.placeId) })),
+    };
   } catch (e) {
     return { ok: false, mensagem: e instanceof Error ? e.message : String(e) };
   }

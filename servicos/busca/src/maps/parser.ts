@@ -3,7 +3,7 @@ import type { MapsLead, MapsFilters } from "./types";
 
 function clean(value?: string | null) { return value?.replace(/^[^:]+:\s*/, "").trim() || undefined; }
 function number(text?: string) { if (!text) return undefined; const value = Number(text.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "")); return Number.isFinite(value) ? value : undefined; }
-function externalId(url: string) { return url.match(/!1s([^!/?]+)/)?.[1] || url.match(/place\/[^/]+\/data=.*!1s([^!]+)/)?.[1]; }
+export function externalIdFromUrl(url: string) { return url.match(/!1s([^!/?]+)/)?.[1] || url.match(/place\/[^/]+\/data=.*!1s([^!]+)/)?.[1]; }
 
 export async function extractVisibleBusinessData(page: Page, base: { segment: string; locality: string; region?: string | null; country: string; mapsUrl: string }): Promise<MapsLead | null> {
   const title = await page.locator("h1").first().textContent().catch(() => null);
@@ -24,7 +24,7 @@ export async function extractVisibleBusinessData(page: Page, base: { segment: st
   const reviewsMatch = body.match(/([\d.]+)\s+(?:avaliações|reviews)/i);
   const category = await page.locator('button[jsaction*="category"], [aria-label*="Categoria" i]').first().textContent().catch(() => null) || undefined;
   const mapsUrl = page.url().includes("/maps/place/") ? page.url() : base.mapsUrl;
-  return { companyName: title.trim(), segment: base.segment, locality: base.locality, region: base.region || undefined, country: base.country, phone, website, address, rating: number(ratingMatch?.[1]), reviewsCount: number(reviewsMatch?.[1]), externalSource: "google-maps-browser", externalId: externalId(mapsUrl), mapsUrl, category: category?.trim(), operational: !/Fechado permanentemente|Permanently closed/i.test(body) };
+  return { companyName: title.trim(), segment: base.segment, locality: base.locality, region: base.region || undefined, country: base.country, phone, website, address, rating: number(ratingMatch?.[1]), reviewsCount: number(reviewsMatch?.[1]), externalSource: "google-maps-browser", externalId: externalIdFromUrl(mapsUrl), mapsUrl, category: category?.trim(), operational: !/Fechado permanentemente|Permanently closed/i.test(body) };
 }
 
 export function matchesFilters(lead: MapsLead, filters: MapsFilters) {

@@ -14,6 +14,8 @@ export type Lugar = {
   categoria: string | null;
 };
 
+export type RespostaBuscaMaps = { lugares: Lugar[]; parcial: boolean };
+
 export class BuscaErro extends Error {
   constructor(
     readonly motivo: string,
@@ -32,7 +34,7 @@ const EXPLICA: Record<string, string> = {
   nao_autorizado: "Token da Busca incorreto. Confira em Conexões → Busca.",
 };
 
-async function chamar(caminho: string, corpo: unknown): Promise<Lugar[]> {
+async function chamar(caminho: string, corpo: unknown): Promise<RespostaBuscaMaps> {
   const cfg = await ativo("busca");
   const base = String(cfg?.valores.url || process.env.BUSCA_URL || "").replace(/\/+$/, "");
   const token = String(cfg?.valores.token || process.env.BUSCA_TOKEN || "");
@@ -49,12 +51,12 @@ async function chamar(caminho: string, corpo: unknown): Promise<Lugar[]> {
   } catch {
     throw new BuscaErro("fora_do_ar", `O serviço Busca não respondeu em ${base}. Ele está rodando? (npm run tudo, ou npm start em servicos/busca)`, 503);
   }
-  const dados = (await r.json().catch(() => ({}))) as { lugares?: Lugar[]; motivo?: string; detalhe?: string };
+  const dados = (await r.json().catch(() => ({}))) as { lugares?: Lugar[]; motivo?: string; detalhe?: string; parcial?: boolean };
   if (!r.ok) {
     const motivo = dados.motivo ?? `http_${r.status}`;
     throw new BuscaErro(motivo, EXPLICA[motivo] ?? dados.detalhe ?? `O serviço Busca respondeu ${r.status}.`, r.status === 429 ? 429 : 502);
   }
-  return dados.lugares ?? [];
+  return { lugares: dados.lugares ?? [], parcial: dados.parcial === true };
 }
 
 /** Um negócio pelo nome (ex.: "Marcenaria Tavares", "Campinas"). */
