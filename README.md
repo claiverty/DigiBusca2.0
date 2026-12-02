@@ -55,7 +55,7 @@ Antes do primeiro deploy:
 
 ### OpenClaw nas conversas do WhatsApp
 
-O DigiBusca usa o Gateway OpenClaw existente como provedor de IA e direciona as conversas ao agente padrão `openclaw/default` (Cristhian neste Gateway). O WhatsApp fica sob controle do serviço Baileys do DigiBusca; o canal WhatsApp nativo do OpenClaw foi desativado e desconectado durante a migração. O container `openclaw-token` extrai somente o token do Gateway para um volume privado; o backend acessa o Gateway pela rede interna `digibusca-openclaw-agent`, sem publicar porta. Em produção, `/v1/chat/completions` precisa estar habilitado no Gateway.
+O DigiBusca usa o Gateway OpenClaw existente como provedor de IA e direciona as conversas ao agente `openclaw/main` (Cristhian neste Gateway). O WhatsApp fica sob controle do serviço Baileys do DigiBusca; o canal WhatsApp nativo do OpenClaw foi desativado e desconectado durante a migração. O container `openclaw-token` extrai somente o token do Gateway para um volume privado; o backend acessa o Gateway pela rede interna `digibusca-openclaw-agent`, sem publicar porta. Em produção, `/v1/chat/completions` precisa estar habilitado no Gateway.
 
 Depois do deploy, confirme o teste em **Conexões → IA → OpenClaw** e salve a conexão. O deploy não ativa respostas de IA; confira o modo em **Conversas** antes de escolher rascunho ou automático.
 
@@ -99,7 +99,7 @@ O mascote de lupa usa o SVG fornecido para o projeto, embutido no componente da 
 - Custos de IA, transcrição e voz
 - Conta, usuários, sessões e troca de senha
 
-O WhatsApp do DigiBusca usa Baileys. Selecione OpenClaw em **Conexões → IA** e use `openclaw/default`; esse alvo acompanha o agente padrão Cristhian sem fixar o ID dele. O envio de mensagens continua passando pelo DigiBusca, e o endpoint do Gateway permanece na rede privada. O token do Gateway equivale a acesso de operador, então mantenha o serviço privado.
+O WhatsApp do DigiBusca usa Baileys. Selecione OpenClaw em **Conexões → IA** e use `openclaw/main`, o ID do agente Cristhian. O envio de mensagens continua passando pelo DigiBusca, e o endpoint do Gateway permanece na rede privada. O token do Gateway equivale a acesso de operador, então mantenha o serviço privado.
 
 ## Comandos
 

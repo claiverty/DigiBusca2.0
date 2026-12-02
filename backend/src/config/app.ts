@@ -54,7 +54,7 @@ function doAmbiente(g: GrupoId, p: string): Valores | null {
         // O provedor fica indisponível até o segredo existir no volume privado.
       }
     }
-    if (chave) return { url: process.env.OPENCLAW_GATEWAY_URL || "http://openclaw-gateway:18789/v1", chave, modelo: process.env.OPENCLAW_MODEL || "openclaw/default" };
+    if (chave) return { url: process.env.OPENCLAW_GATEWAY_URL || "http://openclaw-gateway:18789/v1", chave, modelo: process.env.OPENCLAW_MODEL || "openclaw/main" };
   }
   if (g === "voz" && p === "local" && process.env.VOZ_TOKEN) return { url: process.env.VOZ_URL || "http://127.0.0.1:4330", token: process.env.VOZ_TOKEN, voz: "dii", velocidade: "1.0" };
   return null;

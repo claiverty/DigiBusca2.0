@@ -263,7 +263,7 @@ export const GRUPOS: Grupo[] = [
         campos: [
           { id: "url", rotulo: "URL base do Gateway", tipo: "url", exemplo: "http://openclaw:18789/v1", dica: "O Gateway precisa estar acessível pelo DigiBusca. Informe a URL até /v1." },
           { id: "chave", rotulo: "Token do Gateway", secreto: true, dica: "Esse token tem acesso de operador ao OpenClaw. Mantenha o Gateway numa rede privada; o DigiBusca guarda o token cifrado." },
-          { id: "modelo", rotulo: "Agente / modelo", exemplo: "openclaw/default", dica: "openclaw/default usa o agente padrão do Gateway (Cristhian neste OpenClaw)." },
+          { id: "modelo", rotulo: "Agente / modelo", exemplo: "openclaw/main", dica: "openclaw/main seleciona diretamente o agente Cristhian neste Gateway." },
         ],
       },
     ],

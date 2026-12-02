@@ -87,11 +87,15 @@ export async function chamarCom(p: Pedido): Promise<RespostaIa> {
 
   const url = p.provedor === "compativel" || p.provedor === "openclaw" ? String(p.valores.url ?? "").replace(/\/+$/, "") : BASE[p.provedor];
   if (!url) throw new ErroIa(`IA desconhecida: ${p.provedor}`);
+  const agenteOpenClaw = p.provedor === "openclaw" && modelo.startsWith("openclaw/") && modelo !== "openclaw/default"
+    ? modelo.slice("openclaw/".length)
+    : null;
   const r = await buscar(p.provedor, `${url}/chat/completions`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...(chave ? { authorization: `Bearer ${chave}` } : {}),
+      ...(agenteOpenClaw ? { "x-openclaw-agent-id": agenteOpenClaw } : {}),
       ...(p.provedor === "openclaw" && p.sessao ? { "x-openclaw-message-channel": "whatsapp" } : {}),
       ...(p.provedor === "openrouter" ? { "HTTP-Referer": "https://github.com/claiverty/DigiBusca", "X-Title": "DigiBusca" } : {}),
     },
