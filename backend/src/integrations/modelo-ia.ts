@@ -48,7 +48,7 @@ async function buscar(p: string, url: string, init: RequestInit, timeoutMs: numb
   }
 }
 
-type Pedido = { provedor: string; valores: Valores; sistema: string; mensagens: MensagemIa[]; maxTokens?: number; timeoutMs?: number; sessao?: string };
+type Pedido = { provedor: string; valores: Valores; sistema: string; sistemaOpenClaw?: string; mensagens: MensagemIa[]; maxTokens?: number; timeoutMs?: number; sessao?: string };
 
 export async function chamarCom(p: Pedido): Promise<RespostaIa> {
   const chave = String(p.valores.chave ?? "");
@@ -126,7 +126,14 @@ export async function chamarIa(p: Omit<Pedido, "provedor" | "valores"> & { uso?:
     if (e instanceof TetoAtingido) throw new ErroIa(e.message);
     throw e;
   }
-  const r = await chamarCom({ ...p, provedor: a.id, valores: a.valores, ...(a.id === "openclaw" && p.uso?.negocioId ? { sessao: `digibusca:${p.uso.negocioId}` } : {}) });
+  const { sistemaOpenClaw, ...pedido } = p;
+  const r = await chamarCom({
+    ...pedido,
+    sistema: a.id === "openclaw" ? sistemaOpenClaw ?? p.sistema : p.sistema,
+    provedor: a.id,
+    valores: a.valores,
+    ...(a.id === "openclaw" && p.uso?.negocioId ? { sessao: `digibusca:${p.uso.negocioId}` } : {}),
+  });
   await registrarGasto({ tipo: p.uso?.tipo ?? "resposta", grupo: "ia", provedor: a.id, modelo: r.modelo, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida, custoUsd: r.custoUsd ?? null, negocioId: p.uso?.negocioId });
   return r;
 }

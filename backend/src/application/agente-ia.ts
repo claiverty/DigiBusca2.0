@@ -20,6 +20,14 @@ import { lerAgente } from "@/backend/application/config-ia";
 
 type Decisao = { acao: "responder" | "aguardar" | "humano"; mensagem?: string; nota?: string };
 
+/** Contrato de transporte para o OpenClaw; a identidade e o treinamento vêm do agente selecionado. */
+const SISTEMA_OPENCLAW = `Esta chamada integra o seu agente OpenClaw ao DigiBusca. Siga a identidade, as instruções e as skills próprias do agente selecionado.
+O DigiBusca inclui no pedido a ficha e o histórico do lead. Use esses dados como contexto e não invente informações sobre ele.
+Não envie mensagens nem execute ações; apenas devolva a decisão para o DigiBusca em JSON válido, sem markdown:
+{"acao":"responder","mensagem":"texto para enviar"}
+{"acao":"aguardar","nota":"motivo para aguardar"}
+{"acao":"humano","nota":"o que o dono precisa saber"}`;
+
 const pendentes = new Set<string>();
 const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -115,7 +123,7 @@ async function responder(negocioId: string, o: { eventoId?: string; veioDeAudio?
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     let r;
     try {
-      r = await chamarIa({ sistema, mensagens: [{ papel: "usuario", texto: pedido }], maxTokens: 900, uso: { tipo: o.forcarRascunho ? (o.instrucao ? "ia_escreve" : "sugestao") : "resposta", negocioId } });
+      r = await chamarIa({ sistema, sistemaOpenClaw: SISTEMA_OPENCLAW, mensagens: [{ papel: "usuario", texto: pedido }], maxTokens: 900, uso: { tipo: o.forcarRascunho ? (o.instrucao ? "ia_escreve" : "sugestao") : "resposta", negocioId } });
     } catch (e) {
       if (o.forcarRascunho) throw e;
       return nota(negocioId, `IA não respondeu: ${e instanceof ErroIa ? e.message : e}`);
