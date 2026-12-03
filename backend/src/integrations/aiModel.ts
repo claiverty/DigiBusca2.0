@@ -48,7 +48,17 @@ async function buscar(p: string, url: string, init: RequestInit, timeoutMs: numb
   }
 }
 
-type Pedido = { provedor: string; valores: Valores; sistema: string; sistemaOpenClaw?: string; mensagens: MensagemIa[]; maxTokens?: number; timeoutMs?: number; sessao?: string };
+type Pedido = {
+  provedor: string;
+  valores: Valores;
+  sistema: string;
+  /** Complemento aditivo ao prompt nativo do agente OpenClaw. */
+  sistemaOpenClaw?: string;
+  mensagens: MensagemIa[];
+  maxTokens?: number;
+  timeoutMs?: number;
+  sessao?: string;
+};
 
 export async function chamarCom(p: Pedido): Promise<RespostaIa> {
   const chave = String(p.valores.chave ?? "");
@@ -116,7 +126,7 @@ export async function chamarCom(p: Pedido): Promise<RespostaIa> {
   return { ...base, texto: (e?.message?.content ?? "").trim(), tokensEntrada: d.usage?.prompt_tokens ?? 0, tokensSaida: d.usage?.completion_tokens ?? 0, cortada: e?.finish_reason === "length", custoUsd: typeof d.usage?.cost === "number" ? d.usage.cost : null };
 }
 
-/** Chama a IA ligada em Conexões, confere o teto do dia e grava o gasto. Sem IA ligada: ErroIa. */
+/** Chama a IA ligada em Conexões, confere o teto e grava o gasto. OpenClaw recebe o seu complemento de sistema junto do perfil nativo do agente. */
 export async function chamarIa(p: Omit<Pedido, "provedor" | "valores"> & { uso?: Uso }): Promise<RespostaIa> {
   const a = await ativo("ia");
   if (!a) throw new ErroIa("Nenhuma IA ligada. Conecte uma em Conexões → IA.");

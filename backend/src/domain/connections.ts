@@ -258,7 +258,7 @@ export const GRUPOS: Grupo[] = [
       {
         id: "openclaw",
         nome: "OpenClaw",
-        resumo: "Usa as instruções e skills do agente OpenClaw selecionado. O DigiBusca envia o contexto do lead e mantém sua própria conexão do WhatsApp.",
+        resumo: "Preserva a identidade e o treinamento do agente OpenClaw selecionado, complementando-os com as regras e skills do DigiBusca. O DigiBusca mantém sua própria conexão do WhatsApp.",
         ondePegar: { texto: "OpenClaw → API OpenAI compatível", link: "https://docs.openclaw.ai/gateway/openai-http-api" },
         campos: [
           { id: "url", rotulo: "URL base do Gateway", tipo: "url", exemplo: "http://openclaw:18789/v1", dica: "O Gateway precisa estar acessível pelo DigiBusca. Informe a URL até /v1." },
