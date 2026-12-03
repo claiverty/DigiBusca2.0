@@ -24,7 +24,7 @@ export async function salvarConexao(g: string, p: string, _: Resultado, f: FormD
   if (!teste.ok) {
     if (valoresAnteriores) await salvarIntegracao(g, p, valoresAnteriores);
     else await apagarIntegracao(g, p);
-    await definirAtivo(g, ativoAnterior?.id ?? null);
+    await definirAtivo(g, ativoAnterior?.id === p ? null : (ativoAnterior?.id ?? null));
     return { ok: false, mensagem: `Não foi ligada. ${teste.mensagem}` };
   }
   await definirAtivo(g, p);
