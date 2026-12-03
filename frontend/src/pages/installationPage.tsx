@@ -21,7 +21,7 @@ export default function InstalacaoPage(_props: Props) {
         <Campo rotulo="Senha" dica="8 caracteres ou mais.">
           <input name="senha" type="password" className="campo" autoComplete="new-password" minLength={8} required />
         </Campo>
-        <Campo rotulo="Nome do sistema" dica="Aparece no menu e nos e-mails. Pode trocar depois.">
+        <Campo rotulo="Nome do sistema" dica="Aparece no menu e na tela de entrada. Os e-mails usam DigiUP. Pode trocar depois.">
           <input name="sistema" className="campo" placeholder="DigiBusca" maxLength={40} />
         </Campo>
         <Enviar className="btn btn-acao btn-lg mt-2">Criar conta e continuar</Enviar>

@@ -55,7 +55,7 @@ export default function ContaPage({ eu, geral, usuarios }: Props) {
       <div className="flex flex-col gap-3">
         <Expansivel icone="brilho" titulo="Nome e endereço" resumo={`${geral.nomeSistema} · ${geral.appUrl || "endereço descoberto sozinho"}`}>
           <Form acao={salvarSistema} fecharAoSalvar className="flex flex-col gap-4">
-            <Campo rotulo="Nome do sistema" dica="Aparece no menu, na tela de entrada e nos e-mails.">
+            <Campo rotulo="Nome do sistema" dica="Aparece no menu e na tela de entrada. Os e-mails usam DigiUP.">
               <input name="nomeSistema" defaultValue={geral.nomeSistema} className="campo" />
             </Campo>
             <Campo rotulo="Endereço público" dica="Onde o sistema está no ar. Vai nos links de prévia, pagamento e webhooks.">
