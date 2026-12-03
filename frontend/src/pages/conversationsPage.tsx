@@ -161,8 +161,8 @@ export default function ConversasPage(props: Props) {
       {(cfg.pausado || cfg.somenteTeste || (!transcricao && conectado)) && (
         <p className={`mb-4 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-tinta-3 ${aberta ? "hidden lg:flex" : "flex"}`}>
           <Icone nome="escudo" className="h-4 w-4 text-alerta" />
-          {cfg.pausado && <span>Agentes pausados.</span>}
-          {cfg.somenteTeste && <span>Modo teste: só envia para {cfg.numerosTeste.length ? `${cfg.numerosTeste.length} ${cfg.numerosTeste.length === 1 ? "número" : "números"} de teste` : "números de teste (nenhum cadastrado)"}.</span>}
+          {cfg.pausado && <span>Prospecção automática pausada.</span>}
+          {cfg.somenteTeste && <span>Modo teste: prospecção só envia para {cfg.numerosTeste.length ? `${cfg.numerosTeste.length} ${cfg.numerosTeste.length === 1 ? "número" : "números"} de teste` : "números de teste (nenhum cadastrado)"}. Respostas seguem a configuração da IA.</span>}
           {!transcricao && (
             <Link href="/conexoes?g=transcricao" className="link">
               Áudios chegam sem texto: ligar transcrição
