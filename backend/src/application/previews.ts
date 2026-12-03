@@ -2,7 +2,7 @@
 import { aleatorio } from "@/backend/config/crypto";
 import { configGeral, enderecoPublico } from "@/backend/config/app";
 import { db } from "@/backend/data/firestore";
-import { aplicarTrocas, preencher, valoresDoNegocio, type Troca } from "@/backend/application/previewModels";
+import { aplicarTrocas, normalizarIconesModelo, preencher, valoresDoNegocio, type Troca } from "@/backend/application/previewModels";
 import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 
 const slugDe = (nome: string) =>
@@ -61,5 +61,5 @@ export async function renderizarPrevia(slug: string, contarVisita = false): Prom
   }
   const base = valoresDoNegocio(p.negocio);
   const valores = { ...base, ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== "")) };
-  return preencher(aplicarTrocas(p.modelo.html, trocas), valores);
+  return preencher(aplicarTrocas(normalizarIconesModelo(p.modelo.html), trocas), valores);
 }

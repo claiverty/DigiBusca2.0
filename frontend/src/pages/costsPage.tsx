@@ -1,4 +1,5 @@
 
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 
 import { restaurarPrecos, salvarPrecosAcao } from "@/services/guards";
@@ -109,7 +110,7 @@ export default function CustosPage({ r, precos, base, periodo }: Props) {
               {r.porTipo.map((x) => (
                 <li key={x.tipo}>
                   <p className="flex items-baseline justify-between gap-3 text-[14px]">
-                    <span className="font-medium">{x.nome}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">{x.tipo === "sugestao" && <Sparkles className="h-3.5 w-3.5 text-[var(--wa-ia)]" aria-hidden />}{x.nome}</span>
                     <span className="num">{brl(reais(x.usd))}</span>
                   </p>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-rebaixo">

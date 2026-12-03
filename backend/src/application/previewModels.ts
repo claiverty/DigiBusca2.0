@@ -71,6 +71,14 @@ export function aplicarTrocas(html: string, trocas: Troca[]): string {
   return saida;
 }
 
+const ICONE_TICKER_ANTIGO = 'content:"\u2733";color:var(--claro)';
+const ICONE_TICKER_NOVO = 'content:"";display:inline-block;width:.7em;height:.7em;vertical-align:-.08em;background:var(--claro);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%203%201.9%205.8L20%2012l-6.1%203.2L12%2021l-1.9-5.8L4%2012l6.1-3.2L12%203z%22%2F%3E%3Cpath%20d%3D%22M20%203v4M22%205h-4M4%2017v2M5%2018H3%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%203%201.9%205.8L20%2012l-6.1%203.2L12%2021l-1.9-5.8L4%2012l6.1-3.2L12%203z%22%2F%3E%3Cpath%20d%3D%22M20%203v4M22%205h-4M4%2017v2M5%2018H3%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat';
+
+/** Troca o caractere decorativo de modelos antigos por um ícone SVG compatível com todos os navegadores. */
+export function normalizarIconesModelo(html: string): string {
+  return html.replaceAll(ICONE_TICKER_ANTIGO, ICONE_TICKER_NOVO);
+}
+
 const escaparHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 /** Troca {{x}} pelos valores (escapados); variável sem valor some. */

@@ -221,7 +221,7 @@ export function Escrever({
                 <Headphones className="h-3.5 w-3.5" /> ouvir antes de mandar
               </button>
             )}
-            {vazio && modo === "escrever" && <span>🎤 toque no microfone para gravar</span>}
+            {vazio && modo === "escrever" && <span className="inline-flex items-center gap-1"><Mic className="h-3.5 w-3.5" aria-hidden /> Toque no microfone para gravar</span>}
           </div>
         </form>
       )}

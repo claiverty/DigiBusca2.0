@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 import { db } from "@/backend/data/firestore";
 import { paginaSimples, respostaHtmlIsolada } from "@/backend/http/safeHtml";
-import { aplicarTrocas, preencher, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
+import { aplicarTrocas, normalizarIconesModelo, preencher, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
 import { withRequestContext } from "@/backend/config/requestContext";
 import { usuarioAtual } from "@/backend/config/session";
 
@@ -43,7 +43,7 @@ export default async function modeloPublico(req: NextApiRequest, res: NextApiRes
       /* sem exemplo próprio */
     }
     const exemplo = { ...Object.fromEntries(VARIAVEIS.map((v) => [v.id, v.exemplo])), ...proprio };
-    const html = preencher(aplicarTrocas(m.html, trocas), new Proxy(exemplo as Record<string, string>, { get: (o, k: string) => o[k] ?? `[${k}]` }));
+    const html = preencher(aplicarTrocas(normalizarIconesModelo(m.html), trocas), new Proxy(exemplo as Record<string, string>, { get: (o, k: string) => o[k] ?? `[${k}]` }));
     const resposta = respostaHtmlIsolada(html);
     resposta.headers.forEach((valor, chave) => res.setHeader(chave, valor));
     res.status(resposta.status).send(await resposta.text());

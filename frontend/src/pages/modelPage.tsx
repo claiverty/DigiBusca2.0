@@ -1,3 +1,5 @@
+import { ExternalLink } from "lucide-react";
+
 import { apagarModelo, salvarModelo, salvarTrocas } from "@/services/content";
 import { Confirmar, Enviar, Form } from "@/components/client";
 import { Cabecalho, Caixa, Campo } from "@/components/ui";
@@ -13,7 +15,7 @@ export default function ModeloPage({ m, lista, variaveis, proprias }: Props) {
         titulo={m.nome}
         voltar={{ href: "/previas", texto: "Prévias e modelos" }}
         sub={`${m._count.previas} ${m._count.previas === 1 ? "prévia gerada" : "prévias geradas"} com este modelo.`}
-        acoes={<a href={`/ver-modelo/${m.id}`} target="_blank" rel="noreferrer" className="btn btn-linha">Ver em tela cheia ↗</a>}
+        acoes={<a href={`/ver-modelo/${m.id}`} target="_blank" rel="noreferrer" className="btn btn-linha"><ExternalLink className="h-4 w-4" /> Ver em tela cheia</a>}
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

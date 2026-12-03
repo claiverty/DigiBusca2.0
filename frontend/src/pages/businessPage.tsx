@@ -1,5 +1,5 @@
 import { CampoCidade } from "@/components/cityField";
-import { AtSign, ExternalLink, Globe, MapPin, Phone, Star } from "lucide-react";
+import { AtSign, ExternalLink, Globe, MapPin, Mic, Phone, Sparkles, Star } from "lucide-react";
 import Link from "next/link";
 
 import { anotar, apagarNegocio, criarPrevia, editarNegocio, mudarEtapa, novaCobranca, statusPrevia } from "@/services/operations";
@@ -71,7 +71,7 @@ export default function NegocioPage({ n, base, checkout, listaModelos, etapas, m
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <section className="caixa overflow-hidden"><header className="flex items-center justify-between gap-3 border-b border-linha px-5 py-3.5"><h2 className="text-[17px]">Conversa</h2><Link href={`/conversas?n=${n.id}`} className="link text-[13px] font-semibold">{mensagens.length ? `Abrir (${mensagens.length})` : "Começar"}</Link></header>
-            <div className="flex flex-col gap-1.5 bg-rebaixo/40 px-5 py-4">{ultimas.length ? ultimas.map((mensagem) => <p key={mensagem.id} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[14px] ${mensagem.tipo === "MENSAGEM_ENVIADA" ? "self-end rounded-br-md bg-acao text-acao-texto" : "self-start rounded-bl-md border border-linha bg-superficie"}`}>{mensagem.midia === "audio" ? `🎤 ${mensagem.transcricao ?? "mensagem de voz"}` : mensagem.texto}{mensagem.porIa && <span className="ml-1.5 text-[11px] opacity-70">✨ IA</span>}</p>) : <p className="py-4 text-center text-[14px] text-tinta-3">Nenhuma mensagem ainda.</p>}</div>
+            <div className="flex flex-col gap-1.5 bg-rebaixo/40 px-5 py-4">{ultimas.length ? ultimas.map((mensagem) => <p key={mensagem.id} className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[14px] ${mensagem.tipo === "MENSAGEM_ENVIADA" ? "self-end rounded-br-md bg-acao text-acao-texto" : "self-start rounded-bl-md border border-linha bg-superficie"}`}>{mensagem.midia === "audio" && <span role="img" aria-label="Mensagem de voz" className="mr-1 inline-flex align-[-2px]"><Mic className="h-3.5 w-3.5" aria-hidden /></span>}{mensagem.midia === "audio" ? mensagem.transcricao ?? "mensagem de voz" : mensagem.texto}{mensagem.porIa && <span className="ml-1.5 inline-flex items-center gap-1 text-[11px] opacity-70"><Sparkles className="h-3 w-3" aria-hidden /> IA</span>}</p>) : <p className="py-4 text-center text-[14px] text-tinta-3">Nenhuma mensagem ainda.</p>}</div>
           </section>
 
           <section><h2 className="mb-3 text-[17px]">Prévias</h2>{n.previas.length ? <ul className="escalonado grid gap-4 sm:grid-cols-2">{n.previas.map((previa) => {

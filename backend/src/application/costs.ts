@@ -171,7 +171,7 @@ export function desdeDo(p: Periodo): Date {
 
 export const NOME_TIPO: Record<string, string> = {
   resposta: "IA respondendo leads",
-  sugestao: "Sugestões (✨)",
+  sugestao: "Sugestões",
   ia_escreve: "Pedir para a IA",
   teste: "Testes de conexão",
   transcricao: "Transcrição de áudio",

@@ -334,7 +334,7 @@ ${regraDeListaNegra}
 
 QUANDO NÃO RESPONDER
 - Pediu para falar com uma pessoa, ficou bravo, fez pergunta que você não sabe responder com segurança, ou quer fechar/pagar: acao "humano".
-- A última mensagem não pede resposta (ex.: "ok", "👍" depois de você já ter combinado algo): acao "aguardar".
+- A última mensagem não pede resposta (ex.: "ok" ou "certo" depois de você já ter combinado algo): acao "aguardar".
 
 MANUAL DO DONO (skills)
 ${textoSkills}

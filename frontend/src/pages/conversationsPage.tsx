@@ -120,7 +120,7 @@ export default function ConversasPage(props: Props) {
                 <fieldset className="grid gap-2">
                   <legend className="mb-2 text-[13px] font-semibold text-tinta-2">Quando um lead responde</legend>
                   {[
-                    { id: "desligado", t: "Desligada", d: "Só o ✨ na caixa de mensagem, quando você pedir." },
+                    { id: "desligado", t: "Desligada", d: "Só quando você pedir pelo botão de IA na caixa de mensagem." },
                     { id: "rascunho", t: "Rascunho", d: "A IA escreve e você aprova com um toque." },
                     { id: "automatico", t: "Automática", d: "Responde sozinha, 24 h, dentro das travas e da lista negra." },
                   ].map((o) => (
@@ -214,7 +214,7 @@ export default function ConversasPage(props: Props) {
                       </span>
                       <span className="mt-0.5 flex items-center gap-1.5">
                         {x.nossa && <CheckCheck className="h-4 w-4 shrink-0 text-[var(--wa-check)]" />}
-                        {x.audio && !x.previa.startsWith("🎤") && <Mic className="h-3.5 w-3.5 shrink-0 text-tinta-3" />}
+                        {x.audio && <span role="img" aria-label="Áudio" className="shrink-0"><Mic className="h-3.5 w-3.5 text-tinta-3" aria-hidden /></span>}
                         {x.automatica && <Bot className="h-3.5 w-3.5 shrink-0 text-[var(--wa-auto)]" aria-label="resposta automática" />}
                         <span className={`min-w-0 flex-1 truncate text-[13.5px] ${novo ? "text-tinta" : "text-tinta-3"}`}>{x.previa}</span>
                         {x.rascunho && <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--wa-ia)]" aria-label="rascunho da IA" />}
@@ -317,7 +317,7 @@ export default function ConversasPage(props: Props) {
               </span>
               <p className="display text-[20px]">Escolha uma conversa</p>
               <p className="text-[14px] text-tinta-3">
-                As respostas novas ficam com a bolinha verde. Áudio chega com o texto embaixo, resposta automática ganha etiqueta, e o que a IA escreveu fica marcado com ✨.
+                As respostas novas ficam com a bolinha verde. Áudio chega com o texto embaixo, resposta automática ganha etiqueta, e o ícone <Sparkles className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden /> identifica o que a IA escreveu.
               </p>
               <div className="mt-1 flex flex-wrap justify-center gap-2">
                 <Link href="/esteira" className="btn btn-linha">
