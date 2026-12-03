@@ -73,10 +73,16 @@ export function aplicarTrocas(html: string, trocas: Troca[]): string {
 
 const ICONE_TICKER_ANTIGO = 'content:"\u2733";color:var(--claro)';
 const ICONE_TICKER_NOVO = 'content:"";display:inline-block;width:.7em;height:.7em;vertical-align:-.08em;background:var(--claro);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%203%201.9%205.8L20%2012l-6.1%203.2L12%2021l-1.9-5.8L4%2012l6.1-3.2L12%203z%22%2F%3E%3Cpath%20d%3D%22M20%203v4M22%205h-4M4%2017v2M5%2018H3%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%203%201.9%205.8L20%2012l-6.1%203.2L12%2021l-1.9-5.8L4%2012l6.1-3.2L12%203z%22%2F%3E%3Cpath%20d%3D%22M20%203v4M22%205h-4M4%2017v2M5%2018H3%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat';
+const ICONE_AVALIACAO = '<svg aria-hidden="true" viewBox="0 0 120 24" width="5.6em" height="1em" fill="currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.437 4.94 5.451.792a.53.53 0 0 1 .294.904l-3.944 3.844.931 5.43a.53.53 0 0 1-.77.559L12 16.2l-4.874 2.564a.53.53 0 0 1-.77-.559l.931-5.43L3.343 8.93a.53.53 0 0 1 .294-.904l5.451-.792z"/><path transform="translate(24 0)" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.437 4.94 5.451.792a.53.53 0 0 1 .294.904l-3.944 3.844.931 5.43a.53.53 0 0 1-.77.559L12 16.2l-4.874 2.564a.53.53 0 0 1-.77-.559l.931-5.43L3.343 8.93a.53.53 0 0 1 .294-.904l5.451-.792z"/><path transform="translate(48 0)" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.437 4.94 5.451.792a.53.53 0 0 1 .294.904l-3.944 3.844.931 5.43a.53.53 0 0 1-.77.559L12 16.2l-4.874 2.564a.53.53 0 0 1-.77-.559l.931-5.43L3.343 8.93a.53.53 0 0 1 .294-.904l5.451-.792z"/><path transform="translate(72 0)" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.437 4.94 5.451.792a.53.53 0 0 1 .294.904l-3.944 3.844.931 5.43a.53.53 0 0 1-.77.559L12 16.2l-4.874 2.564a.53.53 0 0 1-.77-.559l.931-5.43L3.343 8.93a.53.53 0 0 1 .294-.904l5.451-.792z"/><path transform="translate(96 0)" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.437 4.94 5.451.792a.53.53 0 0 1 .294.904l-3.944 3.844.931 5.43a.53.53 0 0 1-.77.559L12 16.2l-4.874 2.564a.53.53 0 0 1-.77-.559l.931-5.43L3.343 8.93a.53.53 0 0 1 .294-.904l5.451-.792z"/></svg>';
 
-/** Troca o caractere decorativo de modelos antigos por um ícone SVG compatível com todos os navegadores. */
+/** Normaliza os ícones dos modelos antigos, inclusive os já salvos no banco. */
 export function normalizarIconesModelo(html: string): string {
-  return html.replaceAll(ICONE_TICKER_ANTIGO, ICONE_TICKER_NOVO);
+  return html
+    .replaceAll(ICONE_TICKER_ANTIGO, ICONE_TICKER_NOVO)
+    .replace(
+      /(<span class="pv-estrelas" role="img" aria-label="[^"]*">)\u2605{5}(<\/span>)/g,
+      (_trecho, abertura: string, fechamento: string) => `${abertura}${ICONE_AVALIACAO}${fechamento}`,
+    );
 }
 
 const escaparHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
