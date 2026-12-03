@@ -1,7 +1,7 @@
 
 import type { Resultado } from "@/backend/application/result";
 import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/connections";
-import { apagarIntegracao, definirAtivo, marcarPasso, salvarIntegracao, type Valores } from "@/backend/config/app";
+import { apagarIntegracao, ativo, definirAtivo, integracao, marcarPasso, salvarIntegracao, type Valores } from "@/backend/config/app";
 import { exigirUsuario } from "@/backend/config/session";
 import { testarIntegracao } from "@/backend/application/connectionTests";
 
@@ -17,12 +17,20 @@ export async function salvarConexao(g: string, p: string, _: Resultado, f: FormD
   for (const c of def.campos) valores[c.id] = c.tipo === "booleano" ? f.get(c.id) === "on" : String(f.get(c.id) ?? "");
   const faltando = def.campos.filter((c) => !c.opcional && !c.secreto && c.tipo !== "booleano" && !String(valores[c.id]).trim());
   if (faltando.length) return { ok: false, mensagem: `Falta preencher: ${faltando.map((c) => c.rotulo).join(", ")}.` };
+  const ativoAnterior = await ativo(g);
+  const valoresAnteriores = await integracao(g, p);
   await salvarIntegracao(g, p, valores);
+  const teste = await testarIntegracao(g, p, u.email);
+  if (!teste.ok) {
+    if (valoresAnteriores) await salvarIntegracao(g, p, valoresAnteriores);
+    else await apagarIntegracao(g, p);
+    await definirAtivo(g, ativoAnterior?.id ?? null);
+    return { ok: false, mensagem: `Não foi ligada. ${teste.mensagem}` };
+  }
   await definirAtivo(g, p);
   await marcarPasso(g);
-  const teste = await testarIntegracao(g, p, u.email);
   const proximo = f.get("proximo");
-  return { ok: teste.ok, mensagem: `Salvo e ligado. ${teste.mensagem}`, ir: teste.ok && typeof proximo === "string" && proximo ? proximo : undefined };
+  return { ok: true, mensagem: `Salvo e ligado. ${teste.mensagem}`, ir: typeof proximo === "string" && proximo ? proximo : undefined };
 }
 
 export async function testarConexao(g: string, p: string): Promise<Resultado> {
