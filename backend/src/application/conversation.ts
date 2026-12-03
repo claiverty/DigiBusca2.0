@@ -45,17 +45,19 @@ export const enviosDeHoje = () => db.evento.count({ where: { tipo: "MENSAGEM_ENV
 
 type Alvo = { whatsapp: string | null; semWhatsapp: boolean; conversaPausada: boolean; etapa: string };
 
-async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boolean): Promise<EnvioBloqueado | null> {
+async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boolean, respostaEntrante = false): Promise<EnvioBloqueado | null> {
   const { lerTravas, dentroDoHorario } = await import("@/backend/application/guards");
   const t = await lerTravas();
-  if (c.pausado && !manual) return new EnvioBloqueado("pausado", "A conversa automática está pausada. Ligue em Conversas → Travas.");
+  // A pausa, o modo teste, o horário e o espaçamento controlam prospecção
+  // ativa. Uma resposta a uma mensagem recebida pode atender a pessoa 24/7.
+  if (c.pausado && !manual && !respostaEntrante) return new EnvioBloqueado("pausado", "A conversa automática está pausada. Ligue em Conversas → Travas.");
   if (n.conversaPausada) return new EnvioBloqueado("conversa_parada", "A conversa com este negócio está parada (pediu para parar, pediu uma pessoa ou foi parada à mão).");
   if (n.etapa === "DESCARTADO") return new EnvioBloqueado("descartado", "Negócio descartado. Volte a etapa para conversar.");
   if (!n.whatsapp || n.semWhatsapp) return new EnvioBloqueado("sem_whatsapp", "Este negócio não tem WhatsApp.");
-  if (c.somenteTeste && !mesmoNumero(n.whatsapp, c.numerosTeste)) return new EnvioBloqueado("modo_teste", "Modo teste ligado: só envia para os números de teste.");
-  if (!manual && !dentroDoHorario(t.horario)) return new EnvioBloqueado("fora_do_horario", `Fora do horário de envio (${t.horario.inicio} às ${t.horario.fim}). Mude em Travas.`);
-  if (!manual && t.limiteDia.ligado && (await enviosDeHoje()) >= c.limiteDia) return new EnvioBloqueado("limite_diario", `Limite de ${c.limiteDia} envios por dia atingido.`);
-  if (primeira && !manual && t.espacamento.ligado && c.proximoEnvioEm && new Date(c.proximoEnvioEm) > new Date()) {
+  if (c.somenteTeste && !respostaEntrante && !mesmoNumero(n.whatsapp, c.numerosTeste)) return new EnvioBloqueado("modo_teste", "Modo teste ligado: só envia para os números de teste.");
+  if (!manual && !respostaEntrante && !dentroDoHorario(t.horario)) return new EnvioBloqueado("fora_do_horario", `Fora do horário de envio (${t.horario.inicio} às ${t.horario.fim}). Mude em Travas.`);
+  if (!manual && !respostaEntrante && t.limiteDia.ligado && (await enviosDeHoje()) >= c.limiteDia) return new EnvioBloqueado("limite_diario", `Limite de ${c.limiteDia} envios por dia atingido.`);
+  if (primeira && !manual && !respostaEntrante && t.espacamento.ligado && c.proximoEnvioEm && new Date(c.proximoEnvioEm) > new Date()) {
     return new EnvioBloqueado("espacamento", "Espaçamento entre primeiras mensagens: aguarde.", { liberaEm: c.proximoEnvioEm });
   }
   return null;
@@ -84,6 +86,8 @@ const carregar = (id: string) =>
  */
 export type OpcoesEnvio = {
   manual?: boolean;
+  /** Resposta solicitada por mensagem recebida: não usa as travas de prospecção ativa. */
+  respostaEntrante?: boolean;
   /** Vira nota de voz com a Voz ligada em Conexões (o texto fica como transcrição). */
   emAudio?: boolean;
   /** Escrita pela IA: aparece marcada e conta os tokens. */
@@ -128,7 +132,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   const [c, n] = await Promise.all([configConversa(), carregar(negocioId)]);
   if (!n) throw new EnvioBloqueado("nao_encontrado", "Negócio não encontrado.");
   const primeira = n._count.eventos === 0;
-  const b = await travas(c, n, primeira, manual);
+  const b = await travas(c, n, primeira, manual, !!opcoes.respostaEntrante);
   if (b) throw b;
 
   const transcricaoAudio = await verificarSaida(texto, opcoes.audioPronto, negocioId);
@@ -160,7 +164,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   }
 
   // Reserva a vaga da primeira mensagem antes de enviar.
-  if (primeira && !manual && (await import("@/backend/application/guards").then((m) => m.lerTravas())).espacamento.ligado) {
+  if (primeira && !manual && !opcoes.respostaEntrante && (await import("@/backend/application/guards").then((m) => m.lerTravas())).espacamento.ligado) {
     const min = Math.max(30, c.intervaloMinSeg);
     const max = Math.max(min, c.intervaloMaxSeg);
     await salvarConversa({ proximoEnvioEm: new Date(Date.now() + (min + Math.random() * (max - min)) * 1000).toISOString() });
@@ -262,7 +266,14 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   const midia = audio ? { midia: "audio", midiaArquivo: audio.arquivo, transcricao: audio.transcricao } : {};
   const texto = audio?.transcricao ?? m.texto;
 
-  if (!n) return gravarAvulsa(m, { texto: audio ? "[áudio]" : m.texto, midia: audio ? "audio" : null, arquivo: audio?.arquivo ?? null, transcricao: audio?.transcricao ?? null }, quando);
+  if (!n) {
+    const resultado = await gravarAvulsa(m, { texto: audio ? "[áudio]" : m.texto, midia: audio ? "audio" : null, arquivo: audio?.arquivo ?? null, transcricao: audio?.transcricao ?? null }, quando);
+    if (resultado === "avulsa" && !m.deMim && !pareceAutomatica(texto) && !pedidoExplicito(texto)) {
+      const { agendarRespostaAvulsa } = await import("@/backend/application/aiAgent");
+      agendarRespostaAvulsa(m.destino, m.id, !!audio);
+    }
+    return resultado;
+  }
   const jid = n.whatsappJid ? {} : { whatsappJid: m.destino };
 
   if (m.deMim) {
@@ -306,10 +317,10 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
 // ------------------------------------------------------------------ conversas avulsas
 
 /** Envio numa conversa avulsa (fora da esteira): só do painel, com lista negra e modo teste. */
-export async function enviarAvulsa(conversaId: string, texto: string, opcoes: { emAudio?: boolean; audioPronto?: OpcoesEnvio["audioPronto"] } = {}) {
+export async function enviarAvulsa(conversaId: string, texto: string, opcoes: { emAudio?: boolean; audioPronto?: OpcoesEnvio["audioPronto"]; porIa?: boolean } = {}) {
   const [c, conv] = await Promise.all([configConversa(), db.conversaAvulsa.findUnique({ where: { id: conversaId } })]);
   if (!conv) throw new EnvioBloqueado("nao_encontrado", "Conversa não encontrada.");
-  if (c.somenteTeste && !mesmoNumero(conv.telefone ?? conv.jid.split("@")[0], c.numerosTeste)) throw new EnvioBloqueado("modo_teste", "Modo teste ligado: só envia para os números de teste.");
+  if (c.somenteTeste && !opcoes.porIa && !mesmoNumero(conv.telefone ?? conv.jid.split("@")[0], c.numerosTeste)) throw new EnvioBloqueado("modo_teste", "Modo teste ligado: só envia para os números de teste.");
   const transcricaoAudio = await verificarSaida(texto, opcoes.audioPronto);
   const cliente = await whatsapp();
   if (!cliente) throw new EnvioBloqueado("sem_provedor", "Nenhum WhatsApp ligado. Escolha um em Conexões.");
@@ -326,7 +337,7 @@ export async function enviarAvulsa(conversaId: string, texto: string, opcoes: { 
   }
   const r = fala ? await cliente.enviarAudio(conv.jid, fala.audio, fala.mime) : await cliente.enviar(conv.jid, texto, { primeira: false });
   await db.$transaction(async (tx) => {
-    await tx.mensagemAvulsa.create({ data: { conversaId: conv.id, externoId: r.id, deMim: true, texto: fala ? "[áudio]" : texto, ...(fala ? { midia: "audio", midiaArquivo: fala.arquivo, transcricao: opcoes.audioPronto ? (fala.transcricao ?? null) : texto } : {}), criadoEm: r.em } });
+    await tx.mensagemAvulsa.create({ data: { conversaId: conv.id, externoId: r.id, deMim: true, texto: fala ? "[áudio]" : texto, automatica: !!opcoes.porIa, ...(fala ? { midia: "audio", midiaArquivo: fala.arquivo, transcricao: opcoes.audioPronto ? (fala.transcricao ?? null) : texto } : {}), criadoEm: r.em } });
     await tx.conversaAvulsa.update({ where: { id: conv.id }, data: { ultimaEm: r.em, naoLidas: 0 } });
   });
   return { externoId: r.id };

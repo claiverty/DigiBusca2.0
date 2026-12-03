@@ -60,7 +60,7 @@ export function precoDoModelo(p: Precos, modelo: string): PrecoIa | null {
   return achado ? p.ia[achado] : null;
 }
 
-export type Uso = { tipo: string; negocioId?: string | null };
+export type Uso = { tipo: string; negocioId?: string | null; sessao?: string };
 
 type Entrada = {
   tipo: string;

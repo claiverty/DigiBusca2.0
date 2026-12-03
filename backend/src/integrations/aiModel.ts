@@ -142,7 +142,9 @@ export async function chamarIa(p: Omit<Pedido, "provedor" | "valores"> & { uso?:
     sistema: a.id === "openclaw" ? sistemaOpenClaw ?? p.sistema : p.sistema,
     provedor: a.id,
     valores: a.valores,
-    ...(a.id === "openclaw" && p.uso?.negocioId ? { sessao: `digibusca:${p.uso.negocioId}` } : {}),
+    ...(a.id === "openclaw" && (p.uso?.sessao || p.uso?.negocioId)
+      ? { sessao: p.uso.sessao ?? `digibusca:${p.uso.negocioId}` }
+      : {}),
   });
   await registrarGasto({ tipo: p.uso?.tipo ?? "resposta", grupo: "ia", provedor: a.id, modelo: r.modelo, tokensEntrada: r.tokensEntrada, tokensSaida: r.tokensSaida, custoUsd: r.custoUsd ?? null, negocioId: p.uso?.negocioId });
   return r;
