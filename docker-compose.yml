@@ -15,6 +15,9 @@ services:
       BUSCA_URL: http://busca:4310
       BUSCA_TOKEN: ${BUSCA_TOKEN:-}
       WHATSAPP_URL: http://whatsapp:4320
+      EVOLUTION_URL: ${EVOLUTION_URL:-http://evolution-api:8080}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-}
       VOZ_URL: http://voz:4330
       OPENCLAW_GATEWAY_URL: http://openclaw-gateway:18789/v1
       OPENCLAW_GATEWAY_TOKEN_FILE: /run/openclaw-token/openclaw-gateway-token
@@ -30,6 +33,7 @@ services:
       backend_origin:
         aliases: [digibusca-next]
       openclaw_agent: {}
+      evolution_app: {}
     depends_on:
       openclaw-token:
         condition: service_healthy
@@ -129,3 +133,6 @@ networks:
   openclaw_agent:
     external: true
     name: digibusca-openclaw-agent
+  evolution_app:
+    external: true
+    name: digibusca-evolution-app-private

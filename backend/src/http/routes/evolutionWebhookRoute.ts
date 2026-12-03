@@ -1,6 +1,7 @@
 import { integracao } from "@/backend/config/app";
 import { receberMensagem } from "@/backend/application/conversation";
 import { marcaValida } from "@/backend/application/webhooks";
+import { atualizarQrEvolution } from "@/backend/integrations/whatsApp";
 
 
 type Msg = { key?: { remoteJid?: string; remoteJidAlt?: string; fromMe?: boolean; id?: string }; message?: { conversation?: string; extendedTextMessage?: { text?: string }; imageMessage?: { caption?: string }; audioMessage?: { mimetype?: string }; base64?: string }; messageTimestamp?: number | string; pushName?: string };
@@ -25,7 +26,14 @@ function buscarAudio(m: Msg) {
 
 export async function POST(req: Request) {
   if (!(await marcaValida("evolution", new URL(req.url).searchParams.get("t")))) return Response.json({ ok: false }, { status: 401 });
-  const e = (await req.json().catch(() => ({}))) as { event?: string; data?: Msg | Msg[] };
+  const e = (await req.json().catch(() => ({}))) as { event?: string; data?: (Msg & { qrcode?: { base64?: string }; base64?: string }) | (Msg & { qrcode?: { base64?: string }; base64?: string })[] };
+  if (/qrcode[._]updated/i.test(e.event ?? "")) {
+    const v = await integracao("whatsapp", "evolution");
+    const dados = Array.isArray(e.data) ? e.data[0] : e.data;
+    const qr = dados?.qrcode?.base64 ?? dados?.base64;
+    if (v && qr) atualizarQrEvolution(String(v.url || ""), String(v.instancia || ""), qr);
+    return Response.json({ ok: true });
+  }
   if (!/messages[._]upsert/i.test(e.event ?? "")) return Response.json({ ok: true });
   for (const m of Array.isArray(e.data) ? e.data : e.data ? [e.data] : []) {
     const jid = m.key?.remoteJid ?? "";

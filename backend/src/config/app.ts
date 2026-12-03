@@ -44,6 +44,11 @@ async function lerJson<T>(chave: string, padrao: T): Promise<T> {
 function doAmbiente(g: GrupoId, p: string): Valores | null {
   if (g === "busca" && p === "busca" && process.env.BUSCA_TOKEN) return { url: process.env.BUSCA_URL || "http://127.0.0.1:4310", token: process.env.BUSCA_TOKEN };
   if (g === "whatsapp" && p === "baileys" && process.env.WHATSAPP_TOKEN) return { url: process.env.WHATSAPP_URL || "http://127.0.0.1:4320", token: process.env.WHATSAPP_TOKEN };
+  if (g === "whatsapp" && p === "evolution") {
+    const apiKey = process.env.EVOLUTION_API_KEY?.trim() || "";
+    const instancia = process.env.EVOLUTION_INSTANCE?.trim() || "";
+    if (apiKey && instancia) return { url: process.env.EVOLUTION_URL || "http://evolution-api:8080", apiKey, instancia };
+  }
   if (g === "ia" && p === "openclaw") {
     let chave = process.env.OPENCLAW_GATEWAY_TOKEN?.trim() ?? "";
     const arquivo = process.env.OPENCLAW_GATEWAY_TOKEN_FILE;
@@ -74,7 +79,15 @@ export async function integracao(g: GrupoId, p: string): Promise<Valores | null>
 
 /** Provedor ativo e os valores dele; null quando nada está ligado. */
 export async function ativo(g: GrupoId): Promise<{ id: string; valores: Valores } | null> {
-  const padrao = GRUPOS.find((x) => x.id === g)!.multiplo ? (g === "whatsapp" && process.env.WHATSAPP_TOKEN ? "baileys" : g === "voz" && process.env.VOZ_TOKEN ? "local" : null) : GRUPOS.find((x) => x.id === g)!.provedores[0].id;
+  const padrao = GRUPOS.find((x) => x.id === g)!.multiplo
+    ? g === "whatsapp" && process.env.EVOLUTION_API_KEY?.trim() && process.env.EVOLUTION_INSTANCE?.trim()
+      ? "evolution"
+      : g === "whatsapp" && process.env.WHATSAPP_TOKEN
+        ? "baileys"
+        : g === "voz" && process.env.VOZ_TOKEN
+          ? "local"
+          : null
+    : GRUPOS.find((x) => x.id === g)!.provedores[0].id;
   const id = (await lerBruto(`ativo.${g}`)) ?? padrao;
   if (!id) return null;
   const valores = await integracao(g, id);

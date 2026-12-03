@@ -1,6 +1,7 @@
 
 import { ativo, type Valores } from "@/backend/config/app";
 import { variantes } from "@/backend/domain/phone";
+import { enderecosWebhook } from "@/backend/application/webhooks";
 
 /**
  * Uma interface para todos os provedores de WhatsApp. O resto do sistema só
@@ -16,6 +17,8 @@ export type ClienteWhatsapp = {
   situacao(): Promise<Situacao>;
   /** Pede o QR (Baileys, Evolution, Z-API). */
   conectar?(): Promise<Situacao>;
+  /** Registra o webhook de entrada quando o provedor oferece essa configuração por API. */
+  configurarWebhook?(): Promise<void>;
   desconectar?(): Promise<Situacao>;
   /** Destino aceito pelo WhatsApp (JID ou número); null = o número não tem WhatsApp. */
   verificar(numero: string): Promise<string | null>;
@@ -76,27 +79,83 @@ function baileys(v: Valores): ClienteWhatsapp {
 
 // ------------------------------------------------------------------ Evolution API (v2)
 
+const evolutionQr = new Map<string, { valor: string; expira: number }>();
+
+function imagemQr(raw: string | null | undefined) {
+  const valor = raw?.trim().replace(/^data:image\/[a-z0-9.+-]+;base64,/i, "").replace(/\s/g, "");
+  return valor && /^[a-z0-9+/]+={0,2}$/i.test(valor) ? `data:image/png;base64,${valor}` : null;
+}
+
+export function atualizarQrEvolution(url: string, instancia: string, base64: string) {
+  const valor = imagemQr(base64);
+  if (!valor) return;
+  const chave = `${sem(url)}/${encodeURIComponent(instancia)}`;
+  evolutionQr.set(chave, { valor, expira: Date.now() + 60_000 });
+}
+
 function evolution(v: Valores): ClienteWhatsapp {
   const base = sem(String(v.url || ""));
   const inst = encodeURIComponent(String(v.instancia || ""));
   const h = { "content-type": "application/json", apikey: String(v.apiKey || "") };
+  const cacheKey = `${base}/${inst}`;
+  const qrAtual = () => {
+    const atual = evolutionQr.get(cacheKey);
+    if (!atual || atual.expira <= Date.now()) {
+      evolutionQr.delete(cacheKey);
+      return null;
+    }
+    return atual.valor;
+  };
   return {
     id: "evolution",
     async situacao() {
       try {
         const r = await http<{ instance?: { state?: string } }>(`${base}/instance/connectionState/${inst}`, { headers: h, timeoutMs: 6000 });
         const s = r.instance?.state;
-        return { provedor: "evolution", estado: s === "open" ? "conectado" : s === "connecting" ? "aguardando_qr" : "desconectado", qr: null, numero: null };
+        if (s === "open") evolutionQr.delete(cacheKey);
+        const qr = s === "open" ? null : qrAtual();
+        const aguardando = s === "connecting" || !!qr;
+        return { provedor: "evolution", estado: s === "open" ? "conectado" : aguardando ? "aguardando_qr" : "desconectado", qr, numero: null };
       } catch (e) {
         return fora("evolution", e instanceof Error ? e.message : String(e));
       }
     },
+    async configurarWebhook() {
+      const urls = await enderecosWebhook();
+      const url = urls.evolution?.[0];
+      if (!url) throw new Error("Não foi possível montar o endereço do webhook da Evolution.");
+      await http(`${base}/webhook/set/${inst}`, {
+        method: "POST",
+        headers: h,
+        body: JSON.stringify({
+          webhook: {
+            enabled: true,
+            url,
+            byEvents: false,
+            base64: false,
+            events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE", "QRCODE_UPDATED"],
+          },
+        }),
+      });
+    },
     async conectar() {
-      const r = await http<{ base64?: string }>(`${base}/instance/connect/${inst}`, { headers: h });
-      return { provedor: "evolution", estado: r.base64 ? "aguardando_qr" : "conectado", qr: r.base64 ?? null, numero: null };
+      const r = await http<{ base64?: string; qrcode?: { base64?: string } }>(`${base}/instance/connect/${inst}`, { headers: h });
+      const raw = r.base64 ?? r.qrcode?.base64 ?? null;
+      const qr = imagemQr(raw);
+      if (qr && raw) atualizarQrEvolution(base, String(v.instancia || ""), raw);
+      const s = await this.situacao();
+      if (s.estado === "conectado") return s;
+      return {
+        provedor: "evolution",
+        estado: "aguardando_qr",
+        qr: qr ?? s.qr,
+        numero: null,
+        ...(!qr && !s.qr ? { detalhe: "A Evolution ainda não disponibilizou o QR. Tente gerar novamente em alguns segundos." } : {}),
+      };
     },
     async desconectar() {
       await http(`${base}/instance/logout/${inst}`, { method: "DELETE", headers: h }).catch(() => null);
+      evolutionQr.delete(cacheKey);
       return { provedor: "evolution", estado: "desconectado", qr: null, numero: null };
     },
     async verificar(numero) {

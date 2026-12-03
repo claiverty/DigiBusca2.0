@@ -217,6 +217,7 @@ export async function conectarWhatsapp(): Promise<Resultado> {
   if (!c) return { ok: false, mensagem: "Escolha um provedor em Conexões → WhatsApp." };
   if (!c.conectar) return { ok: true, mensagem: "Este provedor não usa QR code." };
   try {
+    await c.configurarWebhook?.();
     await c.conectar();
     return { ok: true };
   } catch (e) {
