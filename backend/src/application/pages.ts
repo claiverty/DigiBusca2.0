@@ -598,7 +598,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
     : [];
   const rascunho = conversa?.eventos.find((evento) => evento.tipo === "RASCUNHO_IA");
   const itensAvulsa = avulsa
-    ? avulsa.mensagens.map((mensagem) => ({
+    ? (avulsa.mensagens ?? []).map((mensagem) => ({
         id: mensagem.id,
         nossa: mensagem.deMim,
         texto: mensagem.texto,

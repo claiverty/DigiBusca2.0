@@ -461,9 +461,13 @@ function whereDoRegistro(modelo: NomeModeloFirestore, documento: Record<string, 
   return modelo === "config" ? { chave: documento.chave } : { id: documento.id };
 }
 
-function projetar(documento: Record<string, unknown>, select?: Record<string, unknown>) {
+function projetar(documento: Record<string, unknown>, select: Record<string, unknown> | undefined, modelo: NomeModeloFirestore) {
   if (!select) return { ...documento };
-  return Object.fromEntries(Object.entries(select).filter(([, ativo]) => ativo === true).map(([campo]) => [campo, documento[campo]]));
+  return Object.fromEntries(
+    Object.entries(select)
+      .filter(([campo, ativo]) => ativo === true || (!!RELACOES[modelo]?.[campo] && isObjeto(ativo) && documento[campo] !== undefined))
+      .map(([campo]) => [campo, documento[campo]]),
+  );
 }
 
 type Relacao = { modelo: NomeModeloFirestore; chave: string; varios?: boolean };
@@ -481,11 +485,20 @@ const RELACOES: Partial<Record<NomeModeloFirestore, Record<string, Relacao>>> = 
   conversaAvulsa: { mensagens: { modelo: "mensagemAvulsa", chave: "conversaId", varios: true } },
 };
 
+function relacoesSelecionadas(modelo: NomeModeloFirestore, select?: Record<string, unknown>) {
+  if (!select) return {};
+  const relacoes = RELACOES[modelo] ?? {};
+  return Object.fromEntries(
+    Object.entries(select).filter(([nome, opcoes]) => relacoes[nome] && (opcoes === true || isObjeto(opcoes))),
+  );
+}
+
 async function incluirRelacoes(modelo: NomeModeloFirestore, itens: Record<string, unknown>[], include: Record<string, unknown> | undefined, contexto: Contexto): Promise<Record<string, unknown>[]> {
   if (!include || !itens.length) return itens;
   const saida = itens.map((item) => ({ ...item }));
   const relacoes = RELACOES[modelo] ?? {};
   for (const [nome, opcoesRaw] of Object.entries(include)) {
+    if (opcoesRaw === false || opcoesRaw === null || opcoesRaw === undefined) continue;
     const opcoes = opcoesRaw === true ? {} : (opcoesRaw as Record<string, unknown>);
     if (nome === "_count") {
       const selecionados = (opcoes.select as Record<string, unknown> | undefined) ?? {};
@@ -513,8 +526,10 @@ async function incluirRelacoes(modelo: NomeModeloFirestore, itens: Record<string
       documentos = ordenar(documentos, opcoes.orderBy as ConsultaFirestore["orderBy"]);
       if (typeof opcoes.skip === "number") documentos = documentos.slice(opcoes.skip);
       if (typeof opcoes.take === "number") documentos = documentos.slice(0, opcoes.take);
-      documentos = await incluirRelacoes(relacao.modelo, documentos, opcoes.include as Record<string, unknown> | undefined, contexto);
-      documentos = documentos.map((documento) => projetar(documento, opcoes.select as Record<string, unknown> | undefined));
+      const select = opcoes.select as Record<string, unknown> | undefined;
+      const nestedRelations = { ...relacoesSelecionadas(relacao.modelo, select), ...(opcoes.include as Record<string, unknown> | undefined) };
+      documentos = await incluirRelacoes(relacao.modelo, documentos, nestedRelations, contexto);
+      documentos = documentos.map((documento) => projetar(documento, select, relacao.modelo));
       saida[i][nome] = relacao.varios ? documentos : documentos[0] ?? null;
     }
   }
@@ -535,8 +550,9 @@ async function buscar(modelo: NomeModeloFirestore, args: ConsultaFirestore = {},
   }
   if (args.skip) documentos = documentos.slice(args.skip);
   if (typeof args.take === "number") documentos = documentos.slice(0, args.take);
-  const selecionados = documentos.map((documento) => projetar(documento, args.select as Record<string, unknown> | undefined));
-  const relacoesIncluidas = { ...(args.include as Record<string, unknown> | undefined) };
+  const select = args.select as Record<string, unknown> | undefined;
+  const selecionados = documentos.map((documento) => projetar(documento, select, modelo));
+  const relacoesIncluidas = { ...relacoesSelecionadas(modelo, select), ...(args.include as Record<string, unknown> | undefined) };
   const contagensSelecionadas = (args.select as Record<string, unknown> | undefined)?._count;
   if (contagensSelecionadas && !relacoesIncluidas._count) relacoesIncluidas._count = contagensSelecionadas;
   const incluidos = await incluirRelacoes(modelo, selecionados, relacoesIncluidas, contexto);

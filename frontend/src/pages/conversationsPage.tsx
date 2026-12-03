@@ -303,9 +303,9 @@ export default function ConversasPage(props: Props) {
               </header>
               <div className="rolagem-wa min-h-0 flex-1 overflow-y-auto bg-[var(--wa-fundo)] px-3 py-4 sm:px-8">
                 <div className="mx-auto max-w-[820px]">
-                  <Selo>Conversa de fora da esteira. Só você responde por aqui; a IA não entra.</Selo>
+                  <Selo>Fora da esteira. A IA pode responder automaticamente se estiver ligada em Conversas → IA; as travas e a lista negra valem.</Selo>
                   <Linha itens={itensAvulsa} />
-                  <RolarFim chave={String(avulsa.mensagens.length)} />
+                  <RolarFim chave={String(itensAvulsa.length)} />
                 </div>
               </div>
               <Escrever acao={enviarNaAvulsa.bind(null, avulsa.id)} conversaId={avulsa.id} temVoz={!!voz} />
