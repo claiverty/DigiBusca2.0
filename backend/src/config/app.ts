@@ -139,13 +139,14 @@ export async function resumoIntegracoes() {
     const chaveAtual = `integracao.${g.id}.${g.provedores[0].id}`;
     if (!g.multiplo && linhas.some((l) => l.chave === chaveAtual)) r[g.id].ativo = g.provedores[0].id;
   }
-  for (const [g, p] of [["busca", "busca"], ["whatsapp", "baileys"], ["voz", "local"], ["ia", "openclaw"]] as [GrupoId, string][]) {
+  for (const [g, p] of [["busca", "busca"], ["whatsapp", "evolution"], ["whatsapp", "baileys"], ["voz", "local"], ["ia", "openclaw"]] as [GrupoId, string][]) {
     const amb = doAmbiente(g, p);
     if (!amb || linhas.some((l) => l.chave === `integracao.${g}.${p}`)) continue;
     const campos: Record<string, ResumoCampo> = {};
     if (amb.url) campos.url = { id: "url", preenchido: true, mostra: String(amb.url) };
-    const idChave = g === "ia" ? "chave" : "token";
+    const idChave = g === "ia" ? "chave" : p === "evolution" ? "apiKey" : "token";
     if (amb[idChave]) campos[idChave] = { id: idChave, preenchido: true, mostra: `••••${String(amb[idChave]).slice(-4)} (.env)` };
+    if (amb.instancia) campos.instancia = { id: "instancia", preenchido: true, mostra: String(amb.instancia) };
     if (amb.modelo) campos.modelo = { id: "modelo", preenchido: true, mostra: String(amb.modelo) };
     if (amb.voz) campos.voz = { id: "voz", preenchido: true, mostra: String(amb.voz) };
     if (amb.velocidade) campos.velocidade = { id: "velocidade", preenchido: true, mostra: String(amb.velocidade) };
