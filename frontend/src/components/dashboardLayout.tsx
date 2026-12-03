@@ -51,12 +51,6 @@ export function PainelLayout({ dados, children }: { dados: DadosPainel; children
         email={dados.usuario.email}
         grupos={grupos}
         sair={sair}
-        conexoes={{
-          checkout: !!dados.resumo.checkout?.ativo,
-          whatsapp: !!dados.resumo.whatsapp?.ativo,
-          busca: !!dados.resumo.busca?.ativo,
-          email: !!dados.resumo.email?.ativo,
-        }}
       />
       <div className="conteudo-painel">
         <main className="mx-auto w-full max-w-[1240px] px-4 pb-24 pt-7 sm:px-10 sm:pt-10">{children}</main>

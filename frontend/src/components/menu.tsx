@@ -10,7 +10,6 @@ import { Mascote } from "@/components/mascot";
 
 type Item = { href: string; nome: string; conta?: number; icone: NomeIcone };
 type Grupo = { nome: string; itens: Item[] };
-export type StatusConexoes = { checkout: boolean; whatsapp: boolean; busca: boolean; email: boolean };
 
 /** Recolhida: só os ícones (a escolha fica no navegador; o script do <head> aplica antes de pintar). */
 function useRecolhido() {
@@ -36,14 +35,12 @@ export function Menu({
   usuario,
   email,
   grupos,
-  conexoes,
   sair,
 }: {
   nomeSistema: string;
   usuario: string;
   email: string;
   grupos: Grupo[];
-  conexoes: StatusConexoes;
   sair: () => Promise<void>;
 }) {
   const router = useRouter();
@@ -80,8 +77,6 @@ export function Menu({
           <span className="mt-1 block text-[11px] font-medium text-tinta-3">prospecção aberta</span>
         </span>
       </div>
-
-      {!mini && <StatusCard conexoes={conexoes} />}
 
       <Navegacao grupos={grupos} ativo={ativo} caminho={caminho} mini={mini} />
 
@@ -153,35 +148,6 @@ export function Menu({
         </div>
       )}
     </>
-  );
-}
-
-/** Saúde das conexões num relance: quatro pontos, verde = ligado. */
-function StatusCard({ conexoes }: { conexoes: StatusConexoes }) {
-  const itens: { id: keyof StatusConexoes; nome: string }[] = [
-    { id: "checkout", nome: "Checkout" },
-    { id: "whatsapp", nome: "WhatsApp" },
-    { id: "busca", nome: "Busca" },
-    { id: "email", nome: "E-mail" },
-  ];
-  const ligadas = itens.filter((i) => conexoes[i.id]).length;
-  return (
-    <Link href="/conexoes" className="caixa-viva mx-3 mb-1 block rounded-[14px] border border-linha bg-superficie/70 px-3 py-2.5 shadow-[var(--sombra)] backdrop-blur-sm">
-      <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-tinta-3">
-        Conexões
-        <span className="num normal-case tracking-normal text-tinta-2">
-          {ligadas}/{itens.length}
-        </span>
-      </span>
-      <span className="mt-2 grid grid-cols-4 gap-1.5">
-        {itens.map((i) => (
-          <span key={i.id} className="flex flex-col items-center gap-1" title={`${i.nome}: ${conexoes[i.id] ? "ligado" : "desligado"}`}>
-            <span className={`h-1.5 w-full rounded-full ${conexoes[i.id] ? "bg-ok" : "bg-linha-forte"}`} />
-            <span className="text-[10px] text-tinta-3">{i.nome}</span>
-          </span>
-        ))}
-      </span>
-    </Link>
   );
 }
 
