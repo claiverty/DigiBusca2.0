@@ -38,83 +38,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
       - name: Classificar mudanças
         id: alvos
         env:
           EVENTO: ${{ github.event_name }}
           COMMIT_ANTERIOR: ${{ github.event.before }}
           PUBLICAR_BACKEND: ${{ inputs.deploy_backend }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          estaticos=false
-          sistema=false
-          busca=false
-          whatsapp=false
-          voz=false
-          completo=false
-
-          if [[ "$EVENTO" == "workflow_dispatch" ]]; then
-            estaticos=true
-            if [[ "$PUBLICAR_BACKEND" == "true" ]]; then
-              completo=true
-            fi
-          elif [[ -z "$COMMIT_ANTERIOR" || "$COMMIT_ANTERIOR" =~ ^0+$ ]]; then
-            completo=true
-          else
-            arquivos="$(git diff --name-only "$COMMIT_ANTERIOR" "$GITHUB_SHA")"
-            while IFS= read -r arquivo; do
-              [[ -z "$arquivo" ]] && continue
-              case "$arquivo" in
-                frontend/**)
-                  estaticos=true
-                  sistema=true
-                  ;;
-                backend/**|Dockerfile|package.json|package-lock.json|scripts/nextRunner.mjs|scripts/configureWrangler.mjs)
-                  sistema=true
-                  estaticos=true
-                  ;;
-                cloudflare/**|wrangler.jsonc|scripts/cloudflareAssets.mjs)
-                  estaticos=true
-                  sistema=true
-                  ;;
-                .github/workflows/deploy.yml)
-                  completo=true
-                  ;;
-                servicos/busca/**)
-                  busca=true
-                  ;;
-                servicos/whatsapp/**)
-                  whatsapp=true
-                  ;;
-                servicos/voz/**)
-                  voz=true
-                  ;;
-                README.md|AGENTS.md|decisions.md|docs/**|skills/**|firestore.indexes.json|.github/workflows/**)
-                  ;;
-                *)
-                  completo=true
-                  ;;
-              esac
-            done <<< "$arquivos"
-          fi
-
-          if [[ "$completo" == "true" ]]; then
-            estaticos=true
-            sistema=true
-            busca=true
-            whatsapp=true
-            voz=true
-          fi
-
-          backend=false
-          if [[ "$sistema" == "true" || "$busca" == "true" || "$whatsapp" == "true" || "$voz" == "true" ]]; then
-            backend=true
-          fi
-
-          for nome in estaticos backend sistema busca whatsapp voz; do
-            printf '%s=%s\n' "$nome" "${!nome}" >> "$GITHUB_OUTPUT"
-          done
+        run: node scripts/deploy/classifyDeployTargets.mjs
 
   preparar:
     name: Preparar build e arquivos estáticos
@@ -127,11 +62,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        if: needs.detectar.outputs.estaticos == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+
+      - name: Testes automatizados
+        run: npm test
 
       - name: Instalar dependências
         if: needs.detectar.outputs.estaticos == 'true'
@@ -387,42 +324,4 @@ jobs:
         env:
           BACKEND_ORIGIN: ${{ vars.VPS_BACKEND_ORIGIN }}
           EXPECTED_RELEASE_VERSION: ${{ steps.publicar.outputs.release_version }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$EXPECTED_RELEASE_VERSION" ]]; then
-            echo "O deploy não informou a versão esperada do Worker." >&2
-            exit 1
-          fi
-
-          confirmado=false
-          for tentativa in $(seq 1 12); do
-            if versao="$(
-              curl --fail --silent --show-error --max-time 10 \
-                "https://digibusca.digiuptech.com.br/_digibusca/version?run=${GITHUB_RUN_ID}-${tentativa}" 2>/dev/null \
-              | node -e 'let body = ""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { try { const version = JSON.parse(body).version; if (typeof version === "string") process.stdout.write(version); } catch {} });' 2>/dev/null
-            )" && [[ "$versao" == "$EXPECTED_RELEASE_VERSION" ]]; then
-              echo "Worker público serve a versão esperada."
-              confirmado=true
-              break
-            fi
-            if [[ "$tentativa" -lt 12 ]]; then sleep 5; fi
-          done
-          if [[ "$confirmado" != "true" ]]; then
-            echo "A versão publicada não foi confirmada no domínio público." >&2
-            exit 1
-          fi
-
-          if [[ -z "$BACKEND_ORIGIN" ]]; then
-            echo "Configure a variável VPS_BACKEND_ORIGIN no GitHub." >&2
-            exit 1
-          fi
-          curl \
-            --retry 5 \
-            --retry-delay 3 \
-            --retry-connrefused \
-            --fail \
-            --silent \
-            --show-error \
-            --max-time 10 \
-            "$BACKEND_ORIGIN/api/health" \
-          | node -e 'let body = ""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { try { if (JSON.parse(body).status !== "ok") throw new Error("status diferente de ok"); } catch (error) { console.error("A API não confirmou saúde:", error.message); process.exitCode = 1; } });'
+        run: node scripts/deploy/verifyProduction.mjs

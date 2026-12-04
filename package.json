@@ -13,6 +13,7 @@
     "dev": "node scripts/nextRunner.mjs dev",
     "build": "node scripts/nextRunner.mjs build",
     "start": "node scripts/nextRunner.mjs start",
+    "test": "node --test tests/*.test.mjs",
     "cloudflare:assets": "node scripts/cloudflareAssets.mjs",
     "cloudflare:deploy": "wrangler deploy",
     "tudo": "node scripts/runAll.mjs",
