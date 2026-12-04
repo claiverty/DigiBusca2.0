@@ -1,5 +1,5 @@
-import { Cable } from "lucide-react";
-import { siX, siDocker, siGithub, siGooglemaps, siMercadopago, siMeta, siPix, siPostgresql, siResend, siStripe, siSupabase, siVercel, siWhatsapp, siClaude, siN8n, siAnthropic, siGooglegemini, siDeepseek, siOpenrouter, siElevenlabs, siDeepgram, type SimpleIcon } from "simple-icons";
+import { AudioLines, AudioWaveform, Bot, Cable, CircleHelp, MapPin } from "lucide-react";
+import { siX, siDocker, siGithub, siGooglemaps, siMercadopago, siMeta, siPix, siPostgresql, siResend, siStripe, siSupabase, siVercel, siWhatsapp, siClaude, siN8n, siGooglegemini, siDeepseek, siOpenrouter, siElevenlabs, siDeepgram, type SimpleIcon } from "simple-icons";
 
 /** Marcas existentes no catálogo Simple Icons (CC0). */
 const ICONES: Record<string, SimpleIcon> = {
@@ -10,7 +10,6 @@ const ICONES: Record<string, SimpleIcon> = {
   baileys: siWhatsapp,
   whatsapp: siWhatsapp,
   meta: siMeta,
-  busca: siGooglemaps,
   maps: siGooglemaps,
   resend: siResend,
   supabase: siSupabase,
@@ -21,7 +20,7 @@ const ICONES: Record<string, SimpleIcon> = {
   claude: siClaude,
   n8n: siN8n,
   x: siX,
-  anthropic: siAnthropic,
+  anthropic: siClaude,
   google: siGooglegemini,
   deepseek: siDeepseek,
   openrouter: siOpenrouter,
@@ -30,21 +29,31 @@ const ICONES: Record<string, SimpleIcon> = {
 };
 
 /** Marcas oficiais que não fazem parte do pacote Simple Icons usado pelo projeto. */
-const MARCAS: Record<string, { nome: string; src: string; escala: number }> = {
+const MARCAS: Record<string, { nome: string; src: string; escala: number; filtro?: string }> = {
+  asaas: { nome: "Asaas", src: "/brand/provedores/asaas.png", escala: 0.84, filtro: "grayscale(1) contrast(500%)" },
+  evolution: { nome: "Evolution API", src: "/brand/provedores/evolution.svg", escala: 0.78, filtro: "brightness(0)" },
   openai: { nome: "OpenAI", src: "/brand/provedores/openai.svg", escala: 0.8 },
   xai: { nome: "Grok", src: "/brand/provedores/grok.svg", escala: 1 },
   openclaw: { nome: "OpenClaw", src: "/brand/provedores/openclaw.svg", escala: 0.78 },
+  zapi: { nome: "Z-API", src: "/brand/provedores/zapi.svg", escala: 0.76, filtro: "brightness(0)" },
 };
 
-/** Fallback para integrações sem símbolo próprio. */
-const SIGLAS: Record<string, { sigla: string; cor: string }> = {
-  mamaevireidev: { sigla: "mvd", cor: "var(--tinta)" },
-  deidegraca: { sigla: "dg", cor: "var(--tinta)" },
-  asaas: { sigla: "as", cor: "var(--tinta)" },
-  evolution: { sigla: "Ev", cor: "var(--tinta)" },
-  zapi: { sigla: "Z", cor: "var(--tinta)" },
-  groq: { sigla: "gq", cor: "var(--tinta)" },
-  local: { sigla: "BR", cor: "var(--tinta)" },
+/** Ícones neutros para serviços próprios, endpoints genéricos e marcas sem uso de logo. */
+const ICONES_NEUTROS = {
+  busca: MapPin,
+  compativel: Cable,
+  deidegraca: Bot,
+  groq: AudioWaveform,
+  local: AudioLines,
+  mamaevireidev: Bot,
+};
+const NOMES_NEUTROS: Record<string, string> = {
+  busca: "Serviço de busca",
+  compativel: "API compatível com OpenAI",
+  deidegraca: "Agente externo",
+  groq: "Groq · transcrição",
+  local: "Voz local",
+  mamaevireidev: "Agente externo",
 };
 
 /** Ladrilho neutro com o símbolo monocromático da marca. */
@@ -67,19 +76,8 @@ export function LogoMarca({ id, tamanho = 40, titulo }: { id: string; tamanho?: 
           width={tamanhoImagem}
           height={tamanhoImagem}
           className="block object-contain"
+          style={marca.filtro ? { filter: marca.filtro } : undefined}
         />
-      </span>
-    );
-  }
-
-  if (id === "compativel") {
-    return (
-      <span
-        title={titulo ?? "API compatível com OpenAI"}
-        className="grid shrink-0 place-items-center bg-superficie shadow-[inset_0_0_0_1px_var(--linha),var(--sombra)]"
-        style={{ width: tamanho, height: tamanho, borderRadius: Math.round(tamanho * 0.28) }}
-      >
-        <Cable width={tamanho * 0.52} height={tamanho * 0.52} strokeWidth={1.8} className="text-tinta" aria-hidden="true" />
       </span>
     );
   }
@@ -87,10 +85,11 @@ export function LogoMarca({ id, tamanho = 40, titulo }: { id: string; tamanho?: 
   const ic = ICONES[id];
   const raio = Math.round(tamanho * 0.28);
   if (!ic) {
-    const s = SIGLAS[id] ?? { sigla: id.slice(0, 2), cor: "var(--tinta)" };
+    const nome = titulo ?? NOMES_NEUTROS[id] ?? id;
+    const Icone = ICONES_NEUTROS[id as keyof typeof ICONES_NEUTROS] ?? CircleHelp;
     return (
-      <span title={titulo} aria-hidden={!titulo} className="display grid shrink-0 place-items-center font-semibold text-acao-texto" style={{ width: tamanho, height: tamanho, borderRadius: raio, background: s.cor, fontSize: tamanho * 0.36 }}>
-        {s.sigla}
+      <span title={nome} role="img" aria-label={nome} className="grid shrink-0 place-items-center bg-superficie shadow-[inset_0_0_0_1px_var(--linha),var(--sombra)]" style={{ width: tamanho, height: tamanho, borderRadius: raio }}>
+        <Icone width={tamanho * 0.52} height={tamanho * 0.52} strokeWidth={1.8} className="text-tinta" aria-hidden="true" />
       </span>
     );
   }

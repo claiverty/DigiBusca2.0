@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 14 108 74" fill="none">
+  <defs>
+    <linearGradient id="zb" gradientUnits="userSpaceOnUse" x1="8" y1="16" x2="94" y2="86">
+      <stop offset="0%" stop-color="#d3ffb8"/>
+      <stop offset="45%" stop-color="#97e060"/>
+      <stop offset="100%" stop-color="#3bae63"/>
+    </linearGradient>
+    <linearGradient id="zs" gradientUnits="userSpaceOnUse" x1="20" y1="16" x2="52" y2="74">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".26"/>
+      <stop offset="60%" stop-color="#ffffff" stop-opacity=".03"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#zb)" stroke="url(#zb)" stroke-width="5" stroke-linejoin="round">
+    <path d="M28.8 18.7 H99.4 L83.5 39.5 H12.9 Z"/>
+    <path d="M55 18.7 H87 L44 81.5 H12 Z"/>
+    <path d="M20.2 60.9 H76.6 L60 81.5 H3.6 Z"/>
+  </g>
+  <g fill="url(#zs)" stroke="url(#zs)" stroke-width="5" stroke-linejoin="round">
+    <path d="M28.8 18.7 H99.4 L83.5 39.5 H12.9 Z"/>
+    <path d="M55 18.7 H87 L44 81.5 H12 Z"/>
+    <path d="M20.2 60.9 H76.6 L60 81.5 H3.6 Z"/>
+  </g>
+</svg>
