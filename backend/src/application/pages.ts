@@ -40,7 +40,7 @@ const MENU = [
     itens: [
       { href: "/", nome: "Visão geral", icone: "visao" },
       { href: "/esteira", nome: "Esteira", icone: "esteira" },
-      { href: "/busca", nome: "Busca", icone: "radar" },
+      { href: "/busca", nome: "Busca", icone: "busca" },
       { href: "/conversas", nome: "Conversas", icone: "conversas" },
       { href: "/travas", nome: "Travas", icone: "escudo" },
     ],

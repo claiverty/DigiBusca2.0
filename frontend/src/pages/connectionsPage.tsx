@@ -11,7 +11,7 @@ import styles from "./connectionsPage.module.css";
 type Props = Awaited<ReturnType<typeof carregarConexoes>>;
 type GrupoId = Props["grupoId"];
 
-const ICONE: Record<GrupoId, NomeIcone> = { checkout: "cartao", whatsapp: "mensagem", busca: "radar", email: "email", ia: "brilho", transcricao: "conversas", voz: "robo" };
+const ICONE: Record<GrupoId, NomeIcone> = { checkout: "cartao", whatsapp: "mensagem", busca: "busca", email: "email", ia: "brilho", transcricao: "conversas", voz: "robo" };
 
 export default function ConexoesPage({ grupos, grupoId, p, resumo, webhooks }: Props) {
   return <div className={styles.conteudo}>{(

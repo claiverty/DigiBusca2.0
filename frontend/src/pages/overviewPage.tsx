@@ -31,7 +31,7 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
   if (responderam.length) acoes.push({ titulo: `${responderam.length === 4 ? "4+" : responderam.length} ${responderam.length === 1 ? "pessoa respondeu" : "pessoas responderam"}`, texto: responderam.map((item) => item.nome).join(", "), href: `/conversas?f=responderam&n=${responderam[0].id}`, icone: "mensagem", destaque: true });
   if (previasParadas.length) acoes.push({ titulo: `${previasParadas.length} ${previasParadas.length === 1 ? "prévia esperando" : "prévias esperando"} envio`, texto: previasParadas.map((item) => item.nome).join(", "), href: `/negocios/${previasParadas[0].id}`, icone: "previas" });
   if (faltando.length) acoes.push({ titulo: `Falta ligar ${faltando.length === 1 ? "1 conexão" : `${faltando.length} conexões`}`, texto: faltando.map((grupo) => ({ checkout: "Checkout", whatsapp: "WhatsApp", busca: "Busca", email: "E-mail" })[grupo]).join(", "), href: `/conexoes?g=${faltando[0]}`, icone: "conexoes" });
-  acoes.push({ titulo: "Buscar negócios novos", texto: "Sem site e com nota boa costumam ser o melhor alvo.", href: "/busca", icone: "radar" });
+  acoes.push({ titulo: "Buscar negócios novos", texto: "Sem site e com nota boa costumam ser o melhor alvo.", href: "/busca", icone: "busca" });
 
   return <div className={styles.conteudo}>{(
     <>
@@ -43,7 +43,7 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
             {total ? <>Esta semana entraram <b className="font-semibold text-tinta">{a.encontrados}</b> negócios e {a.fechados ? <b className="font-semibold text-ok">{brl(a.receita)}</b> : "nenhum fechamento ainda"}{a.fechados ? " fechados." : "."}</> : "A esteira está vazia. Bora achar os primeiros negócios."}
           </p>
         </div>
-        <Link href="/busca" className="btn btn-acao btn-lg"><Icone nome="radar" /> Buscar negócios</Link>
+        <Link href="/busca" className="btn btn-acao btn-lg"><Icone nome="busca" /> Buscar negócios</Link>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

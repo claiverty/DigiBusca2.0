@@ -52,7 +52,7 @@ export default function EsteiraPage({ cartoes, q }: Props) {
               </Form>
             </Gaveta>
             <Link href="/busca" className="btn btn-acao">
-              <Icone nome="radar" /> Buscar no Maps
+              <Icone nome="busca" /> Buscar no Maps
             </Link>
           </>
         }

@@ -26,7 +26,6 @@ import {
   Plug,
   Plus,
   QrCode,
-  Radar,
   RefreshCw,
   Repeat,
   Search,
@@ -49,7 +48,6 @@ import {
 const MAPA = {
   visao: Gauge,
   esteira: Kanban,
-  radar: Radar,
   conversas: MessagesSquare,
   previas: LayoutTemplate,
   skills: Brain,
