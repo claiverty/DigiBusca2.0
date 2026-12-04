@@ -164,17 +164,17 @@ export const GRUPOS: Grupo[] = [
   {
     id: "email",
     nome: "E-mail",
-    pergunta: "Por onde sai o e-mail de recuperar senha?",
+    pergunta: "De onde saem os e-mails de acesso e pagamento?",
     multiplo: false,
     provedores: [
       {
         id: "resend",
         nome: "Resend",
-        resumo: "Envia o link de \"esqueci a senha\" e os avisos de pagamento.",
+        resumo: "Envia links de acesso e avisos de pagamento.",
         ondePegar: { texto: "Resend → API Keys", link: "https://resend.com/api-keys" },
         campos: [
           { id: "apiKey", rotulo: "API key", secreto: true, exemplo: "re_…" },
-          { id: "remetente", rotulo: "Remetente", tipo: "email", exemplo: "DigiUP <avisos@seudominio.com>", dica: "Domínio verificado no Resend. Para testar: onboarding@resend.dev" },
+          { id: "remetente", rotulo: "Nome e e-mail de envio", tipo: "email", exemplo: "Sua empresa <avisos@seudominio.com>", dica: "O nome antes de < > aparece nos e-mails. Use um domínio verificado no Resend." },
         ],
       },
     ],

@@ -5,7 +5,7 @@ import { pixCopiaCola } from "@/backend/integrations/pix";
 import { ativo, enderecoPublico, integracao, type Valores } from "@/backend/config/app";
 import { aleatorio, iguais } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
-import { EmailIndisponivel, enviarEmail, enviarEmailAdmin } from "@/backend/integrations/email";
+import { EmailIndisponivel, enviarEmail, enviarEmailAdmin, nomeEmpresaEmail } from "@/backend/integrations/email";
 import { moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { brl } from "@/backend/domain/stages";
 
@@ -191,9 +191,11 @@ function dataDaCobranca(data: Date) {
 }
 
 async function enviarLinkPorEmail(c: DadosEmailCobranca, email: string, link: string) {
+  const marca = await nomeEmpresaEmail();
   const nome = c.nomeCliente?.trim();
   const cumprimento = nome ? `Olá, ${nome}!` : "Olá!";
   const cumprimentoHtml = nome ? `Olá, ${escaparHtml(nome)}!` : "Olá!";
+  const marcaHtml = escaparHtml(marca);
   const tituloHtml = escaparHtml(c.titulo);
   const descricaoHtml = c.descricao?.trim() ? `<p style="margin:8px 0 0;color:#666;font-size:13px">${escaparHtml(c.descricao.trim())}</p>` : "";
   const destinoHtml = escaparHtml(link);
@@ -202,34 +204,34 @@ async function enviarLinkPorEmail(c: DadosEmailCobranca, email: string, link: st
   const tituloAssunto = c.titulo.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 100);
   const textoPlano = [
     cumprimento,
-    "Segue o link para pagamento:",
-    `Cobrança: ${c.titulo}`,
+    "Use o link abaixo para pagar:",
+    `Referente a: ${c.titulo}`,
     c.descricao?.trim() ? `Detalhes: ${c.descricao.trim()}` : "",
-    `Valor total: ${valor}`,
-    `Link disponível até: ${validade}`,
-    `Acessar e conferir: ${link}`,
-    "Confira o valor e as formas disponíveis antes de confirmar o pagamento.",
-    "Se não reconhecer esta cobrança, confirme com quem combinou o serviço antes de pagar.",
+    `Valor: ${valor}`,
+    `Válido até: ${validade}`,
+    `Pagar: ${link}`,
+    "Confira o valor antes de pagar.",
+    "Não reconhece? Fale com quem enviou.",
   ].filter(Boolean).join("\n\n");
   await enviarEmail(
     email,
-    `Link de pagamento: ${tituloAssunto || "sua cobrança"} | DigiBusca`,
-      `<div style="border:1px solid #e5e5e5;border-radius:14px;padding:24px;background:#fff">
-      <p style="margin:0 0 8px;color:#666;font-size:11px;font-weight:700;letter-spacing:1.4px">DIGIBUSCA · PAGAMENTO</p>
-      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#111">Link para pagamento</h1>
-      <p style="margin:0 0 18px">${cumprimentoHtml} Segue o link para conferir e pagar a cobrança abaixo.</p>
+    `Pagamento: ${tituloAssunto || "link"}`,
+    `<div style="border:1px solid #e5e5e5;border-radius:14px;padding:24px;background:#fff">
+      <p style="margin:0 0 8px;color:#666;font-size:11px;font-weight:700;letter-spacing:1.4px">${marcaHtml}</p>
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#111">Link para pagar</h1>
+      <p style="margin:0 0 18px">${cumprimentoHtml} Use o botão abaixo:</p>
       <div style="border:1px solid #e5e5e5;border-radius:10px;padding:16px;margin-bottom:18px">
-        <p style="margin:0;color:#666;font-size:12px">Cobrança</p>
+        <p style="margin:0;color:#666;font-size:12px">Referente a</p>
         <p style="margin:3px 0 12px;font-weight:600">${tituloHtml}</p>
         ${descricaoHtml}
-        <p style="margin:14px 0 0;color:#666;font-size:12px">Valor total</p>
+        <p style="margin:14px 0 0;color:#666;font-size:12px">Valor</p>
         <p style="margin:2px 0 0;font-size:22px;font-weight:700">${valor}</p>
       </div>
-      <p style="margin:0 0 16px;color:#555;font-size:13px">O link fica disponível até ${validade}. Confira o valor e as formas de pagamento na página antes de confirmar.</p>
-      <p style="margin:0 0 16px"><a href="${destinoHtml}" style="display:inline-block;background:#111;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Conferir cobrança e pagar</a></p>
-      <p style="margin:0;color:#666;font-size:12px">Se preferir, abra este endereço:<br><a href="${destinoHtml}" style="color:#111;word-break:break-all">${destinoHtml}</a></p>
+      <p style="margin:0 0 16px;color:#555;font-size:13px">Válido até ${validade}. Confira o valor antes de pagar.</p>
+      <p style="margin:0 0 16px"><a href="${destinoHtml}" style="display:inline-block;background:#111;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Pagar agora</a></p>
+      <p style="margin:0;color:#666;font-size:12px">Ou copie o link:<br><a href="${destinoHtml}" style="color:#111;word-break:break-all">${destinoHtml}</a></p>
     </div>
-    <p style="margin:16px 0 0;color:#777;font-size:12px">Se você não reconhece esta cobrança, confirme com quem combinou o serviço antes de pagar.</p>`,
+    <p style="margin:16px 0 0;color:#777;font-size:12px">Não reconhece? Fale com quem enviou.</p>`,
     textoPlano,
   );
 }
