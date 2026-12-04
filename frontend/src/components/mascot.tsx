@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, type PointerEvent } from "react";
 
-import svgOriginal from "@/assets/animatedSearchLogo.svg?raw";
+import svgOriginal from "@/assets/animatedMascot.svg?raw";
 import styles from "./mascot.module.css";
 
 function prepararSvg(id: string, tamanho: number) {
-  const titulo = `lupa-titulo-${id}`;
-  const mascote = `lupa-base-${id}`;
-  const mascara = `lupa-sem-olhos-${id}`;
+  const titulo = `mascote-titulo-${id}`;
+  const mascote = `mascote-base-${id}`;
+  const mascara = `mascote-sem-olhos-${id}`;
 
   return svgOriginal
     .replace(/^<\?xml[^>]*\?>\s*/, "")
@@ -22,8 +22,7 @@ function prepararSvg(id: string, tamanho: number) {
     .replaceAll('url(#base-sem-olhos)', `url(#${mascara})`)
     .replaceAll(".eye {", ".olho-piscada {")
     .replaceAll('class="eye"', 'class="olho-piscada"')
-    .replace(/<g class="olho-piscada">\s*(<svg[\s\S]*?<\/svg>)\s*<\/g>/g, '<g class="olho-piscada"><g class="olho-cursor">$1</g></g>')
-    .replace("Mascote lupa piscando", "Mascote DigiBusca");
+    .replace(/<g class="olho-piscada">\s*(<svg[\s\S]*?<\/svg>)\s*<\/g>/g, '<g class="olho-piscada"><g class="olho-cursor">$1</g></g>');
 }
 
 function prefereReduzirMovimento() {
