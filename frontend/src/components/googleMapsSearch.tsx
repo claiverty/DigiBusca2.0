@@ -28,7 +28,7 @@ function Carregando() {
   return (
     <div className="entra mt-8" aria-live="polite">
       <div className="caixa flex items-center gap-5 p-5">
-        <Mascote tamanho={72} />
+        <Mascote tamanho={88} />
         <div>
           <p className="display text-[18px]">Buscando no Google Maps…</p>
           <p className="mt-1 text-[14px] text-tinta-3">A Busca percorre o Maps lugar por lugar e pode levar até 2 min em buscas maiores. Se atingir o limite, mostra os resultados encontrados até ali.</p>

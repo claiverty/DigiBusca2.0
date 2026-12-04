@@ -56,7 +56,7 @@ export default function PagamentoPage({ c, nomeSistema, vencida, aberta, qrManua
           </div>
         </div>
         <p className="mt-5 flex items-center justify-center gap-2 text-[12px] text-tinta-3">
-          <Marca tamanho={14} /> {nomeSistema}
+          <Marca tamanho={18} /> {nomeSistema}
         </p>
       </main>
     </div>
