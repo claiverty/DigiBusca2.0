@@ -40,7 +40,7 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
           <p className="sobrelinha mb-2">{new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</p>
           <h1 className="text-[34px] leading-[1.02] sm:text-[44px]">{saudacao()}, {primeiroNome}.</h1>
           <p className="mt-3 text-[16px] text-tinta-3">
-            {total ? <>Esta semana entraram <b className="font-semibold text-tinta">{a.encontrados}</b> negócios e {a.fechados ? <b className="font-semibold text-ok">{brl(a.receita)}</b> : "nenhum fechamento ainda"}{a.fechados ? " fechados." : "."}</> : "A esteira está vazia. Bora achar os primeiros negócios."}
+            {total ? <>Esta semana entraram <b className="font-semibold text-tinta">{a.encontrados}</b> negócios e {a.fechados ? <b className="font-semibold text-tinta">{brl(a.receita)}</b> : "nenhum fechamento ainda"}{a.fechados ? " fechados." : "."}</> : "A esteira está vazia. Bora achar os primeiros negócios."}
           </p>
         </div>
         <Link href="/busca" className="btn btn-acao btn-lg"><Icone nome="busca" /> Buscar negócios</Link>

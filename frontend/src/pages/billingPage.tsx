@@ -67,7 +67,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
       <section className="escalonado mb-8 grid gap-4 sm:grid-cols-3">
         <div className="caixa p-5">
           <p className="rotulo">Recebido</p>
-          <p className="num mt-2 text-[30px] font-medium leading-none text-ok">{brl(pagas._sum.valor ?? 0)}</p>
+          <p className="num mt-2 text-[30px] font-medium leading-none">{brl(pagas._sum.valor ?? 0)}</p>
           <p className="mt-2 text-[13px] text-tinta-3">{pagas._count._all} {pagas._count._all === 1 ? "pagamento" : "pagamentos"}</p>
         </div>
         <div className="caixa p-5">

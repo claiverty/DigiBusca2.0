@@ -149,7 +149,7 @@ function Cartao({ lugar, cidade }: { lugar: Lugar & { jaTem: boolean }; cidade: 
         </div>
         {lugar.nota !== null && (
           <span className="num inline-flex shrink-0 items-center gap-1 rounded-full bg-rebaixo px-2.5 py-1 text-[13px] font-medium">
-            <Star className="h-3.5 w-3.5 fill-current text-alerta" />
+            <Star className="h-3.5 w-3.5 fill-current" />
             {lugar.nota.toLocaleString("pt-BR")}
           </span>
         )}

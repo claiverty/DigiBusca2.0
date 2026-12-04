@@ -69,7 +69,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                         {c.cidade && <p className="text-[12px] text-tinta-3">{c.cidade}</p>}
                       </div>
                     </div>
-                    {c.valor && <p className="num mt-1 text-[13px] text-ok">{c.valor}</p>}
+                    {c.valor && <p className="num mt-1 text-[13px]">{c.valor}</p>}
                     {c.alerta && <p className="mt-1 text-[12px] text-alerta">{c.alerta}</p>}
                     {c.ultimo && <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-tinta-2">{c.ultimo}</p>}
                     <div className="mt-2 flex items-center justify-between gap-2">

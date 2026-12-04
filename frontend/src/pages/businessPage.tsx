@@ -39,9 +39,9 @@ export default function NegocioPage({ n, base, checkout, listaModelos, etapas, m
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-tinta-3">
               {n.categoria && <span>{n.categoria}</span>}
               {n.cidade && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{n.cidade}</span>}
-              {n.nota !== null && <span className="num inline-flex items-center gap-1 text-tinta-2"><Star className="h-3.5 w-3.5 fill-current text-alerta" />{n.nota.toLocaleString("pt-BR")}{n.avaliacoes ? <span className="text-tinta-3">({n.avaliacoes})</span> : null}</span>}
+              {n.nota !== null && <span className="num inline-flex items-center gap-1 text-tinta-2"><Star className="h-3.5 w-3.5 fill-current" />{n.nota.toLocaleString("pt-BR")}{n.avaliacoes ? <span className="text-tinta-3">({n.avaliacoes})</span> : null}</span>}
               {n.etapa === "DESCARTADO" && n.motivoDescarte && <span className="text-erro">{motivos.find((motivo) => motivo.id === n.motivoDescarte)?.nome ?? n.motivoDescarte}</span>}
-              {n.valorFechado ? <span className="num font-semibold text-ok">{brl(n.valorFechado)}</span> : null}
+              {n.valorFechado ? <span className="num font-semibold">{brl(n.valorFechado)}</span> : null}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ export default function NegocioPage({ n, base, checkout, listaModelos, etapas, m
           <section className="caixa p-5"><h2 className="mb-4 text-[17px]">Contato</h2><ul className="flex flex-col gap-3.5 text-[14px]">
             <li className="flex items-start gap-3"><Phone className="mt-0.5 h-4 w-4 shrink-0 text-tinta-3" /><span><span className="num block">{n.whatsapp ? numeroLegivel(n.whatsapp) : "Sem WhatsApp"}</span>{n.semWhatsapp && <span className="text-[12px] text-erro">número sem WhatsApp</span>}{n.telefone && n.telefone !== n.whatsapp && <span className="block text-[12px] text-tinta-3">Maps: {n.telefone}</span>}</span></li>
             {n.endereco && <li className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-tinta-3" />{n.linkMaps ? <a href={n.linkMaps} target="_blank" rel="noreferrer" className="hover:underline">{n.endereco}</a> : <span>{n.endereco}</span>}</li>}
-            <li className="flex items-start gap-3"><Globe className="mt-0.5 h-4 w-4 shrink-0 text-tinta-3" />{n.site ? <a href={n.site} target="_blank" rel="noreferrer" className="truncate hover:underline">{n.site.replace(/^https?:\/\//, "")}</a> : <span className="font-semibold text-ok">Sem site: oportunidade</span>}</li>
+            <li className="flex items-start gap-3"><Globe className="mt-0.5 h-4 w-4 shrink-0 text-tinta-3" />{n.site ? <a href={n.site} target="_blank" rel="noreferrer" className="truncate hover:underline">{n.site.replace(/^https?:\/\//, "")}</a> : <span className="font-semibold">Sem site: oportunidade</span>}</li>
             {n.instagram && <li className="flex items-start gap-3"><AtSign className="mt-0.5 h-4 w-4 shrink-0 text-tinta-3" /><span>{n.instagram}</span></li>}
           </ul>{n.observacoes && <p className="mt-4 rounded-xl bg-rebaixo/60 px-3.5 py-3 text-[14px] text-tinta-2">{n.observacoes}</p>}</section>
 
