@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, type PointerEvent } from "react";
 
-import svgOriginal from "@/assets/animatedMascot.svg?raw";
+import svgOriginal from "@/assets/animatedSearchLogo.svg?raw";
 import styles from "./mascot.module.css";
 
 function prepararSvg(id: string, tamanho: number) {
-  const titulo = `mascote-titulo-${id}`;
-  const mascote = `mascote-base-${id}`;
-  const mascara = `mascote-sem-olhos-${id}`;
+  const titulo = `lupa-titulo-${id}`;
+  const mascote = `lupa-base-${id}`;
+  const mascara = `lupa-sem-olhos-${id}`;
 
   return svgOriginal
     .replace(/^<\?xml[^>]*\?>\s*/, "")
@@ -22,7 +22,8 @@ function prepararSvg(id: string, tamanho: number) {
     .replaceAll('url(#base-sem-olhos)', `url(#${mascara})`)
     .replaceAll(".eye {", ".olho-piscada {")
     .replaceAll('class="eye"', 'class="olho-piscada"')
-    .replace(/<g class="olho-piscada">\s*(<svg[\s\S]*?<\/svg>)\s*<\/g>/g, '<g class="olho-piscada"><g class="olho-cursor">$1</g></g>');
+    .replace(/<g class="olho-piscada">\s*(<svg[\s\S]*?<\/svg>)\s*<\/g>/g, '<g class="olho-piscada"><g class="olho-cursor">$1</g></g>')
+    .replace("Mascote lupa piscando", "Mascote DigiBusca");
 }
 
 function prefereReduzirMovimento() {
@@ -32,12 +33,10 @@ function prefereReduzirMovimento() {
 export function Mascote({
   tamanho = 48,
   seguir = true,
-  ladrilho = false,
   className = "",
 }: {
   tamanho?: number;
   seguir?: boolean;
-  ladrilho?: boolean;
   className?: string;
 }) {
   const identificador = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -91,13 +90,5 @@ export function Mascote({
     />
   );
 
-  if (!ladrilho) return <span className={`inline-grid shrink-0 place-items-center ${className}`}>{logo}</span>;
-  return (
-    <span
-      className={`inline-grid shrink-0 place-items-center overflow-hidden border border-linha bg-superficie ${className}`}
-      style={{ width: tamanho, height: tamanho, borderRadius: tamanho * 0.26 }}
-    >
-      {logo}
-    </span>
-  );
+  return <span className={`inline-grid shrink-0 place-items-center ${className}`}>{logo}</span>;
 }

@@ -17,7 +17,7 @@ export function TelaAcesso({ nomeSistema, titulo, sub, children }: { nomeSistema
         <div className="absolute inset-0 flex flex-col justify-between p-10 xl:p-12">
           <div>
             <div className="mb-8 flex items-center gap-3">
-              <Mascote tamanho={54} ladrilho />
+              <Mascote tamanho={54} />
               <span className="display text-[22px] tracking-[-0.035em]">{nomeSistema}</span>
             </div>
             <p className="sobrelinha mb-3">Busca, conversa e resultado</p>
@@ -41,7 +41,7 @@ export function TelaAcesso({ nomeSistema, titulo, sub, children }: { nomeSistema
       </aside>
       <main className="relative flex flex-col bg-[radial-gradient(90%_60%_at_100%_0%,var(--info-suave),transparent_70%),radial-gradient(70%_50%_at_0%_100%,color-mix(in_oklab,var(--info-suave)_70%,transparent),transparent_70%)] px-5 py-8 sm:px-12">
         <div className="flex items-center gap-2.5">
-          <Mascote tamanho={38} ladrilho />
+          <Mascote tamanho={38} />
           <span className="display text-[21px] tracking-[-0.035em]">{nomeSistema}</span>
         </div>
         <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-10">

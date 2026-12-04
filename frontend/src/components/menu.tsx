@@ -70,7 +70,7 @@ export function Menu({
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_40%_at_0%_0%,var(--info-suave),transparent_60%),linear-gradient(180deg,var(--superficie),var(--fundo)_55%)]" />
 
       <div className={`flex h-[72px] shrink-0 items-center gap-3 ${mini ? "justify-center px-0" : "px-5"}`}>
-        <Mascote tamanho={mini ? 36 : 38} ladrilho />
+        <Mascote tamanho={mini ? 36 : 38} />
         <span className={`menu-rotulo min-w-0 ${mini ? "hidden" : ""}`}>
           <span className="display block truncate text-[21px] leading-none tracking-[-0.035em]">{nomeSistema}</span>
           <span className="mt-1 block text-[11px] font-medium text-tinta-3">prospecção aberta</span>
@@ -133,7 +133,7 @@ export function Menu({
 
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-linha bg-fundo/95 px-4 backdrop-blur lg:hidden">
         <span className="flex items-center gap-2.5">
-          <Mascote tamanho={30} ladrilho seguir={false} />
+          <Mascote tamanho={30} seguir={false} />
           <span className="display text-[18px] tracking-[-0.035em]">{nomeSistema}</span>
         </span>
         <button className="btn btn-linha btn-sm" onClick={() => setAberto(true)} aria-expanded={aberto} aria-controls="menu-movel">

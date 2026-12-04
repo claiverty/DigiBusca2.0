@@ -24,7 +24,7 @@ export default function PassoInstalacaoPage({ passo, p, geral, resumo, webhooks,
     <div className="min-h-[100svh]">
       <header className="flex h-14 items-center justify-between border-b border-linha px-5 sm:px-8">
         <span className="flex items-center gap-2.5">
-          <Mascote tamanho={30} ladrilho />
+          <Mascote tamanho={30} />
           <span className="text-[15px] font-semibold">{geral.nomeSistema}</span>
         </span>
         <Link href="/" className="text-[13px] text-tinta-3 hover:text-tinta">
