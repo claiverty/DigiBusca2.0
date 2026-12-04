@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { Resultado } from "@/backend/application/result";
-import { confirmarPagamento, criarCobranca } from "@/backend/integrations/checkout";
+import { confirmarPagamento, criarCobranca, enviarLinkCobrancaPorEmail } from "@/backend/integrations/checkout";
 import { salvarConversa } from "@/backend/config/app";
 import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
@@ -270,7 +270,31 @@ export async function novaCobranca(_: Resultado, f: FormData): Promise<Resultado
       negocioId: texto(f, "negocioId") || null,
       validadeDias: Number(texto(f, "validade")) || 7,
     });
+    if (c.emailEnvio === "enviado") {
+      return { ok: true, manterAberto: true, mensagem: `Link criado e enviado para ${c.email}.`, dados: { link: c.link } };
+    }
+    if (c.emailEnvio === "nao_configurado" || c.emailEnvio === "falhou") {
+      return {
+        ok: true,
+        aviso: true,
+        manterAberto: true,
+        mensagem: `Cobrança criada, mas o e-mail não foi enviado. Reenvie pela lista ou copie o link: ${c.link}`,
+        dados: { link: c.link, emailEnviado: false },
+      };
+    }
     return { ok: true, mensagem: `Link criado: ${c.link}`, dados: { link: c.link } };
+  } catch (e) {
+    return falha(e);
+  }
+}
+
+export async function reenviarLinkCobranca(id: string, _: Resultado, f: FormData): Promise<Resultado> {
+  await exigirUsuario();
+  const email = texto(f, "email").toLowerCase();
+  if (!email || !z.string().email().safeParse(email).success) return { ok: false, mensagem: "Digite um e-mail válido." };
+  try {
+    const enviado = await enviarLinkCobrancaPorEmail(id, email);
+    return { ok: true, manterAberto: true, mensagem: `Link enviado para ${enviado.email}.` };
   } catch (e) {
     return falha(e);
   }

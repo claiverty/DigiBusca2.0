@@ -48,10 +48,10 @@ export default function NegocioPage({ n, base, checkout, listaModelos, etapas, m
             <Link href={`/conversas?n=${n.id}`} className="btn btn-acao"><Icone nome="conversas" /> Conversar</Link>
             <Gaveta rotulo="Gerar prévia" icone="previas" botao="btn btn-linha" titulo="Gerar prévia" descricao="Os dados do negócio entram sozinhos. Campos próprios do modelo aparecem abaixo."><Form acao={criarPrevia.bind(null, n.id)} fecharAoSalvar><CamposPrevia modelos={listaModelos} /></Form></Gaveta>
             <Gaveta rotulo="Cobrar" icone="cobrar" botao="btn btn-linha" titulo={`Cobrar ${n.nome}`} descricao={checkout ? "O link sai pelo checkout ligado." : "Ligue um checkout em Conexões antes."}>
-              <Form acao={novaCobranca} fecharAoSalvar className="flex flex-col gap-4"><input type="hidden" name="negocioId" value={n.id} /><input type="hidden" name="nomeCliente" value={n.nome} />
+              <Form acao={novaCobranca} fecharAoSalvar limparAoSalvar className="flex flex-col gap-4"><input type="hidden" name="negocioId" value={n.id} /><input type="hidden" name="nomeCliente" value={n.nome} />
                 <Campo rotulo="O que está cobrando"><input name="titulo" className="campo" placeholder="Site profissional + domínio" required /></Campo>
                 <div className="grid grid-cols-2 gap-3"><Campo rotulo="Valor (R$)"><input name="valor" className="campo num" inputMode="decimal" placeholder="497,00" required /></Campo><Campo rotulo="Vale por (dias)"><input name="validade" type="number" min={1} max={90} defaultValue={7} className="campo num" /></Campo></div>
-                <Campo rotulo="E-mail do cliente" dica="Opcional."><input name="email" type="email" className="campo" /></Campo><Enviar className="btn btn-acao btn-lg">Gerar link</Enviar>
+                <Campo rotulo="E-mail do cliente" dica="Se informar, o link será enviado automaticamente. Configure E-mail em Conexões."><input name="email" type="email" className="campo" /></Campo><Enviar className="btn btn-acao btn-lg">Gerar link</Enviar>
               </Form>
             </Gaveta>
             <Gaveta rotulo="Mover" icone="esteira" botao="btn btn-linha" titulo="Mover de etapa" descricao="Normalmente o negócio anda sozinho. Use para corrigir.">

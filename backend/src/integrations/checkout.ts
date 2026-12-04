@@ -5,7 +5,7 @@ import { pixCopiaCola } from "@/backend/integrations/pix";
 import { ativo, enderecoPublico, integracao, type Valores } from "@/backend/config/app";
 import { aleatorio, iguais } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
-import { enviarEmailAdmin } from "@/backend/integrations/email";
+import { EmailIndisponivel, enviarEmail, enviarEmailAdmin } from "@/backend/integrations/email";
 import { moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { brl } from "@/backend/domain/stages";
 
@@ -27,6 +27,8 @@ export type NovaCobranca = {
 };
 
 type Criado = { externoId: string | null; urlPagamento: string | null; pixCopiaCola: string | null };
+
+export type ResultadoEnvioCobranca = "enviado" | "nao_configurado" | "falhou" | "sem_destinatario";
 
 async function json<T>(r: Response, quem: string): Promise<T> {
   const t = await r.text();
@@ -178,39 +180,80 @@ async function conferirAsaas(v: Valores, linkId: string | null): Promise<boolean
 
 // ------------------------------------------------------------ comum
 
+function escaparHtml(texto: string) {
+  return texto.replace(/[&<>"']/g, (caractere) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[caractere]!);
+}
+
+async function enviarLinkPorEmail(c: Pick<NovaCobranca, "titulo" | "valor" | "nomeCliente">, email: string, link: string) {
+  const nome = c.nomeCliente?.trim();
+  const cumprimento = nome ? `Olá, ${escaparHtml(nome)}!` : "Olá!";
+  const titulo = escaparHtml(c.titulo);
+  const destino = escaparHtml(link);
+  await enviarEmail(
+    email,
+    "Seu link de pagamento — DigiBusca",
+    `<p>${cumprimento}</p><p>Você recebeu um link para concluir o pagamento:</p><p><b>${titulo}</b></p><p>Valor: <b>${brl(c.valor)}</b></p><p><a href="${destino}" style="display:inline-block;background:#111;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Acessar pagamento</a></p><p>Se o botão não abrir, copie este endereço: <a href="${destino}">${destino}</a></p>`,
+  );
+}
+
+export async function enviarLinkCobrancaPorEmail(cobrancaId: string, emailInformado?: string | null) {
+  const c = await db.cobranca.findUnique({ where: { id: cobrancaId } });
+  if (!c) throw new Error("Cobrança não encontrada.");
+  if (c.status === "PAGA" || c.status === "CANCELADA" || c.expiraEm < new Date()) throw new Error("Este link não aceita mais pagamento.");
+  const email = emailInformado?.trim().toLowerCase() || c.email;
+  if (!email) throw new Error("Informe o e-mail do cliente.");
+  const base = await enderecoPublico();
+  const link = `${base}/pagar/${c.token}`;
+  if (email !== c.email) await db.cobranca.update({ where: { id: c.id }, data: { email } });
+  await enviarLinkPorEmail(c, email, link);
+  return { email, link };
+}
+
 export async function criarCobranca(c: NovaCobranca, req?: Request) {
   const a = await ativo("checkout");
   if (!a) throw new Error("Nenhum checkout ligado. Escolha um em Conexões → Checkout.");
   if (!Number.isInteger(c.valor) || c.valor < 100) throw new Error("Valor mínimo: R$ 1,00 (em centavos: 100).");
+  const pedido = { ...c, email: c.email?.trim().toLowerCase() || null };
   const token = aleatorio(12).replace(/[^A-Za-z0-9]/g, "").slice(0, 14) + aleatorio(3).replace(/[^A-Za-z0-9]/g, "");
   const base = await enderecoPublico(req);
   let criado: Criado;
-  if (a.id === "mercadopago") criado = await criarMercadoPago(a.valores, c, token, base);
-  else if (a.id === "stripe") criado = await criarStripe(a.valores, c, token, base);
-  else if (a.id === "asaas") criado = await criarAsaas(a.valores, c, token, base);
+  if (a.id === "mercadopago") criado = await criarMercadoPago(a.valores, pedido, token, base);
+  else if (a.id === "stripe") criado = await criarStripe(a.valores, pedido, token, base);
+  else if (a.id === "asaas") criado = await criarAsaas(a.valores, pedido, token, base);
   else if (a.id === "pix_manual")
-    criado = { externoId: null, urlPagamento: null, pixCopiaCola: pixCopiaCola({ chave: String(a.valores.chave), nome: String(a.valores.nome), cidade: String(a.valores.cidade), valorCentavos: c.valor, txid: token }) };
+    criado = { externoId: null, urlPagamento: null, pixCopiaCola: pixCopiaCola({ chave: String(a.valores.chave), nome: String(a.valores.nome), cidade: String(a.valores.cidade), valorCentavos: pedido.valor, txid: token }) };
   else throw new Error("Checkout desconhecido.");
 
   const cobranca = await db.cobranca.create({
     data: {
       token,
-      titulo: c.titulo.slice(0, 200),
-      descricao: c.descricao ?? null,
-      valor: c.valor,
-      email: c.email ?? null,
-      nomeCliente: c.nomeCliente ?? null,
+      titulo: pedido.titulo.slice(0, 200),
+      descricao: pedido.descricao ?? null,
+      valor: pedido.valor,
+      email: pedido.email,
+      nomeCliente: pedido.nomeCliente ?? null,
       provedor: a.id,
-      negocioId: c.negocioId ?? null,
-      agenteNome: c.agenteNome ?? null,
-      expiraEm: new Date(Date.now() + (c.validadeDias ?? 7) * 86_400_000),
+      negocioId: pedido.negocioId ?? null,
+      agenteNome: pedido.agenteNome ?? null,
+      expiraEm: new Date(Date.now() + (pedido.validadeDias ?? 7) * 86_400_000),
       ...criado,
     },
   });
-  if (c.negocioId) {
-    await registrarEvento({ negocioId: c.negocioId, agente: c.agenteNome ? "AGENTE" : "CHECKOUT", agenteNome: c.agenteNome, tipo: "COBRANCA", texto: `Link de pagamento: ${c.titulo} (${brl(c.valor)})` });
+  if (pedido.negocioId) {
+    await registrarEvento({ negocioId: pedido.negocioId, agente: pedido.agenteNome ? "AGENTE" : "CHECKOUT", agenteNome: pedido.agenteNome, tipo: "COBRANCA", texto: `Link de pagamento: ${pedido.titulo} (${brl(pedido.valor)})` });
   }
-  return { ...cobranca, link: `${base}/pagar/${token}` };
+  const link = `${base}/pagar/${token}`;
+  let emailEnvio: ResultadoEnvioCobranca = "sem_destinatario";
+  if (pedido.email) {
+    try {
+      await enviarLinkPorEmail(pedido, pedido.email, link);
+      emailEnvio = "enviado";
+    } catch (erro) {
+      emailEnvio = erro instanceof EmailIndisponivel ? "nao_configurado" : "falhou";
+      console.error(`[cobranca] link criado, mas o e-mail não foi enviado (${emailEnvio}):`, erro instanceof Error ? erro.message : erro);
+    }
+  }
+  return { ...cobranca, link, emailEnvio };
 }
 
 /** Pergunta ao provedor se já foi pago; se sim, confirma. */

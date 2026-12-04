@@ -1,7 +1,7 @@
 
 import Link from "next/link";
 
-import { cancelarCobranca, marcarPaga, novaCobranca } from "@/services/operations";
+import { cancelarCobranca, marcarPaga, novaCobranca, reenviarLinkCobranca } from "@/services/operations";
 import { Copiar, Enviar, Form } from "@/components/client";
 import { Gaveta } from "@/components/drawer";
 import { Icone } from "@/components/icons";
@@ -32,7 +32,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
         acoes={
           checkout ? (
             <Gaveta rotulo="Novo link" titulo="Novo link de pagamento" descricao={`Sai pelo ${NOME_PROVEDOR[checkout.id]}.`}>
-              <Form acao={novaCobranca} fecharAoSalvar className="flex flex-col gap-4">
+              <Form acao={novaCobranca} fecharAoSalvar limparAoSalvar className="flex flex-col gap-4">
                 <Campo rotulo="O que está cobrando">
                   <input name="titulo" className="campo" placeholder="Site profissional + domínio" required />
                 </Campo>
@@ -47,7 +47,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                 <Campo rotulo="Nome do cliente">
                   <input name="nomeCliente" className="campo" />
                 </Campo>
-                <Campo rotulo="E-mail do cliente" dica="O Pix do Mercado Pago pede e-mail; sem ele, a página pergunta.">
+                <Campo rotulo="E-mail do cliente" dica="Se informar, o link será enviado automaticamente. Configure E-mail em Conexões.">
                   <input name="email" type="email" className="campo" />
                 </Campo>
                 <Campo rotulo="Descrição">
@@ -93,7 +93,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-semibold">{c.titulo}</p>
                   <p className="truncate text-[13px] text-tinta-3">
-                    {[c.nomeCliente, c.negocio?.nome, NOME_PROVEDOR[c.provedor], c.agenteNome && `por ${c.agenteNome}`, quando(c.criadoEm)].filter(Boolean).join(" · ")}
+                    {[c.email, c.nomeCliente, c.negocio?.nome, NOME_PROVEDOR[c.provedor], c.agenteNome && `por ${c.agenteNome}`, quando(c.criadoEm)].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <span className={`selo ${st.cor}`}>{st.nome}</span>
@@ -102,6 +102,14 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                   <Copiar texto={`${base}/pagar/${c.token}`} rotulo="Copiar link" />
                   {aberta && (
                     <>
+                      <Gaveta rotulo="Enviar e-mail" icone="email" botao="btn btn-fantasma btn-sm" titulo="Enviar link por e-mail" descricao="O link desta cobrança será enviado ao cliente.">
+                        <Form acao={reenviarLinkCobranca.bind(null, c.id)} className="flex flex-col gap-4">
+                          <Campo rotulo="E-mail do cliente">
+                            <input name="email" type="email" defaultValue={c.email ?? ""} className="campo" autoComplete="email" required />
+                          </Campo>
+                          <Enviar className="btn btn-acao btn-lg">Enviar link</Enviar>
+                        </Form>
+                      </Gaveta>
                       <form action={marcarPaga.bind(null, c.id)}>
                         <button className="btn btn-fantasma btn-sm">Marcar paga</button>
                       </form>

@@ -170,6 +170,7 @@ export async function carregarCobrancas() {
         provedor: true,
         status: true,
         nomeCliente: true,
+        email: true,
         agenteNome: true,
         criadoEm: true,
         negocio: { select: { id: true, nome: true } },

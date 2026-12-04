@@ -74,6 +74,7 @@ const permitidas: Record<string, Acao> = {
   criarPrevia: operacao.criarPrevia,
   statusPrevia: operacao.statusPrevia,
   novaCobranca: operacao.novaCobranca,
+  reenviarLinkCobranca: operacao.reenviarLinkCobranca,
   marcarPaga: operacao.marcarPaga,
   cancelarCobranca: operacao.cancelarCobranca,
   gerarPixMp: pagar.gerarPixMp,

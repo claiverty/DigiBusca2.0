@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom";
 /** Gaveta/expansível em volta: o formulário fecha ela quando salva. */
 export const Fechavel = createContext<(() => void) | null>(null);
 
-export type Resultado = { ok: boolean; mensagem?: string; ir?: string; dados?: Record<string, unknown> } | null;
+export type Resultado = { ok: boolean; mensagem?: string; ir?: string; aviso?: boolean; manterAberto?: boolean; dados?: Record<string, unknown> } | null;
 
 /** Botão de envio que mostra "aguarde" enquanto a ação roda. */
 export function Enviar({ children, className = "btn btn-acao", pendente = "Aguarde…", name, value }: { children: ReactNode; className?: string; pendente?: string; name?: string; value?: string }) {
@@ -45,7 +45,7 @@ export function Form({
   useEffect(() => {
     if (!estado) return;
     if (estado.ok && limparAoSalvar) ref.current?.reset();
-    if (estado.ok && fecharAoSalvar && fechar) fechar();
+    if (estado.ok && fecharAoSalvar && fechar && !estado.manterAberto) fechar();
     // O transporte já realiza a navegação quando a resposta contém `ir`.
     if (estado.ok && !estado.ir) void router.replace(router.asPath, undefined, { scroll: false });
     depois?.(estado);
@@ -55,7 +55,7 @@ export function Form({
     <form ref={ref} action={despachar} className={className}>
       {children}
       {estado?.mensagem && (
-        <p role={estado.ok ? "status" : "alert"} className={`entra mt-3 text-[14px] ${estado.ok ? "text-ok" : "text-erro"}`}>
+        <p role={estado.ok && !estado.aviso ? "status" : "alert"} className={`entra mt-3 text-[14px] ${estado.aviso ? "text-erro" : estado.ok ? "text-ok" : "text-erro"}`}>
           {estado.mensagem}
         </p>
       )}

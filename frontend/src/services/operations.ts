@@ -69,6 +69,10 @@ export function novaCobranca(estado: Resultado, formulario: FormData): Promise<R
   return chamarAcao("novaCobranca", estado, formulario);
 }
 
+export function reenviarLinkCobranca(id: string, estado: Resultado, formulario: FormData): Promise<Resultado> {
+  return chamarAcao("reenviarLinkCobranca", id, estado, formulario);
+}
+
 export function marcarPaga(id: string): Promise<void> {
   return chamarAcaoSemRetorno("marcarPaga", id);
 }
