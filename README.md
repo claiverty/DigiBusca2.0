@@ -1,8 +1,25 @@
 # DigiBusca
 
-O DigiBusca organiza a prospecção em um painel Next.js: encontra negócios, prepara prévias, acompanha conversas, registra cobranças e oferece uma API para agentes.
+> **Encontre negócios. Conduza conversas. Acompanhe resultados.**
 
-A interface usa o Design System da DigiBusca, com uma identidade em preto e branco. A organização do código foi dividida em módulos, mantendo o Next.js e as funcionalidades existentes. O banco de dados do aplicativo é Cloud Firestore, acessado exclusivamente pelo servidor com Firebase Admin SDK.
+O DigiBusca reúne as etapas da prospecção comercial em um só painel: da busca de negócios ao acompanhamento de leads, conversas e cobranças.
+
+[Acessar o DigiBusca](https://digibusca.digiuptech.com.br)
+
+## Recursos principais
+
+| Etapa | O que você pode fazer |
+| --- | --- |
+| Buscar | Encontrar negócios no Google Maps pelo serviço Busca. |
+| Preparar | Criar prévias de sites a partir de modelos. |
+| Acompanhar | Organizar leads e conversas do WhatsApp em uma esteira. |
+| Cobrar | Criar links de pagamento e acompanhar cobranças pelo Stripe. |
+| Configurar | Gerenciar conexões, skills, lista negra e API para agentes. |
+| Medir | Consultar custos de IA, transcrição e voz. |
+
+## Tecnologias
+
+Next.js 16, React 19, Firebase Authentication, Cloud Firestore, Cloudflare Workers e Docker Compose. O Firestore é acessado pelo servidor com Firebase Admin SDK.
 
 ## Requisitos
 
@@ -86,20 +103,6 @@ backend/src/
   integrations/          WhatsApp, checkout, IA, voz e serviços externos
 servicos/                Busca, WhatsApp e voz
 ```
-
-O mascote de lupa usa o SVG fornecido para o projeto, embutido no componente da interface para permitir o movimento dos olhos. O movimento acompanha apenas o cursor, a lupa permanece imóvel, a piscada original é preservada, telas sensíveis ao toque mantêm os olhos centralizados e `prefers-reduced-motion` deixa o logo estático.
-
-## Módulos disponíveis
-
-- Visão geral, esteira e busca de negócios no Google Maps pelo serviço Busca
-- Prévias de sites e modelos HTML
-- Conversas e integrações de WhatsApp
-- Checkout, cobranças e webhooks
-- Skills, lista negra e API para agentes
-- Custos de IA, transcrição e voz
-- Conta, usuários, sessões e troca de senha
-
-O WhatsApp do DigiBusca usa Baileys. Selecione OpenClaw em **Conexões → IA** e use `openclaw/main`, o ID do agente Cristhian. O envio de mensagens continua passando pelo DigiBusca, e o endpoint do Gateway permanece na rede privada. O token do Gateway equivale a acesso de operador, então mantenha o serviço privado.
 
 ## Comandos
 
