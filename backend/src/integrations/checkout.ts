@@ -2,10 +2,10 @@
 import { createHmac } from "node:crypto";
 
 import { pixCopiaCola } from "@/backend/integrations/pix";
-import { ativo, enderecoPublico, integracao, type Valores } from "@/backend/config/app";
+import { ativo, configGeral, enderecoPublico, integracao, type Valores } from "@/backend/config/app";
 import { aleatorio, iguais } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
-import { EmailIndisponivel, enviarEmail, enviarEmailAdmin, nomeEmpresaEmail } from "@/backend/integrations/email";
+import { EmailIndisponivel, enviarEmail, enviarEmailAdmin } from "@/backend/integrations/email";
 import { moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { brl } from "@/backend/domain/stages";
 
@@ -191,7 +191,7 @@ function dataDaCobranca(data: Date) {
 }
 
 async function enviarLinkPorEmail(c: DadosEmailCobranca, email: string, link: string) {
-  const marca = await nomeEmpresaEmail();
+  const marca = (await configGeral()).nomeSistema;
   const nome = c.nomeCliente?.trim();
   const cumprimento = nome ? `Olá, ${nome}!` : "Olá!";
   const cumprimentoHtml = nome ? `Olá, ${escaparHtml(nome)}!` : "Olá!";
@@ -233,6 +233,7 @@ async function enviarLinkPorEmail(c: DadosEmailCobranca, email: string, link: st
     </div>
     <p style="margin:16px 0 0;color:#777;font-size:12px">Não reconhece? Fale com quem enviou.</p>`,
     textoPlano,
+    marca,
   );
 }
 

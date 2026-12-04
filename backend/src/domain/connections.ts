@@ -170,11 +170,11 @@ export const GRUPOS: Grupo[] = [
       {
         id: "resend",
         nome: "Resend",
-        resumo: "Envia links de acesso e avisos de pagamento.",
+        resumo: "Envia links para trocar a senha e pagar.",
         ondePegar: { texto: "Resend → API Keys", link: "https://resend.com/api-keys" },
         campos: [
           { id: "apiKey", rotulo: "API key", secreto: true, exemplo: "re_…" },
-          { id: "remetente", rotulo: "Nome e e-mail de envio", tipo: "email", exemplo: "Sua empresa <avisos@seudominio.com>", dica: "O nome antes de < > aparece nos e-mails. Use um domínio verificado no Resend." },
+          { id: "remetente", rotulo: "E-mail de envio", tipo: "email", exemplo: "avisos@seudominio.com", dica: "Use um endereço de domínio verificado no Resend." },
         ],
       },
     ],

@@ -165,7 +165,9 @@ export async function resumoIntegracoes() {
         const claro = typeof bruto === "string" && bruto ? ((await decifrar(bruto)) ?? "") : "";
         campos[c.id] = { id: c.id, preenchido: !!claro, mostra: claro ? `••••${claro.slice(-4)}` : "" };
       } else {
-        campos[c.id] = { id: c.id, preenchido: bruto !== "" && bruto !== undefined && bruto !== false, mostra: typeof bruto === "boolean" ? String(bruto) : Array.isArray(bruto) ? bruto.join(", ") : (bruto ?? "") };
+        const valor = typeof bruto === "boolean" ? String(bruto) : Array.isArray(bruto) ? bruto.join(", ") : (bruto ?? "");
+        const mostra = g === "email" && c.id === "remetente" && valor ? valor.match(/<([^<>]+)>/)?.[1]?.trim() || valor : valor;
+        campos[c.id] = { id: c.id, preenchido: bruto !== "" && bruto !== undefined && bruto !== false, mostra };
       }
     }
     r[g].provedores[p] = campos;
@@ -203,12 +205,12 @@ export async function salvarConversa(c: Partial<ConfigConversa>) {
 // ---------------------------------------------------------------- geral
 
 export type ConfigGeral = { nomeSistema: string; appUrl: string; validadePreviaDias: number };
-export const NOME_SISTEMA_PADRAO = "DigiBusca by DigiUP";
+export const NOME_SISTEMA_PADRAO = "DigiBusca";
 export const GERAL_PADRAO: ConfigGeral = { nomeSistema: NOME_SISTEMA_PADRAO, appUrl: "", validadePreviaDias: 30 };
 export async function configGeral() {
   const geral = await lerJson("geral", GERAL_PADRAO);
-  // O valor antigo era o padrão de instalação; manter nomes customizados intactos.
-  return geral.nomeSistema === "DigiBusca" ? { ...geral, nomeSistema: NOME_SISTEMA_PADRAO } : geral;
+  // Remover a marca antiga do valor padrão, mantendo nomes customizados intactos.
+  return geral.nomeSistema === "DigiBusca by DigiUP" ? { ...geral, nomeSistema: NOME_SISTEMA_PADRAO } : geral;
 }
 export async function salvarGeral(c: Partial<ConfigGeral>) {
   await gravar("geral", JSON.stringify({ ...(await configGeral()), ...c }));

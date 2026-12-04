@@ -5,7 +5,7 @@ import { AvisoAtualizacao } from "@/components/updateNotice";
 import "@/styles/global.css";
 
 export default function DigiBuscaApp({ Component, pageProps }: AppProps) {
-  const titulo = typeof pageProps.titulo === "string" ? pageProps.titulo : "DigiBusca by DigiUP";
+  const titulo = typeof pageProps.titulo === "string" ? pageProps.titulo : "DigiBusca";
   return (
     <>
       <Head>

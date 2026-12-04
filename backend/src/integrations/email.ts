@@ -1,30 +1,27 @@
 
-import { ativo } from "@/backend/config/app";
+import { ativo, configGeral, NOME_SISTEMA_PADRAO } from "@/backend/config/app";
 import { db } from "@/backend/data/firestore";
 
-const MARCA_PADRAO_EMAIL = "DigiUP";
+function enderecoDoRemetente(remetente: string) {
+  return remetente.match(/<([^<>]+)>/)?.[1]?.trim() || remetente.trim();
+}
 
-function nomeDoRemetente(remetente: string) {
-  const nome = remetente.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>\s*$/)?.[1]?.trim();
-  return nome || MARCA_PADRAO_EMAIL;
+function nomeSeguro(nome: string) {
+  return nome.replace(/[\u0000-\u001f\u007f<>\"]+/g, " ").trim() || NOME_SISTEMA_PADRAO;
 }
 
 function escaparHtml(texto: string) {
   return texto.replace(/[&<>"']/g, (caractere) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[caractere]!);
 }
 
-export async function nomeEmpresaEmail() {
-  const r = await ativo("email");
-  return nomeDoRemetente(String(r?.valores.remetente || `${MARCA_PADRAO_EMAIL} <onboarding@resend.dev>`));
-}
-
 export class EmailIndisponivel extends Error {}
 
-export async function enviarEmail(para: string, assunto: string, html: string, textoPlano?: string) {
+export async function enviarEmail(para: string, assunto: string, html: string, textoPlano?: string, nomeApp?: string) {
   const r = await ativo("email");
   if (!r?.valores.apiKey) throw new EmailIndisponivel("E-mail não configurado (Conexões → E-mail).");
-  const from = String(r.valores.remetente || `${MARCA_PADRAO_EMAIL} <onboarding@resend.dev>`);
-  const marca = nomeDoRemetente(from);
+  const nome = nomeSeguro(nomeApp || (await configGeral()).nomeSistema);
+  const endereco = enderecoDoRemetente(String(r.valores.remetente || "onboarding@resend.dev"));
+  const from = `${nome} <${endereco}>`;
   const resp = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${r.valores.apiKey}`, "content-type": "application/json" },
@@ -32,8 +29,8 @@ export async function enviarEmail(para: string, assunto: string, html: string, t
       from,
       to: [para],
       subject: assunto,
-      html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#151515;max-width:520px">${html}<p style="color:#777;font-size:13px;margin-top:32px">${escaparHtml(marca)}</p></div>`,
-      ...(textoPlano ? { text: `${textoPlano}\n\n${marca}` } : {}),
+      html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#151515;max-width:520px">${html}<p style="color:#777;font-size:13px;margin-top:32px">${escaparHtml(nome)}</p></div>`,
+      ...(textoPlano ? { text: `${textoPlano}\n\n${nome}` } : {}),
     }),
     signal: AbortSignal.timeout(15_000),
   });

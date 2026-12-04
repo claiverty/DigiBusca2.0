@@ -42,7 +42,7 @@ export async function testarIntegracao(g: GrupoId, p: string, emailDoUsuario: st
     }
     if (g === "busca") return testarBusca(String(v.url), String(v.token));
     if (g === "email") {
-      await enviarEmail(emailDoUsuario, "Teste de e-mail — DigiUP", "<p>Se você recebeu este e-mail, o envio da DigiUP está funcionando.</p>");
+      await enviarEmail(emailDoUsuario, "Teste de e-mail", "<p>Se você recebeu este e-mail, o envio está funcionando.</p>");
       return { ok: true, mensagem: `E-mail de teste enviado para ${emailDoUsuario}.` };
     }
   } catch (e) {
