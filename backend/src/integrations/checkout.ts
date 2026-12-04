@@ -184,15 +184,53 @@ function escaparHtml(texto: string) {
   return texto.replace(/[&<>"']/g, (caractere) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[caractere]!);
 }
 
-async function enviarLinkPorEmail(c: Pick<NovaCobranca, "titulo" | "valor" | "nomeCliente">, email: string, link: string) {
+type DadosEmailCobranca = Pick<NovaCobranca, "titulo" | "descricao" | "valor" | "nomeCliente"> & { expiraEm: Date };
+
+function dataDaCobranca(data: Date) {
+  return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" });
+}
+
+async function enviarLinkPorEmail(c: DadosEmailCobranca, email: string, link: string) {
   const nome = c.nomeCliente?.trim();
-  const cumprimento = nome ? `Olá, ${escaparHtml(nome)}!` : "Olá!";
-  const titulo = escaparHtml(c.titulo);
-  const destino = escaparHtml(link);
+  const cumprimento = nome ? `Olá, ${nome}!` : "Olá!";
+  const cumprimentoHtml = nome ? `Olá, ${escaparHtml(nome)}!` : "Olá!";
+  const tituloHtml = escaparHtml(c.titulo);
+  const descricaoHtml = c.descricao?.trim() ? `<p style="margin:8px 0 0;color:#666;font-size:13px">${escaparHtml(c.descricao.trim())}</p>` : "";
+  const destinoHtml = escaparHtml(link);
+  const valor = brl(c.valor);
+  const validade = dataDaCobranca(c.expiraEm);
+  const tituloAssunto = c.titulo.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 100);
+  const textoPlano = [
+    cumprimento,
+    "Segue o link para pagamento:",
+    `Cobrança: ${c.titulo}`,
+    c.descricao?.trim() ? `Detalhes: ${c.descricao.trim()}` : "",
+    `Valor total: ${valor}`,
+    `Link disponível até: ${validade}`,
+    `Acessar e conferir: ${link}`,
+    "Confira o valor e as formas disponíveis antes de confirmar o pagamento.",
+    "Se não reconhecer esta cobrança, confirme com quem combinou o serviço antes de pagar.",
+  ].filter(Boolean).join("\n\n");
   await enviarEmail(
     email,
-    "Seu link de pagamento — DigiBusca",
-    `<p>${cumprimento}</p><p>Você recebeu um link para concluir o pagamento:</p><p><b>${titulo}</b></p><p>Valor: <b>${brl(c.valor)}</b></p><p><a href="${destino}" style="display:inline-block;background:#111;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Acessar pagamento</a></p><p>Se o botão não abrir, copie este endereço: <a href="${destino}">${destino}</a></p>`,
+    `Link de pagamento: ${tituloAssunto || "sua cobrança"} | DigiBusca`,
+      `<div style="border:1px solid #e5e5e5;border-radius:14px;padding:24px;background:#fff">
+      <p style="margin:0 0 8px;color:#666;font-size:11px;font-weight:700;letter-spacing:1.4px">DIGIBUSCA · PAGAMENTO</p>
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#111">Link para pagamento</h1>
+      <p style="margin:0 0 18px">${cumprimentoHtml} Segue o link para conferir e pagar a cobrança abaixo.</p>
+      <div style="border:1px solid #e5e5e5;border-radius:10px;padding:16px;margin-bottom:18px">
+        <p style="margin:0;color:#666;font-size:12px">Cobrança</p>
+        <p style="margin:3px 0 12px;font-weight:600">${tituloHtml}</p>
+        ${descricaoHtml}
+        <p style="margin:14px 0 0;color:#666;font-size:12px">Valor total</p>
+        <p style="margin:2px 0 0;font-size:22px;font-weight:700">${valor}</p>
+      </div>
+      <p style="margin:0 0 16px;color:#555;font-size:13px">O link fica disponível até ${validade}. Confira o valor e as formas de pagamento na página antes de confirmar.</p>
+      <p style="margin:0 0 16px"><a href="${destinoHtml}" style="display:inline-block;background:#111;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">Conferir cobrança e pagar</a></p>
+      <p style="margin:0;color:#666;font-size:12px">Se preferir, abra este endereço:<br><a href="${destinoHtml}" style="color:#111;word-break:break-all">${destinoHtml}</a></p>
+    </div>
+    <p style="margin:16px 0 0;color:#777;font-size:12px">Se você não reconhece esta cobrança, confirme com quem combinou o serviço antes de pagar.</p>`,
+    textoPlano,
   );
 }
 
@@ -216,6 +254,7 @@ export async function criarCobranca(c: NovaCobranca, req?: Request) {
   const pedido = { ...c, email: c.email?.trim().toLowerCase() || null };
   const token = aleatorio(12).replace(/[^A-Za-z0-9]/g, "").slice(0, 14) + aleatorio(3).replace(/[^A-Za-z0-9]/g, "");
   const base = await enderecoPublico(req);
+  const expiraEm = new Date(Date.now() + (pedido.validadeDias ?? 7) * 86_400_000);
   let criado: Criado;
   if (a.id === "mercadopago") criado = await criarMercadoPago(a.valores, pedido, token, base);
   else if (a.id === "stripe") criado = await criarStripe(a.valores, pedido, token, base);
@@ -235,7 +274,7 @@ export async function criarCobranca(c: NovaCobranca, req?: Request) {
       provedor: a.id,
       negocioId: pedido.negocioId ?? null,
       agenteNome: pedido.agenteNome ?? null,
-      expiraEm: new Date(Date.now() + (pedido.validadeDias ?? 7) * 86_400_000),
+      expiraEm,
       ...criado,
     },
   });
@@ -246,7 +285,7 @@ export async function criarCobranca(c: NovaCobranca, req?: Request) {
   let emailEnvio: ResultadoEnvioCobranca = "sem_destinatario";
   if (pedido.email) {
     try {
-      await enviarLinkPorEmail(pedido, pedido.email, link);
+      await enviarLinkPorEmail({ ...pedido, expiraEm }, pedido.email, link);
       emailEnvio = "enviado";
     } catch (erro) {
       emailEnvio = erro instanceof EmailIndisponivel ? "nao_configurado" : "falhou";

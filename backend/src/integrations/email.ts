@@ -6,7 +6,7 @@ const MARCA_EMAIL = "DigiUP";
 
 export class EmailIndisponivel extends Error {}
 
-export async function enviarEmail(para: string, assunto: string, html: string) {
+export async function enviarEmail(para: string, assunto: string, html: string, textoPlano?: string) {
   const r = await ativo("email");
   if (!r?.valores.apiKey) throw new EmailIndisponivel("E-mail não configurado (Conexões → E-mail).");
   const resp = await fetch("https://api.resend.com/emails", {
@@ -17,6 +17,7 @@ export async function enviarEmail(para: string, assunto: string, html: string) {
       to: [para],
       subject: assunto,
       html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#151515;max-width:520px">${html}<p style="color:#777;font-size:13px;margin-top:32px">${MARCA_EMAIL}</p></div>`,
+      ...(textoPlano ? { text: `${textoPlano}\n\n${MARCA_EMAIL}` } : {}),
     }),
     signal: AbortSignal.timeout(15_000),
   });
