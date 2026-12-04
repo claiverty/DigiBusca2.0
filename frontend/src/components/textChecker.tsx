@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import styles from "./textChecker.module.css";
 
 type Item = { id: string; termo: string; tipo: string; substituicao: string | null };
 
@@ -34,7 +35,7 @@ export function Testador({ itens }: { itens: Item[] }) {
   achados.forEach((m, k) => {
     if (m.ini > cursor) pedacos.push(texto.slice(cursor, m.ini));
     pedacos.push(
-      <mark key={k} className="rounded-[4px] bg-erro-suave px-0.5 text-erro underline decoration-erro/60 decoration-wavy underline-offset-4" title={m.item.substituicao ? `Troque por "${m.item.substituicao}"` : "Proibido"}>
+      <mark key={k} className={`rounded-[4px] px-0.5 ${styles.erro}`} title={m.item.substituicao ? `Troque por "${m.item.substituicao}"` : "Proibido"}>
         {texto.slice(m.ini, m.fim)}
       </mark>,
     );
@@ -43,7 +44,7 @@ export function Testador({ itens }: { itens: Item[] }) {
   pedacos.push(texto.slice(cursor));
 
   return (
-    <div className="grid gap-0 overflow-hidden rounded-[16px] border border-linha bg-superficie shadow-[var(--sombra)] lg:grid-cols-2">
+    <div className={`${styles.checker} grid gap-0 overflow-hidden rounded-[16px] border border-linha bg-superficie shadow-[var(--sombra)] lg:grid-cols-2`}>
       <label className="flex flex-col border-b border-linha p-5 lg:border-b-0 lg:border-r">
         <span className="mb-2 text-[13px] font-semibold text-tinta-2">Cole a mensagem que um agente escreveu</span>
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} className="flex-1 resize-none bg-transparent text-[16px] leading-relaxed outline-none" spellCheck={false} />
@@ -51,7 +52,7 @@ export function Testador({ itens }: { itens: Item[] }) {
       <div className="flex flex-col bg-rebaixo/40 p-5">
         <span className="mb-2 flex items-center justify-between text-[13px] font-semibold text-tinta-2">
           Como o sistema enxerga
-          <span className={`selo ${achados.length ? "selo-erro" : "selo-ok"}`}>{achados.length ? `${achados.length} ${achados.length === 1 ? "bloqueio" : "bloqueios"}` : "pode enviar"}</span>
+          <span className={`selo ${achados.length ? styles.contadorErro : styles.contadorOk}`}>{achados.length ? `${achados.length} ${achados.length === 1 ? "bloqueio" : "bloqueios"}` : "pode enviar"}</span>
         </span>
         <p className="flex-1 whitespace-pre-wrap break-words text-[16px] leading-relaxed">{pedacos}</p>
         {achados.some((a) => a.item.substituicao !== null) && (
@@ -60,7 +61,7 @@ export function Testador({ itens }: { itens: Item[] }) {
               .filter((a) => a.item.substituicao !== null)
               .map((a, k) => (
                 <li key={k} className="rounded-full border border-linha bg-superficie px-3 py-1">
-                  <s className="text-tinta-3">{texto.slice(a.ini, a.fim)}</s> → <b className="font-semibold">{a.item.substituicao}</b>
+                  <s className={styles.removido}>{texto.slice(a.ini, a.fim)}</s> → <b className={`font-semibold ${styles.corrigido}`}>{a.item.substituicao}</b>
                 </li>
               ))}
           </ul>
