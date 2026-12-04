@@ -15,7 +15,7 @@ export function PainelLayout({ dados, children }: { dados: DadosPainel; children
         { href: "/esteira", nome: "Esteira", icone: "esteira" as const },
         { href: "/busca", nome: "Busca", icone: "busca" as const },
         { href: "/conversas", nome: "Conversas", conta: dados.naoLidas, icone: "conversas" as const },
-        { href: "/travas", nome: "Travas", icone: "escudo" as const },
+        { href: "/travas", nome: "Travas", icone: "cadeado" as const },
       ],
     },
     {

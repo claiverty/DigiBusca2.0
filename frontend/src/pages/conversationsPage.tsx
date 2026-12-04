@@ -92,7 +92,7 @@ export default function ConversasPage(props: Props) {
             </div>
           </Gaveta>
           <Link href="/travas" className="btn btn-linha" title="Cada trava liga e desliga sozinha">
-            <Icone nome="escudo" />
+            <Icone nome="cadeado" />
             Travas
           </Link>
           <Gaveta
