@@ -24,6 +24,7 @@ jobs:
   detectar:
     name: Detectar mudanças
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       estaticos: ${{ steps.alvos.outputs.estaticos }}
       backend: ${{ steps.alvos.outputs.backend }}
@@ -120,6 +121,7 @@ jobs:
     needs: detectar
     if: needs.detectar.outputs.estaticos == 'true' || needs.detectar.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v7
@@ -252,6 +254,7 @@ jobs:
       needs.detectar.outputs.backend == 'true' &&
       needs.preparar.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v7
@@ -285,6 +288,10 @@ jobs:
           ssh \
             -i "$RUNNER_TEMP/ssh/id_ed25519" \
             -p "$VPS_PORT" \
+            -o BatchMode=yes \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=4 \
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
@@ -302,6 +309,7 @@ jobs:
       needs.preparar.result == 'success' &&
       (needs.publicar-backend.result == 'success' || needs.publicar-backend.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v7
@@ -334,9 +342,11 @@ jobs:
             --silent \
             --show-error \
             --output /dev/null \
+            --max-time 10 \
             "$BACKEND_ORIGIN/api/health"
 
       - name: Publicar Worker
+        id: publicar
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           BACKEND_ORIGIN: ${{ vars.VPS_BACKEND_ORIGIN }}
@@ -355,10 +365,12 @@ jobs:
           if [[ "$APP_ALTERADO" != "true" ]]; then
             RELEASE_VERSION="$(
               curl --fail --silent --show-error \
+                --max-time 10 \
                 "https://digibusca.digiuptech.com.br/_digibusca/version?run=$GITHUB_RUN_ID" \
               | node -e 'let body = ""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { const version = JSON.parse(body).version; if (typeof version !== "string" || !version.trim()) process.exitCode = 1; else console.log(version); });'
             )"
           fi
+          echo "release_version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
           VERSION_TAG="github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           npx wrangler versions upload \
             --tag "$VERSION_TAG" \
@@ -370,3 +382,47 @@ jobs:
             --percentage 100 \
             --yes \
             --message "GitHub Actions run ${GITHUB_RUN_ID}"
+
+      - name: Confirmar versão e saúde após publicação
+        env:
+          BACKEND_ORIGIN: ${{ vars.VPS_BACKEND_ORIGIN }}
+          EXPECTED_RELEASE_VERSION: ${{ steps.publicar.outputs.release_version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$EXPECTED_RELEASE_VERSION" ]]; then
+            echo "O deploy não informou a versão esperada do Worker." >&2
+            exit 1
+          fi
+
+          confirmado=false
+          for tentativa in $(seq 1 12); do
+            if versao="$(
+              curl --fail --silent --show-error --max-time 10 \
+                "https://digibusca.digiuptech.com.br/_digibusca/version?run=${GITHUB_RUN_ID}-${tentativa}" 2>/dev/null \
+              | node -e 'let body = ""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { try { const version = JSON.parse(body).version; if (typeof version === "string") process.stdout.write(version); } catch {} });' 2>/dev/null
+            )" && [[ "$versao" == "$EXPECTED_RELEASE_VERSION" ]]; then
+              echo "Worker público serve a versão esperada."
+              confirmado=true
+              break
+            fi
+            if [[ "$tentativa" -lt 12 ]]; then sleep 5; fi
+          done
+          if [[ "$confirmado" != "true" ]]; then
+            echo "A versão publicada não foi confirmada no domínio público." >&2
+            exit 1
+          fi
+
+          if [[ -z "$BACKEND_ORIGIN" ]]; then
+            echo "Configure a variável VPS_BACKEND_ORIGIN no GitHub." >&2
+            exit 1
+          fi
+          curl \
+            --retry 5 \
+            --retry-delay 3 \
+            --retry-connrefused \
+            --fail \
+            --silent \
+            --show-error \
+            --max-time 10 \
+            "$BACKEND_ORIGIN/api/health" \
+          | node -e 'let body = ""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { try { if (JSON.parse(body).status !== "ok") throw new Error("status diferente de ok"); } catch (error) { console.error("A API não confirmou saúde:", error.message); process.exitCode = 1; } });'
