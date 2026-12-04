@@ -19,81 +19,121 @@ function validarTentativas(valor, nome) {
   if (!Number.isInteger(valor) || valor < 1) throw new Error(`${nome} precisa ser um inteiro positivo.`);
 }
 
-/** Aguarda a versão do Worker e confirma a saúde da API. Dependências de rede/tempo são injetáveis nos testes. */
+async function consultarComTentativas({
+  criarUrl,
+  validarCorpo,
+  mensagemHttp,
+  tentativas,
+  intervaloMs,
+  timeoutMs,
+  fetchImpl,
+  esperar,
+  headers,
+}) {
+  let ultimoErro = new Error("A resposta não confirmou o estado esperado.");
+
+  for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
+    try {
+      const resposta = await fetchImpl(criarUrl(tentativa), {
+        cache: "no-store",
+        headers,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!resposta.ok) throw new Error(mensagemHttp(resposta.status));
+
+      const corpo = await resposta.json();
+      const erro = validarCorpo(corpo);
+      if (!erro) return { ok: true, tentativas: tentativa };
+      throw new Error(erro);
+    } catch (error) {
+      ultimoErro = error instanceof Error ? error : new Error(String(error));
+    }
+
+    if (tentativa < tentativas) await esperar(intervaloMs);
+  }
+
+  return { ok: false, tentativas, erro: ultimoErro };
+}
+
+/** Confirma em paralelo a versão do Worker e a rota pública até um limite curto. */
 export async function verificarPublicacao({
   versaoEsperada,
   origemPublica = "https://digibusca.digiuptech.com.br",
-  origemBackend,
   idExecucao = "manual",
   fetchImpl = globalThis.fetch,
   esperar = pausar,
-  tentativasVersao = 12,
-  intervaloVersaoMs = 5_000,
-  tentativasApi = 6,
-  intervaloApiMs = 3_000,
-  timeoutMs = 10_000,
+  tentativasVersao = 10,
+  intervaloVersaoMs = 3_000,
+  tentativasApi = 5,
+  intervaloApiMs = 2_000,
+  timeoutMs = 5_000,
 }) {
   if (typeof versaoEsperada !== "string" || !versaoEsperada.trim()) throw new Error("A versão esperada está vazia.");
   if (typeof fetchImpl !== "function") throw new Error("fetch não está disponível para validar a publicação.");
   validarTentativas(tentativasVersao, "tentativasVersao");
   validarTentativas(tentativasApi, "tentativasApi");
   const site = origemHttp(origemPublica, "origemPublica");
-  const backend = origemHttp(origemBackend, "origemBackend");
 
-  let versaoConfirmada = false;
-  for (let tentativa = 1; tentativa <= tentativasVersao; tentativa++) {
-    try {
-      const url = new URL("/_digibusca/version", site);
-      url.searchParams.set("run", `${idExecucao}-${tentativa}`);
-      const resposta = await fetchImpl(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
-      if (resposta.ok) {
-        const corpo = await resposta.json();
-        if (corpo?.version === versaoEsperada) {
-          versaoConfirmada = true;
-          break;
-        }
-      }
-    } catch {
-      // O Worker pode levar alguns segundos para propagar a versão publicada.
-    }
-    if (tentativa < tentativasVersao) await esperar(intervaloVersaoMs);
+  const [versao, api] = await Promise.all([
+    consultarComTentativas({
+      criarUrl: (tentativa) => {
+        const url = new URL("/_digibusca/version", site);
+        url.searchParams.set("run", `${idExecucao}-${tentativa}`);
+        return url;
+      },
+      validarCorpo: (corpo) => corpo?.version === versaoEsperada
+        ? null
+        : `O Worker ainda serve a versão ${corpo?.version || "desconhecida"}.`,
+      mensagemHttp: (status) => `O endpoint da versão respondeu HTTP ${status}.`,
+      tentativas: tentativasVersao,
+      intervaloMs: intervaloVersaoMs,
+      timeoutMs,
+      fetchImpl,
+      esperar,
+    }),
+    consultarComTentativas({
+      criarUrl: () => new URL("/api/health", site),
+      validarCorpo: (corpo) => corpo?.status === "ok" ? null : "A API pública não confirmou status ok.",
+      mensagemHttp: (status) => `A API pública respondeu HTTP ${status}.`,
+      tentativas: tentativasApi,
+      intervaloMs: intervaloApiMs,
+      timeoutMs,
+      fetchImpl,
+      esperar,
+      headers: { accept: "application/json" },
+    }),
+  ]);
+
+  if (!versao.ok) {
+    throw new Error(`A versão esperada não apareceu no domínio público após ${versao.tentativas} tentativas: ${versao.erro.message}`);
+  }
+  if (!api.ok) {
+    throw new Error(`A rota pública da API não ficou saudável após ${api.tentativas} tentativas: ${api.erro.message}`);
   }
 
-  if (!versaoConfirmada) throw new Error("A versão esperada não apareceu no domínio público dentro do tempo limite.");
-
-  let ultimoErro = new Error("A API não confirmou status ok.");
-  for (let tentativa = 1; tentativa <= tentativasApi; tentativa++) {
-    try {
-      const resposta = await fetchImpl(new URL("/api/health", backend), {
-        cache: "no-store",
-        headers: { accept: "application/json" },
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (!resposta.ok) throw new Error(`A API respondeu HTTP ${resposta.status}.`);
-      const corpo = await resposta.json();
-      if (corpo?.status !== "ok") throw new Error("A API não confirmou status ok.");
-      return { versao: versaoEsperada, api: "ok" };
-    } catch (error) {
-      ultimoErro = error instanceof Error ? error : new Error(String(error));
-    }
-    if (tentativa < tentativasApi) await esperar(intervaloApiMs);
-  }
-
-  throw new Error(`A versão foi publicada, mas a API não ficou saudável: ${ultimoErro.message}`);
+  return {
+    versao: versaoEsperada,
+    api: "ok",
+    tentativas: { versao: versao.tentativas, api: api.tentativas },
+  };
 }
 
 async function main() {
-  const resultado = await verificarPublicacao({
-    versaoEsperada: process.env.EXPECTED_RELEASE_VERSION,
-    origemBackend: process.env.BACKEND_ORIGIN,
-    idExecucao: process.env.GITHUB_RUN_ID ?? "manual",
-  });
-  console.log(`Publicação confirmada: ${resultado.versao}; API ${resultado.api}.`);
+  const inicio = Date.now();
+  try {
+    const resultado = await verificarPublicacao({
+      versaoEsperada: process.env.EXPECTED_RELEASE_VERSION,
+      idExecucao: process.env.GITHUB_RUN_ID ?? "manual",
+    });
+    const tempo = ((Date.now() - inicio) / 1_000).toFixed(1);
+    console.log(`Publicação confirmada: ${resultado.versao}; API ${resultado.api}; ${tempo}s; tentativas Worker/API ${resultado.tentativas.versao}/${resultado.tentativas.api}.`);
+  } catch (error) {
+    const tempo = ((Date.now() - inicio) / 1_000).toFixed(1);
+    console.error(`Checagem falhou após ${tempo}s: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main().catch((error) => {
-    console.error(error instanceof Error ? error.message : error);
-    process.exitCode = 1;
-  });
+  main();
 }

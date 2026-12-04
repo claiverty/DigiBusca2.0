@@ -1,0 +1,147 @@
+name: Validar pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  detectar:
+    name: Detectar mudanças
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      estaticos: ${{ steps.alvos.outputs.estaticos }}
+      backend: ${{ steps.alvos.outputs.backend }}
+      imagens: ${{ steps.alvos.outputs.imagens }}
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Classificar mudanças do pull request
+        id: alvos
+        env:
+          EVENTO: pull_request
+          COMMIT_ANTERIOR: ${{ github.event.pull_request.base.sha }}
+          PUBLICAR_BACKEND: "false"
+        run: node scripts/deploy/classifyDeployTargets.mjs
+
+  validar:
+    name: Testes e build
+    needs: detectar
+    if: needs.detectar.outputs.estaticos == 'true' || needs.detectar.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes automatizados
+        run: npm test
+
+      - name: Criar build de produção
+        if: needs.detectar.outputs.estaticos == 'true'
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY || 'ci-build-only' }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'ci-build-only.firebaseapp.com' }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'ci-build-only' }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID || '1:0:web:ci-build-only' }}
+          NEXT_PUBLIC_RELEASE_VERSION: ${{ github.sha }}
+        run: npm run build
+
+      - name: Validar arquivos estáticos para a Cloudflare
+        if: needs.detectar.outputs.estaticos == 'true'
+        run: npm run cloudflare:assets
+
+  validar-imagens:
+    name: Validar imagem ${{ matrix.imagem.nome }}
+    needs: [detectar, validar]
+    if: needs.detectar.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: ${{ fromJSON(needs.detectar.outputs.imagens) }}
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir imagem do sistema
+        if: matrix.imagem.nome == 'sistema'
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.imagem.contexto }}
+          file: ${{ matrix.imagem.arquivo }}
+          tags: ${{ matrix.imagem.tag }}
+          build-args: |
+            NEXT_PUBLIC_FIREBASE_API_KEY=${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY || 'ci-build-only' }}
+            NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'ci-build-only.firebaseapp.com' }}
+            NEXT_PUBLIC_FIREBASE_PROJECT_ID=${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'ci-build-only' }}
+            NEXT_PUBLIC_FIREBASE_APP_ID=${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID || '1:0:web:ci-build-only' }}
+            NEXT_PUBLIC_RELEASE_VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.imagem.cache }}
+
+      - name: Construir imagem de serviço
+        if: matrix.imagem.nome != 'sistema'
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.imagem.contexto }}
+          file: ${{ matrix.imagem.arquivo }}
+          tags: ${{ matrix.imagem.tag }}
+          cache-from: type=gha,scope=${{ matrix.imagem.cache }}
+
+  resultado:
+    name: CI aprovado
+    needs: [detectar, validar, validar-imagens]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirmar resultado das validações
+        env:
+          RESULTADO_DETECCAO: ${{ needs.detectar.result }}
+          RESULTADO_VALIDACAO: ${{ needs.validar.result }}
+          RESULTADO_IMAGENS: ${{ needs.validar-imagens.result }}
+          ESTATICOS: ${{ needs.detectar.outputs.estaticos }}
+          BACKEND: ${{ needs.detectar.outputs.backend }}
+        run: |
+          set -euo pipefail
+          if [[ "$RESULTADO_DETECCAO" != "success" ]]; then
+            echo "A detecção de mudanças falhou." >&2
+            exit 1
+          fi
+          if [[ "$ESTATICOS" == "true" || "$BACKEND" == "true" ]] && [[ "$RESULTADO_VALIDACAO" != "success" ]]; then
+            echo "Os testes ou o build não foram aprovados." >&2
+            exit 1
+          fi
+          if [[ "$BACKEND" == "true" ]] && [[ "$RESULTADO_IMAGENS" != "success" ]]; then
+            echo "A validação de imagens Docker não foi aprovada." >&2
+            exit 1
+          fi
+          echo "Todas as validações aplicáveis foram aprovadas."

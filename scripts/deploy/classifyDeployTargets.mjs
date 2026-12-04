@@ -4,6 +4,12 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SAIDAS = ["estaticos", "backend", "sistema", "busca", "whatsapp", "voz"];
+const IMAGENS = [
+  { alvo: "sistema", nome: "sistema", contexto: ".", arquivo: "./Dockerfile", tag: "digibusca-nextjs-sistema", cache: "digibusca-nextjs-sistema" },
+  { alvo: "busca", nome: "busca", contexto: "servicos/busca", arquivo: "servicos/busca/Dockerfile", tag: "digibusca-nextjs-busca", cache: "digibusca-nextjs-busca" },
+  { alvo: "whatsapp", nome: "whatsapp", contexto: "servicos/whatsapp", arquivo: "servicos/whatsapp/Dockerfile", tag: "digibusca-nextjs-whatsapp", cache: "digibusca-nextjs-whatsapp" },
+  { alvo: "voz", nome: "voz", contexto: "servicos/voz", arquivo: "servicos/voz/Dockerfile", tag: "digibusca-nextjs-voz", cache: "digibusca-nextjs-voz" },
+];
 
 function tudo() {
   return { estaticos: true, backend: true, sistema: true, busca: true, whatsapp: true, voz: true };
@@ -22,7 +28,7 @@ export function classificarMudancas({ evento, arquivos = [], commitAnterior = ""
     return publicarBackend === "true" ? tudo() : alvos;
   }
 
-  if (evento !== "push" || !commitAnterior || /^0+$/.test(commitAnterior)) return tudo();
+  if (!["push", "pull_request"].includes(evento) || !commitAnterior || /^0+$/.test(commitAnterior)) return tudo();
 
   let completo = false;
   for (const arquivo of arquivos) {
@@ -40,7 +46,7 @@ export function classificarMudancas({ evento, arquivos = [], commitAnterior = ""
     } else if (arquivo.startsWith("cloudflare/") || ["wrangler.jsonc", "scripts/cloudflareAssets.mjs"].includes(arquivo)) {
       alvos.estaticos = true;
       alvos.sistema = true;
-    } else if (arquivo === ".github/workflows/deploy.yml") {
+    } else if (arquivo === ".github/workflows/deploy.yml" || (evento === "pull_request" && arquivo.startsWith(".github/workflows/"))) {
       completo = true;
     } else if (arquivo.startsWith("servicos/busca/")) {
       alvos.busca = true;
@@ -71,16 +77,22 @@ function main() {
   const publicarBackend = process.env.PUBLICAR_BACKEND ?? "false";
   let arquivos = [];
 
-  if (evento === "push" && commitAnterior && !/^0+$/.test(commitAnterior)) {
+  if (["push", "pull_request"].includes(evento) && commitAnterior && !/^0+$/.test(commitAnterior)) {
     const sha = process.env.GITHUB_SHA;
-    if (!sha) throw new Error("GITHUB_SHA não está definido para classificar o deploy.");
-    arquivos = execFileSync("git", ["diff", "--name-only", commitAnterior, sha], { encoding: "utf8" })
+    if (!sha) throw new Error("GITHUB_SHA não está definido para classificar as mudanças.");
+    const intervalo = evento === "pull_request" ? `${commitAnterior}...${sha}` : null;
+    const argumentos = intervalo
+      ? ["diff", "--name-only", intervalo]
+      : ["diff", "--name-only", commitAnterior, sha];
+    arquivos = execFileSync("git", argumentos, { encoding: "utf8" })
       .split("\n")
       .filter(Boolean);
   }
 
   const alvos = classificarMudancas({ evento, arquivos, commitAnterior, publicarBackend });
-  const saida = `${SAIDAS.map((nome) => `${nome}=${alvos[nome]}`).join("\n")}\n`;
+  const imagensSelecionadas = IMAGENS.filter((imagem) => alvos[imagem.alvo]).map(({ alvo, ...imagem }) => imagem);
+  const imagens = { include: imagensSelecionadas.length ? imagensSelecionadas : [{ nome: "nenhuma" }] };
+  const saida = `${SAIDAS.map((nome) => `${nome}=${alvos[nome]}`).join("\n")}\nimagens=${JSON.stringify(imagens)}\n`;
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, saida);
   else process.stdout.write(saida);
 }

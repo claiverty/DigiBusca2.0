@@ -28,6 +28,17 @@ test("mudança em um serviço atualiza só o serviço correspondente", () => {
   }
 });
 
+test("pull requests usam a seleção incremental e validam alterações de workflow", () => {
+  assert.deepEqual(
+    classificarMudancas({ evento: "pull_request", commitAnterior, arquivos: ["servicos/voz/src/index.ts"] }),
+    { ...semDeploy, backend: true, voz: true },
+  );
+  assert.deepEqual(
+    classificarMudancas({ evento: "pull_request", commitAnterior, arquivos: [".github/workflows/ci.yml"] }),
+    deployCompleto,
+  );
+});
+
 test("mudanças no backend principal e no Worker selecionam o sistema", () => {
   for (const arquivo of ["backend/src/app.ts", "Dockerfile", "package-lock.json", "wrangler.jsonc", "cloudflare/worker.ts"]) {
     assert.deepEqual(
@@ -63,12 +74,11 @@ test("mudanças combinadas acumulam alvos sem publicar serviços não alterados"
   );
 });
 
-test("checagem de publicação passa quando Worker e API confirmam a versão", async () => {
+test("checagem de publicação passa quando Worker e rota pública confirmam o estado", async () => {
   const chamadas = [];
   const resultado = await verificarPublicacao({
     versaoEsperada: "abc123",
     origemPublica: "https://app.example.com",
-    origemBackend: "https://api.example.com",
     idExecucao: "run-1",
     fetchImpl: async (url) => {
       chamadas.push(String(url));
@@ -77,20 +87,19 @@ test("checagem de publicação passa quando Worker e API confirmam a versão", a
     esperar: async () => assert.fail("não deve esperar quando o serviço está pronto"),
   });
 
-  assert.deepEqual(resultado, { versao: "abc123", api: "ok" });
+  assert.deepEqual(resultado, { versao: "abc123", api: "ok", tentativas: { versao: 1, api: 1 } });
   assert.equal(chamadas.length, 2);
-  assert.match(chamadas[0], /run=run-1-1/);
-  assert.equal(chamadas[1], "https://api.example.com/api/health");
+  assert.ok(chamadas.some((url) => url.includes("/_digibusca/version?run=run-1-1")));
+  assert.ok(chamadas.includes("https://app.example.com/api/health"));
 });
 
-test("checagem aguarda propagação do Worker e recuperação da API", async () => {
+test("checagem aguarda propagação do Worker e recuperação da rota pública", async () => {
   let versoes = 0;
   let saude = 0;
   const esperas = [];
   const resultado = await verificarPublicacao({
     versaoEsperada: "nova",
     origemPublica: "https://app.example.com",
-    origemBackend: "https://api.example.com",
     fetchImpl: async (url) => {
       if (String(url).includes("/_digibusca/version")) return resposta({ version: ++versoes === 1 ? "antiga" : "nova" });
       return ++saude === 1 ? resposta({ status: "starting" }, 503) : resposta({ status: "ok" });
@@ -99,27 +108,33 @@ test("checagem aguarda propagação do Worker e recuperação da API", async () 
     tentativasApi: 2,
   });
 
-  assert.deepEqual(resultado, { versao: "nova", api: "ok" });
-  assert.deepEqual(esperas, [5_000, 3_000]);
+  assert.deepEqual(resultado, { versao: "nova", api: "ok", tentativas: { versao: 2, api: 2 } });
+  assert.deepEqual(esperas.sort((a, b) => a - b), [2_000, 3_000]);
 });
 
-test("checagem falha se a versão pública não converge e não consulta a API", async () => {
-  let chamadas = 0;
+test("checagem falha se a versão pública não converge", async () => {
+  let chamadasVersao = 0;
+  let chamadasApi = 0;
   await assert.rejects(
     verificarPublicacao({
       versaoEsperada: "nova",
       origemPublica: "https://app.example.com",
-      origemBackend: "https://api.example.com",
-      fetchImpl: async () => {
-        chamadas++;
-        return resposta({ version: "antiga" });
+      fetchImpl: async (url) => {
+        if (String(url).includes("/_digibusca/version")) {
+          chamadasVersao++;
+          return resposta({ version: "antiga" });
+        }
+        chamadasApi++;
+        return resposta({ status: "ok" });
       },
       esperar: async () => {},
       tentativasVersao: 3,
+      tentativasApi: 1,
     }),
     /versão esperada não apareceu/,
   );
-  assert.equal(chamadas, 3);
+  assert.equal(chamadasVersao, 3);
+  assert.equal(chamadasApi, 1);
 });
 
 test("checagem falha se a API retorna uma resposta não saudável", async () => {
@@ -127,7 +142,6 @@ test("checagem falha se a API retorna uma resposta não saudável", async () => 
     verificarPublicacao({
       versaoEsperada: "nova",
       origemPublica: "https://app.example.com",
-      origemBackend: "https://api.example.com",
       fetchImpl: async (url) => String(url).includes("/_digibusca/version") ? resposta({ version: "nova" }) : resposta({ status: "degraded" }),
       esperar: async () => {},
       tentativasApi: 1,
@@ -143,7 +157,6 @@ test("checagem repete erros temporários de rede e falhas de leitura da API", as
   const resultado = await verificarPublicacao({
     versaoEsperada: "nova",
     origemPublica: "https://app.example.com",
-    origemBackend: "https://api.example.com",
     fetchImpl: async (url) => {
       if (String(url).includes("/_digibusca/version")) {
         chamadasVersao++;
@@ -159,7 +172,7 @@ test("checagem repete erros temporários de rede e falhas de leitura da API", as
     tentativasApi: 2,
   });
 
-  assert.deepEqual(resultado, { versao: "nova", api: "ok" });
+  assert.deepEqual(resultado, { versao: "nova", api: "ok", tentativas: { versao: 2, api: 2 } });
   assert.equal(chamadasVersao, 2);
   assert.equal(chamadasApi, 2);
   assert.equal(esperas, 2);
@@ -173,7 +186,6 @@ test("checagem rejeita parâmetros de tentativas inválidos", async () => {
   };
   await assert.rejects(verificarPublicacao({
     versaoEsperada: "nova",
-    origemBackend: "https://api.example.com",
     fetchImpl,
     tentativasApi: 0,
   }), /tentativasApi precisa ser um inteiro positivo/);
@@ -186,7 +198,7 @@ test("checagem rejeita origens ausentes ou inválidas antes da rede", async () =
     chamadas++;
     return resposta({});
   };
-  await assert.rejects(verificarPublicacao({ versaoEsperada: "nova", origemBackend: "", fetchImpl }), /origemBackend está vazio/);
-  await assert.rejects(verificarPublicacao({ versaoEsperada: "nova", origemPublica: "ftp://app.example.com", origemBackend: "https://api.example.com", fetchImpl }), /HTTP ou HTTPS/);
+  await assert.rejects(verificarPublicacao({ versaoEsperada: "nova", origemPublica: "", fetchImpl }), /origemPublica está vazio/);
+  await assert.rejects(verificarPublicacao({ versaoEsperada: "nova", origemPublica: "ftp://app.example.com", fetchImpl }), /HTTP ou HTTPS/);
   assert.equal(chamadas, 0);
 });
