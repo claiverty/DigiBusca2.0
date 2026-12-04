@@ -105,8 +105,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix:
-        imagem: ${{ fromJSON(needs.detectar.outputs.imagens) }}
+      matrix: ${{ fromJSON(needs.detectar.outputs.imagens) }}
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v7
