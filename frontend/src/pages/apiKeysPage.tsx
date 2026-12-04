@@ -30,7 +30,7 @@ export default function ChavesPage({ chaves, base, prompt, areas }: Props) {
           {chaves.length ? (
             <ul className="escalonado flex flex-col gap-3">
               {chaves.map((c) => (
-                <li key={c.id} className={`caixa hachura flex items-center gap-4 p-4 ${c.ativa ? "" : "opacity-50"}`}>
+                <li key={c.id} className={`caixa flex items-center gap-4 p-4 ${c.ativa ? "" : "opacity-50"}`}>
                   <span className="icone-chip">
                     <Icone nome="robo" className="h-5 w-5" />
                   </span>

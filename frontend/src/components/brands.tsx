@@ -30,31 +30,31 @@ const ICONES: Record<string, SimpleIcon> = {
 };
 
 const SIGLAS: Record<string, { sigla: string; cor: string }> = {
-  mamaevireidev: { sigla: "mvd", cor: "#1677d4" },
-  deidegraca: { sigla: "dg", cor: "#e4572e" },
-  asaas: { sigla: "as", cor: "#0030b9" },
-  evolution: { sigla: "Ev", cor: "#0e7490" },
-  zapi: { sigla: "Z", cor: "#1f2937" },
-  openai: { sigla: "AI", cor: "#10a37f" },
-  groq: { sigla: "gq", cor: "#f55036" },
-  compativel: { sigla: "</>", cor: "#475467" },
-  openclaw: { sigla: "OC", cor: "#ef6c3b" },
-  local: { sigla: "BR", cor: "#15803d" },
+  mamaevireidev: { sigla: "mvd", cor: "var(--tinta)" },
+  deidegraca: { sigla: "dg", cor: "var(--tinta)" },
+  asaas: { sigla: "as", cor: "var(--tinta)" },
+  evolution: { sigla: "Ev", cor: "var(--tinta)" },
+  zapi: { sigla: "Z", cor: "var(--tinta)" },
+  openai: { sigla: "AI", cor: "var(--tinta)" },
+  groq: { sigla: "gq", cor: "var(--tinta)" },
+  compativel: { sigla: "</>", cor: "var(--tinta)" },
+  openclaw: { sigla: "OC", cor: "var(--tinta)" },
+  local: { sigla: "BR", cor: "var(--tinta)" },
 };
 
-/** Ladrilho branco com o símbolo da marca na cor dela. */
+/** Ladrilho neutro com o símbolo monocromático da marca. */
 export function LogoMarca({ id, tamanho = 40, titulo }: { id: string; tamanho?: number; titulo?: string }) {
   const ic = ICONES[id];
   const raio = Math.round(tamanho * 0.28);
   if (!ic) {
-    const s = SIGLAS[id] ?? { sigla: id.slice(0, 2), cor: "#475467" };
+    const s = SIGLAS[id] ?? { sigla: id.slice(0, 2), cor: "var(--tinta)" };
     return (
-      <span title={titulo} aria-hidden={!titulo} className="display grid shrink-0 place-items-center font-semibold text-white" style={{ width: tamanho, height: tamanho, borderRadius: raio, background: s.cor, fontSize: tamanho * 0.36 }}>
+      <span title={titulo} aria-hidden={!titulo} className="display grid shrink-0 place-items-center font-semibold text-acao-texto" style={{ width: tamanho, height: tamanho, borderRadius: raio, background: s.cor, fontSize: tamanho * 0.36 }}>
         {s.sigla}
       </span>
     );
   }
-  const cor = ic.hex === "000000" || ic.hex === "191919" || ic.hex === "181717" ? "var(--tinta)" : `#${ic.hex}`;
+  const cor = "var(--tinta)";
   return (
     <span title={titulo ?? ic.title} className="grid shrink-0 place-items-center bg-superficie shadow-[inset_0_0_0_1px_var(--linha),var(--sombra)]" style={{ width: tamanho, height: tamanho, borderRadius: raio }}>
       <svg viewBox="0 0 24 24" width={tamanho * 0.52} height={tamanho * 0.52} fill={cor} role="img" aria-label={ic.title}>

@@ -43,7 +43,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                 setSobre(null);
                 soltar(ev.dataTransfer.getData("text/plain"), e.id);
               }}
-              className={`hachura hachura-cheia flex min-h-[64vh] flex-col rounded-[16px] border p-2.5 transition-colors ${sobre === e.id ? "border-acao bg-acao-suave" : "border-transparent bg-rebaixo/60"}`}
+              className={`flex min-h-[64vh] flex-col rounded-[16px] border p-2.5 transition-colors ${sobre === e.id ? "border-acao bg-acao-suave" : "border-transparent bg-rebaixo/60"}`}
             >
               <header className="flex items-center justify-between px-1.5 pb-3 pt-1.5">
                 <h2 className="flex items-center gap-2 text-[14px]">

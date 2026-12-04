@@ -203,8 +203,13 @@ export async function salvarConversa(c: Partial<ConfigConversa>) {
 // ---------------------------------------------------------------- geral
 
 export type ConfigGeral = { nomeSistema: string; appUrl: string; validadePreviaDias: number };
-export const GERAL_PADRAO: ConfigGeral = { nomeSistema: "DigiBusca", appUrl: "", validadePreviaDias: 30 };
-export const configGeral = () => lerJson("geral", GERAL_PADRAO);
+export const NOME_SISTEMA_PADRAO = "DigiBusca by DigiUP";
+export const GERAL_PADRAO: ConfigGeral = { nomeSistema: NOME_SISTEMA_PADRAO, appUrl: "", validadePreviaDias: 30 };
+export async function configGeral() {
+  const geral = await lerJson("geral", GERAL_PADRAO);
+  // O valor antigo era o padrão de instalação; manter nomes customizados intactos.
+  return geral.nomeSistema === "DigiBusca" ? { ...geral, nomeSistema: NOME_SISTEMA_PADRAO } : geral;
+}
 export async function salvarGeral(c: Partial<ConfigGeral>) {
   await gravar("geral", JSON.stringify({ ...(await configGeral()), ...c }));
 }

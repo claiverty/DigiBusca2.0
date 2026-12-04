@@ -139,7 +139,7 @@ export function Escrever({
             <span className="num w-10 shrink-0 text-[14px] tabular-nums">{mmss(g.segundos)}</span>
             <Ondas nivel={g.nivel} />
           </div>
-          <button type="button" onClick={mandarGravacao} aria-label="Enviar áudio" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--wa-verde)] text-[var(--wa-verde-texto)] active:scale-95">
+          <button type="button" onClick={mandarGravacao} aria-label="Enviar áudio" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--wa-acao)] text-[var(--wa-acao-texto)] active:scale-95">
             <SendHorizontal className="h-[18px] w-[18px]" />
           </button>
         </div>
@@ -167,7 +167,7 @@ export function Escrever({
                 <Sparkles className={`h-5 w-5 ${ocupado ? "animate-pulse" : ""}`} />
               </button>
             )}
-            <div className={`flex min-w-0 flex-1 items-end rounded-[22px] bg-superficie px-4 py-2.5 shadow-[0_1px_0.5px_rgba(11,20,26,0.1)] ${modo === "ia" ? "focus-within:shadow-[0_0_0_2px_var(--wa-ia)]" : "focus-within:shadow-[0_0_0_2px_var(--wa-verde)]"}`}>
+            <div className={`flex min-w-0 flex-1 items-end rounded-[22px] bg-superficie px-4 py-2.5 shadow-[0_1px_0.5px_rgba(0,0,0,0.1)] ${modo === "ia" ? "focus-within:shadow-[0_0_0_2px_var(--wa-ia)]" : "focus-within:shadow-[0_0_0_2px_var(--wa-acao)]"}`}>
               <textarea
                 ref={area}
                 name={modo === "ia" ? "instrucao" : "texto"}
@@ -196,7 +196,7 @@ export function Escrever({
               </button>
             )}
             {vazio && modo === "escrever" ? (
-              <button type="button" onClick={() => void g.iniciar()} disabled={ocupado} aria-label="Gravar áudio" title="Gravar áudio" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--wa-verde)] text-[var(--wa-verde-texto)] active:scale-95 disabled:opacity-50">
+              <button type="button" onClick={() => void g.iniciar()} disabled={ocupado} aria-label="Gravar áudio" title="Gravar áudio" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--wa-acao)] text-[var(--wa-acao-texto)] active:scale-95 disabled:opacity-50">
                 {ocupado ? <Square className="h-4 w-4 animate-pulse" /> : <Mic className="h-[19px] w-[19px]" />}
               </button>
             ) : (
@@ -233,7 +233,7 @@ function BotaoEnviar({ ia }: { ia: boolean }) {
   return (
     <BotaoFormStatus>
       {(pendente) => (
-        <button type="submit" disabled={pendente} aria-label={ia ? "A IA escreve e manda" : "Enviar"} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95 disabled:opacity-50 ${ia ? "bg-[var(--wa-ia)] text-white" : "bg-[var(--wa-verde)] text-[var(--wa-verde-texto)]"}`}>
+        <button type="submit" disabled={pendente} aria-label={ia ? "A IA escreve e manda" : "Enviar"} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95 disabled:opacity-50 ${ia ? "bg-[var(--wa-ia)] text-[var(--wa-acao-texto)]" : "bg-[var(--wa-acao)] text-[var(--wa-acao-texto)]"}`}>
           {ia ? <Sparkles className={`h-[18px] w-[18px] ${pendente ? "animate-spin" : ""}`} /> : <SendHorizontal className={`h-[18px] w-[18px] ${pendente ? "animate-pulse" : ""}`} />}
         </button>
       )}

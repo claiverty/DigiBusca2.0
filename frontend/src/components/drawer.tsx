@@ -65,7 +65,7 @@ export function Gaveta({
         aberta &&
         createPortal(
           <div className="fixed inset-0 z-50">
-            <button className={`${saindo ? "fundo-sai" : "fundo-entra"} absolute inset-0 bg-[#0b0e0c]/35 backdrop-blur-[2px]`} aria-label="Fechar" onClick={fechar} tabIndex={-1} />
+            <button className={`${saindo ? "fundo-sai" : "fundo-entra"} absolute inset-0 bg-black/35 backdrop-blur-[2px]`} aria-label="Fechar" onClick={fechar} tabIndex={-1} />
             <div
               ref={painel}
               id={id}

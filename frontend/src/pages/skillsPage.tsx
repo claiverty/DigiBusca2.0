@@ -52,7 +52,7 @@ export default function SkillsPage({ skills, repoPadrao, leitura }: Props) {
         {skills.map((skill) => {
           const { numero, nome: nomeLegivel } = legivel(skill.slug);
           const nome = skill.nome || nomeLegivel;
-          return <li key={skill.id} className={`caixa caixa-viva hachura group relative flex flex-col p-5 ${skill.ativa ? "" : "opacity-60"}`}>
+          return <li key={skill.id} className={`caixa caixa-viva group relative flex flex-col p-5 ${skill.ativa ? "" : "opacity-60"}`}>
             <div className="flex items-start justify-between gap-3">
               <span className="icone-chip h-11 w-11 rounded-[14px]"><Icone nome={iconeDaSkill(skill.slug, skill.descricao)} className="h-5 w-5" /></span>
               <Interruptor ligado={skill.ativa} acao={alternarSkill.bind(null, skill.id, !skill.ativa)} rotulo={`Ligar ${nome}`} />

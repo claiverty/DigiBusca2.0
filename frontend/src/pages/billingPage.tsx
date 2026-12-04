@@ -65,17 +65,17 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
       />
 
       <section className="escalonado mb-8 grid gap-4 sm:grid-cols-3">
-        <div className="caixa hachura p-5">
+        <div className="caixa p-5">
           <p className="rotulo">Recebido</p>
           <p className="num mt-2 text-[30px] font-medium leading-none text-ok">{brl(pagas._sum.valor ?? 0)}</p>
           <p className="mt-2 text-[13px] text-tinta-3">{pagas._count._all} {pagas._count._all === 1 ? "pagamento" : "pagamentos"}</p>
         </div>
-        <div className="caixa hachura p-5">
+        <div className="caixa p-5">
           <p className="rotulo">Em aberto</p>
           <p className="num mt-2 text-[30px] font-medium leading-none">{brl(abertas._sum.valor ?? 0)}</p>
           <p className="mt-2 text-[13px] text-tinta-3">{abertas._count._all} {abertas._count._all === 1 ? "link no ar" : "links no ar"}</p>
         </div>
-        <div className="caixa hachura p-5">
+        <div className="caixa p-5">
           <p className="rotulo">Viram pagamento</p>
           <p className="num mt-2 text-[30px] font-medium leading-none">{conversao}%</p>
           <p className="mt-2 text-[13px] text-tinta-3">dos links criados</p>

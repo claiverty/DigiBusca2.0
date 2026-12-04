@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Resultado } from "@/backend/application/result";
 import { novaChave } from "@/backend/http/api";
-import { salvarGeral } from "@/backend/config/app";
+import { NOME_SISTEMA_PADRAO, salvarGeral } from "@/backend/config/app";
 import { conferirSenha, hashSenha } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
 import { checarTexto, limparTexto } from "@/backend/application/blacklist";
@@ -210,7 +210,7 @@ export async function salvarSistema(_: Resultado, f: FormData): Promise<Resultad
   await exigirUsuario();
   const appUrl = t(f, "appUrl").replace(/\/+$/, "");
   if (appUrl && !/^https?:\/\/[^\s]+$/.test(appUrl)) return { ok: false, mensagem: "Endereço público inválido (comece com https://)." };
-  await salvarGeral({ nomeSistema: t(f, "nomeSistema") || "DigiBusca", appUrl, validadePreviaDias: Math.min(365, Math.max(1, Number(t(f, "validade")) || 30)) });
+  await salvarGeral({ nomeSistema: t(f, "nomeSistema") || NOME_SISTEMA_PADRAO, appUrl, validadePreviaDias: Math.min(365, Math.max(1, Number(t(f, "validade")) || 30)) });
   return { ok: true, mensagem: "Sistema salvo." };
 }
 

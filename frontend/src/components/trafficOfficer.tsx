@@ -17,7 +17,7 @@ export function Policial({ className = "" }: { className?: string }) {
           <circle cx="3.5" cy="3.5" r="2.55" style={{ fill: "var(--tinta)" }} />
         </pattern>
         <pattern id="pt-ouro" width="6" height="6" patternUnits="userSpaceOnUse">
-          <circle cx="3" cy="3" r="2.2" fill="#e3ad35" />
+          <circle cx="3" cy="3" r="2.2" fill="#ffffff" />
         </pattern>
 
         {/* farda: corpo, braço, quepe — sem rosto nem mão */}

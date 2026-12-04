@@ -28,7 +28,7 @@ export default function ConexoesPage({ grupos, grupoId, p, resumo, webhooks }: P
               href={`/conexoes?g=${x.id}`}
               aria-current={sel ? "page" : undefined}
               title={`${x.nome}: ${nomeEmUso ?? "não ligado"}`}
-              className={`caixa caixa-viva hachura flex min-w-0 flex-col gap-3 p-4 ${sel ? "border-tinta bg-tinta text-fundo hover:border-tinta" : ""}`}
+              className={`caixa caixa-viva flex min-w-0 flex-col gap-3 p-4 ${sel ? "border-tinta bg-tinta text-fundo hover:border-tinta" : ""}`}
             >
               <span className={`icone-chip h-9 w-9 ${sel ? "bg-white/10 text-fundo" : ""}`}>
                 <Icone nome={ICONE[x.id]} className="h-[18px] w-[18px]" />

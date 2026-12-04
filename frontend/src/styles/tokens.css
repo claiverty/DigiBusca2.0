@@ -1,6 +1,6 @@
 /*
  * DigiBusca — tokens de interface.
- * A identidade usa preto, branco e tons neutros; cores de estado ficam reservadas a feedback funcional.
+ * A interface usa preto, branco e tons neutros, inclusive nos estados de feedback.
  */
 :root {
   --menu: 264px;
@@ -16,19 +16,18 @@
   --acao-forte: #000000;
   --acao-suave: #efefef;
   --acao-texto: #ffffff;
-  --ok: #15803d;
-  --ok-suave: #e7f5ec;
-  --alerta: #a15c07;
-  --alerta-suave: #fdf3e3;
-  --erro: #c0262d;
-  --erro-suave: #fdecec;
+  --ok: #222222;
+  --ok-suave: #ebebeb;
+  --alerta: #555555;
+  --alerta-suave: #f0f0f0;
+  --erro: #111111;
+  --erro-suave: #e8e8e8;
   --info: #111111;
   --info-suave: #ededed;
   --foco: #111111;
   --sombra: 0 1px 1px rgba(0, 0, 0, 0.03), 0 2px 6px -2px rgba(0, 0, 0, 0.05);
   --sombra-alta: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.16);
   --sombra-gaveta: -24px 0 64px -24px rgba(0, 0, 0, 0.28);
-  --hachura: rgba(0, 0, 0, 0.07);
   color-scheme: light;
 }
 
@@ -46,19 +45,18 @@
     --acao-forte: #ffffff;
     --acao-suave: #272727;
     --acao-texto: #101010;
-    --ok: #4ade80;
-    --ok-suave: #13251a;
-    --alerta: #f0b45a;
-    --alerta-suave: #2a2112;
-    --erro: #f38b8b;
-    --erro-suave: #2e1617;
+    --ok: #e6e6e6;
+    --ok-suave: #303030;
+    --alerta: #bdbdbd;
+    --alerta-suave: #303030;
+    --erro: #ffffff;
+    --erro-suave: #383838;
     --info: #f3f3f3;
     --info-suave: #272727;
     --foco: #f3f3f3;
     --sombra: 0 1px 0 rgba(255, 255, 255, 0.02) inset;
     --sombra-alta: 0 16px 40px -16px rgba(0, 0, 0, 0.6);
     --sombra-gaveta: -24px 0 64px -16px rgba(0, 0, 0, 0.7);
-    --hachura: rgba(255, 255, 255, 0.07);
     color-scheme: dark;
   }
 }
@@ -75,19 +73,18 @@
   --acao-forte: #ffffff;
   --acao-suave: #272727;
   --acao-texto: #101010;
-  --ok: #4ade80;
-  --ok-suave: #13251a;
-  --alerta: #f0b45a;
-  --alerta-suave: #2a2112;
-  --erro: #f38b8b;
-  --erro-suave: #2e1617;
+  --ok: #e6e6e6;
+  --ok-suave: #303030;
+  --alerta: #bdbdbd;
+  --alerta-suave: #303030;
+  --erro: #ffffff;
+  --erro-suave: #383838;
   --info: #f3f3f3;
   --info-suave: #272727;
   --foco: #f3f3f3;
   --sombra: 0 1px 0 rgba(255, 255, 255, 0.02) inset;
   --sombra-alta: 0 16px 40px -16px rgba(0, 0, 0, 0.6);
   --sombra-gaveta: -24px 0 64px -16px rgba(0, 0, 0, 0.7);
-  --hachura: rgba(255, 255, 255, 0.07);
   color-scheme: dark;
 }
 

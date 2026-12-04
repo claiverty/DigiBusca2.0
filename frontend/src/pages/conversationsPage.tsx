@@ -175,10 +175,10 @@ export default function ConversasPage(props: Props) {
         {/* lista */}
         <aside className={`flex min-h-0 flex-col border-linha lg:border-r ${aberta ? "hidden lg:flex" : "flex"}`}>
           <div className="flex items-center gap-1 border-b border-linha p-2">
-            <Link href="/conversas" className={`flex-1 rounded-lg px-2 py-2 text-center text-[13px] font-semibold ${!todas ? "bg-[var(--wa-verde)]/15 text-[var(--wa-ok)]" : "text-tinta-3 hover:bg-rebaixo"}`}>
-              Prospecção{totalNovas ? <span className="num ml-1.5 rounded-full bg-[var(--wa-verde)] px-1.5 text-[11px] text-[var(--wa-verde-texto)]">{totalNovas}</span> : null}
+            <Link href="/conversas" className={`flex-1 rounded-lg px-2 py-2 text-center text-[13px] font-semibold ${!todas ? "bg-[var(--wa-acao)]/10 text-tinta" : "text-tinta-3 hover:bg-rebaixo"}`}>
+              Prospecção{totalNovas ? <span className="num ml-1.5 rounded-full bg-[var(--wa-acao)] px-1.5 text-[11px] text-[var(--wa-acao-texto)]">{totalNovas}</span> : null}
             </Link>
-            <Link href="/conversas?ver=todas" title="Todas as conversas do número, inclusive de quem não está na esteira" className={`flex-1 rounded-lg px-2 py-2 text-center text-[13px] font-semibold ${todas ? "bg-[var(--wa-verde)]/15 text-[var(--wa-ok)]" : "text-tinta-3 hover:bg-rebaixo"}`}>
+            <Link href="/conversas?ver=todas" title="Todas as conversas do número, inclusive de quem não está na esteira" className={`flex-1 rounded-lg px-2 py-2 text-center text-[13px] font-semibold ${todas ? "bg-[var(--wa-acao)]/10 text-tinta" : "text-tinta-3 hover:bg-rebaixo"}`}>
               Todas as conversas{totalAvulsas ? <span className="num ml-1.5 text-[11px] opacity-70">+{totalAvulsas}</span> : null}
             </Link>
           </div>
@@ -219,7 +219,7 @@ export default function ConversasPage(props: Props) {
                         <span className={`min-w-0 flex-1 truncate text-[13.5px] ${novo ? "text-tinta" : "text-tinta-3"}`}>{x.previa}</span>
                         {x.rascunho && <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--wa-ia)]" aria-label="rascunho da IA" />}
                         {x.pausada && <Pause className="h-3.5 w-3.5 shrink-0 text-alerta" aria-label="parada" />}
-                        {novo && <span className="num grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[var(--wa-verde)] px-1.5 text-[11px] font-bold text-[var(--wa-verde-texto)]">{x.naoLidas}</span>}
+                        {novo && <span className="num grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-[var(--wa-acao)] px-1.5 text-[11px] font-bold text-[var(--wa-acao-texto)]">{x.naoLidas}</span>}
                       </span>
                     </span>
                   </Link>
@@ -317,7 +317,7 @@ export default function ConversasPage(props: Props) {
               </span>
               <p className="display text-[20px]">Escolha uma conversa</p>
               <p className="text-[14px] text-tinta-3">
-                As respostas novas ficam com a bolinha verde. Áudio chega com o texto embaixo, resposta automática ganha etiqueta, e o ícone <Sparkles className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden /> identifica o que a IA escreveu.
+                As respostas novas ficam com o marcador monocromático. Áudio chega com o texto embaixo, resposta automática ganha etiqueta, e o ícone <Sparkles className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden /> identifica o que a IA escreveu.
               </p>
               <div className="mt-1 flex flex-wrap justify-center gap-2">
                 <Link href="/esteira" className="btn btn-linha">

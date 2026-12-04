@@ -10,7 +10,7 @@ type Props = Awaited<ReturnType<typeof carregarInstalacao>>;
 
 export default function InstalacaoPage(_props: Props) {
   return <div className={styles.conteudo}>{(
-    <TelaAcesso nomeSistema="DigiBusca" titulo="Criar sua conta" sub={<>Crie o acesso inicial. Depois você configura checkout, WhatsApp, Busca e e-mail, um por vez, e pode pular qualquer um.</>}>
+    <TelaAcesso nomeSistema="DigiBusca by DigiUP" titulo="Criar sua conta" sub={<>Crie o acesso inicial. Depois você configura checkout, WhatsApp, Busca e e-mail, um por vez, e pode pular qualquer um.</>}>
       <Form acao={instalar} className="flex flex-col gap-4">
         <Campo rotulo="Seu nome">
           <input name="nome" className="campo" autoComplete="name" required />
@@ -22,7 +22,7 @@ export default function InstalacaoPage(_props: Props) {
           <input name="senha" type="password" className="campo" autoComplete="new-password" minLength={8} required />
         </Campo>
         <Campo rotulo="Nome do sistema" dica="Aparece no menu e na tela de entrada. Os e-mails usam DigiUP. Pode trocar depois.">
-          <input name="sistema" className="campo" placeholder="DigiBusca" maxLength={40} />
+          <input name="sistema" className="campo" placeholder="DigiBusca by DigiUP" maxLength={40} />
         </Campo>
         <Enviar className="btn btn-acao btn-lg mt-2">Criar conta e continuar</Enviar>
         <div className="flex items-center gap-3 text-[12px] text-tinta-3" aria-hidden="true"><span className="h-px flex-1 bg-linha" />ou<span className="h-px flex-1 bg-linha" /></div>

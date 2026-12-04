@@ -118,8 +118,8 @@ export function dataHora(d: Date | string | null | undefined) {
   return new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-/** Iniciais num quadrado colorido pelo nome (sempre a mesma cor para o mesmo negócio). */
-const TONS = ["#3e63dd", "#475467", "#6e56cf", "#0e7490", "#b4235a", "#a15c07", "#5b6b85", "#4f6b8a"];
+/** Iniciais num quadrado monocromático, estável para cada negócio. */
+const TONS = ["#111111", "#262626", "#3a3a3a", "#4f4f4f", "#666666", "#303030", "#595959", "#202020"];
 export function Avatar({ nome, tamanho = 40 }: { nome: string; tamanho?: number }) {
   let h = 0;
   for (const c of nome) h = (h * 31 + c.charCodeAt(0)) | 0;

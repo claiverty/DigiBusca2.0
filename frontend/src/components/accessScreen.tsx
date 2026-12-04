@@ -18,7 +18,7 @@ export function TelaAcesso({ nomeSistema, titulo, sub, children }: { nomeSistema
           <div>
             <div className="mb-8 flex items-center gap-3">
               <Mascote tamanho={54} ladrilho />
-              <span className="display text-[22px] tracking-[-0.035em]">DigiBusca</span>
+              <span className="display text-[22px] tracking-[-0.035em]">{nomeSistema}</span>
             </div>
             <p className="sobrelinha mb-3">Busca, conversa e resultado</p>
             <p className="display max-w-[18ch] text-[44px] leading-[1.02] xl:text-[56px]">Cada oportunidade, no seu devido lugar.</p>
@@ -49,7 +49,7 @@ export function TelaAcesso({ nomeSistema, titulo, sub, children }: { nomeSistema
           {sub && <p className="mt-2 text-[14px] text-tinta-3">{sub}</p>}
           <div className="mt-7">{children}</div>
         </div>
-        <p className="text-center text-[12px] text-tinta-3">DigiBusca · prospecção em um só lugar</p>
+        <p className="text-center text-[12px] text-tinta-3">{nomeSistema} · prospecção em um só lugar</p>
       </main>
     </div>
   );

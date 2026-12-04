@@ -47,7 +47,7 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section className="caixa hachura p-6 sm:p-7">
+        <section className="caixa p-6 sm:p-7">
           <div className="mb-6 flex items-baseline justify-between gap-4"><h2 className="text-[19px]">Funil da semana</h2><span className="text-[13px] text-tinta-3">últimos 7 dias</span></div>
           <ol className="flex flex-col gap-4">
             {funil.map((item, i) => {
@@ -68,7 +68,7 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
 
         <section>
           <h2 className="mb-4 text-[19px]">O que fazer agora</h2>
-          <ul className="escalonado flex flex-col gap-3">{acoes.map((acao) => <li key={acao.titulo}><Link href={acao.href} className={`caixa caixa-viva hachura flex items-center gap-4 p-4 ${acao.destaque ? "border-acao/40 bg-acao-suave/50" : ""}`}><span className={`icone-chip ${acao.destaque ? "bg-acao text-acao-texto" : ""}`}><Icone nome={acao.icone} className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="display block text-[16px]">{acao.titulo}</span><span className="block truncate text-[13px] text-tinta-3">{acao.texto}</span></span><ArrowRight className="h-4 w-4 shrink-0 text-tinta-3" /></Link></li>)}</ul>
+          <ul className="escalonado flex flex-col gap-3">{acoes.map((acao) => <li key={acao.titulo}><Link href={acao.href} className={`caixa caixa-viva flex items-center gap-4 p-4 ${acao.destaque ? "border-acao/40 bg-acao-suave/50" : ""}`}><span className={`icone-chip ${acao.destaque ? "bg-acao text-acao-texto" : ""}`}><Icone nome={acao.icone} className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="display block text-[16px]">{acao.titulo}</span><span className="block truncate text-[13px] text-tinta-3">{acao.texto}</span></span><ArrowRight className="h-4 w-4 shrink-0 text-tinta-3" /></Link></li>)}</ul>
         </section>
       </div>
 

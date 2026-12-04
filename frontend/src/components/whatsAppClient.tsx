@@ -146,12 +146,12 @@ export function Rascunho({ id, texto, motivo, tokens, temVoz }: { id: string; te
         {motivo && <p className="px-1 text-[12px] text-[var(--wa-meta)]">{motivo}</p>}
         {enviarR && !enviarR.ok && <p className="px-1 pt-1 text-[12px] text-erro">{enviarR.mensagem}</p>}
         <div className="mt-2 flex items-center gap-2">
-          <button className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--wa-verde)] text-[14px] font-bold text-[var(--wa-verde-texto)] hover:brightness-95">
+          <button className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--wa-acao)] text-[14px] font-bold text-[var(--wa-acao-texto)] hover:brightness-95">
             <Check className="h-4 w-4" /> Enviar
           </button>
           {temVoz && (
             <label className="flex items-center gap-1.5 text-[12px] text-[var(--wa-selo-texto)]">
-              <input type="checkbox" name="audio" value="1" className="accent-[var(--wa-verde)]" /> em áudio
+              <input type="checkbox" name="audio" value="1" className="accent-[var(--wa-acao)]" /> em áudio
             </label>
           )}
           <button formAction={descartar} aria-label="Descartar rascunho" className="grid h-9 w-9 place-items-center rounded-full border border-[var(--wa-borda)] text-[var(--wa-selo-texto)] hover:bg-black/5">

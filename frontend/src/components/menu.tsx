@@ -66,9 +66,8 @@ export function Menu({
 
   const conteudo = (mini: boolean) => (
     <>
-      {/* brilho e hachura do fundo */}
+      {/* brilho do fundo */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_40%_at_0%_0%,var(--info-suave),transparent_60%),linear-gradient(180deg,var(--superficie),var(--fundo)_55%)]" />
-      <div aria-hidden className="hachura hachura-cheia pointer-events-none absolute inset-x-0 top-0 -z-10 h-[340px]" />
 
       <div className={`flex h-[72px] shrink-0 items-center gap-3 ${mini ? "justify-center px-0" : "px-5"}`}>
         <Mascote tamanho={mini ? 36 : 38} ladrilho />

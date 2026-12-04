@@ -5,7 +5,7 @@ import { BotaoTranscrever, PlayerAudio } from "@/components/whatsAppClient";
 
 /**
  * Peças da conversa no formato do WhatsApp (o mesmo do pega-oferta): fundo
- * bege/escuro, balão verde para o que saiu, branco para o que chegou, hora e
+ * em tons de cinza, balão cinza para o que saiu, escuro para o que chegou, hora e
  * ✓✓ no canto, nota de voz com player e a transcrição embaixo. Resposta
  * automática ganha a etiqueta da Korely; o que a IA escreveu ganha a dela.
  */
@@ -95,7 +95,7 @@ export function Balao({ m, primeiraDoGrupo }: { m: MsgTela; primeiraDoGrupo: boo
   const cor = m.nossa ? "bg-[var(--wa-enviada)] text-[var(--wa-enviada-texto)]" : "bg-[var(--wa-recebida)] text-[var(--wa-recebida-texto)]";
   return (
     <div className={`flex ${m.nossa ? "justify-end" : "justify-start"} ${primeiraDoGrupo ? "mt-2.5" : "mt-0.5"}`}>
-      <div className={`max-w-[min(480px,86%)] rounded-[10px] ${rabo} ${cor} p-1.5 text-[14.5px] leading-snug shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]`}>
+      <div className={`max-w-[min(480px,86%)] rounded-[10px] ${rabo} ${cor} p-1.5 text-[14.5px] leading-snug shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]`}>
         {(m.automatica || m.porIa || (m.nossa && m.autor && primeiraDoGrupo)) && (
           <p className="flex flex-wrap items-center gap-1.5 px-1.5 pb-1 pt-0.5 text-[11.5px] font-semibold text-[var(--wa-meta)]">
             {m.automatica && <EtiquetaAutomatica />}

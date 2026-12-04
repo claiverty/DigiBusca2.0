@@ -38,7 +38,7 @@ export function Integracao({ grupoId, resumo, escolhido, hrefDe, proximo, webhoo
                 role="tab"
                 aria-selected={sel}
                 scroll={false}
-                className={`caixa caixa-viva hachura relative flex flex-col gap-3 p-4 ${sel ? "border-acao shadow-[0_0_0_1px_var(--acao),var(--sombra-alta)]" : ""}`}
+                className={`caixa caixa-viva relative flex flex-col gap-3 p-4 ${sel ? "border-acao shadow-[0_0_0_1px_var(--acao),var(--sombra-alta)]" : ""}`}
               >
                 <span className="flex items-center justify-between">
                   <SiglaProvedor id={p.id} tamanho={36} />

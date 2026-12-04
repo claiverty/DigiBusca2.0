@@ -27,7 +27,7 @@ function Carregando() {
   if (!pending) return null;
   return (
     <div className="entra mt-8" aria-live="polite">
-      <div className="caixa hachura flex items-center gap-5 p-5">
+      <div className="caixa flex items-center gap-5 p-5">
         <Mascote tamanho={72} />
         <div>
           <p className="display text-[18px]">Buscando no Google Maps…</p>
