@@ -1,6 +1,7 @@
+import { Cable } from "lucide-react";
 import { siX, siDocker, siGithub, siGooglemaps, siMercadopago, siMeta, siPix, siPostgresql, siResend, siStripe, siSupabase, siVercel, siWhatsapp, siClaude, siN8n, siAnthropic, siGooglegemini, siDeepseek, siOpenrouter, siElevenlabs, siDeepgram, type SimpleIcon } from "simple-icons";
 
-/** Ícones das marcas (Simple Icons, CC0). Sem ícone oficial: sigla num quadrado. */
+/** Marcas existentes no catálogo Simple Icons (CC0). */
 const ICONES: Record<string, SimpleIcon> = {
   mercadopago: siMercadopago,
   stripe: siStripe,
@@ -22,28 +23,67 @@ const ICONES: Record<string, SimpleIcon> = {
   x: siX,
   anthropic: siAnthropic,
   google: siGooglegemini,
-  xai: siX,
   deepseek: siDeepseek,
   openrouter: siOpenrouter,
   elevenlabs: siElevenlabs,
   deepgram: siDeepgram,
 };
 
+/** Marcas oficiais que não fazem parte do pacote Simple Icons usado pelo projeto. */
+const MARCAS: Record<string, { nome: string; src: string; escala: number }> = {
+  openai: { nome: "OpenAI", src: "/brand/provedores/openai.svg", escala: 0.8 },
+  xai: { nome: "Grok", src: "/brand/provedores/grok.svg", escala: 1 },
+  openclaw: { nome: "OpenClaw", src: "/brand/provedores/openclaw.svg", escala: 0.78 },
+};
+
+/** Fallback para integrações sem símbolo próprio. */
 const SIGLAS: Record<string, { sigla: string; cor: string }> = {
   mamaevireidev: { sigla: "mvd", cor: "var(--tinta)" },
   deidegraca: { sigla: "dg", cor: "var(--tinta)" },
   asaas: { sigla: "as", cor: "var(--tinta)" },
   evolution: { sigla: "Ev", cor: "var(--tinta)" },
   zapi: { sigla: "Z", cor: "var(--tinta)" },
-  openai: { sigla: "AI", cor: "var(--tinta)" },
   groq: { sigla: "gq", cor: "var(--tinta)" },
-  compativel: { sigla: "</>", cor: "var(--tinta)" },
-  openclaw: { sigla: "OC", cor: "var(--tinta)" },
   local: { sigla: "BR", cor: "var(--tinta)" },
 };
 
 /** Ladrilho neutro com o símbolo monocromático da marca. */
 export function LogoMarca({ id, tamanho = 40, titulo }: { id: string; tamanho?: number; titulo?: string }) {
+  const marca = MARCAS[id];
+  if (marca) {
+    const tamanhoImagem = Math.round(tamanho * marca.escala);
+    return (
+      <span
+        title={titulo ?? marca.nome}
+        role="img"
+        aria-label={marca.nome}
+        className="grid shrink-0 place-items-center overflow-hidden bg-white shadow-[inset_0_0_0_1px_var(--linha),var(--sombra)]"
+        style={{ width: tamanho, height: tamanho, borderRadius: Math.round(tamanho * 0.28) }}
+      >
+        <img
+          src={marca.src}
+          alt=""
+          aria-hidden="true"
+          width={tamanhoImagem}
+          height={tamanhoImagem}
+          className="block object-contain"
+        />
+      </span>
+    );
+  }
+
+  if (id === "compativel") {
+    return (
+      <span
+        title={titulo ?? "API compatível com OpenAI"}
+        className="grid shrink-0 place-items-center bg-superficie shadow-[inset_0_0_0_1px_var(--linha),var(--sombra)]"
+        style={{ width: tamanho, height: tamanho, borderRadius: Math.round(tamanho * 0.28) }}
+      >
+        <Cable width={tamanho * 0.52} height={tamanho * 0.52} strokeWidth={1.8} className="text-tinta" aria-hidden="true" />
+      </span>
+    );
+  }
+
   const ic = ICONES[id];
   const raio = Math.round(tamanho * 0.28);
   if (!ic) {
