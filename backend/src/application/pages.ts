@@ -475,19 +475,19 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
   if (selecionado) await db.evento.updateMany({ where: { negocioId: selecionado, tipo: "RESPOSTA_RECEBIDA", lidaEm: null }, data: { lidaEm: new Date() } });
   if (avulsaId) await db.conversaAvulsa.updateMany({ where: { id: avulsaId }, data: { naoLidas: 0 } });
 
-  const [s, cfg, hoje, ultimas, naoLidas, rascunhos, iaHoje, agente, ia, voz, transcricao, avulsas, totalAvulsas] = await Promise.all([
+  const [s, cfg, hoje, eventosRecentes, respostasRecentes, rascunhosRecentes, totalNovas, iaHoje, agente, ia, voz, transcricao, avulsas, totalAvulsas] = await Promise.all([
     situacaoWhatsapp(),
     configConversa(),
     enviosDeHoje(),
     db.evento.findMany({
       where: { tipo: { in: tipos } },
       orderBy: { criadoEm: "desc" },
-      distinct: ["negocioId"],
-      take: 120,
-      include: { negocio: { select: { id: true, nome: true, etapa: true, whatsapp: true, conversaPausada: true } } },
+      take: 300,
+      select: { id: true, negocioId: true, tipo: true, criadoEm: true, texto: true, midia: true, transcricao: true, automatica: true, porIa: true },
     }),
-    db.evento.groupBy({ by: ["negocioId"], where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null, automatica: false }, _count: { _all: true } }),
-    db.evento.findMany({ where: { tipo: "RASCUNHO_IA" }, select: { negocioId: true } }),
+    db.evento.findMany({ where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null, automatica: false }, take: 300, select: { negocioId: true } }),
+    db.evento.findMany({ where: { tipo: "RASCUNHO_IA" }, orderBy: { criadoEm: "desc" }, take: 300, select: { negocioId: true } }),
+    db.evento.count({ where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null, automatica: false } }),
     db.evento.aggregate({ where: { porIa: true, criadoEm: { gte: inicioDoDia() } }, _count: { _all: true }, _sum: { tokens: true } }),
     lerAgente(),
     iaLigada(),
@@ -498,14 +498,28 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
       : Promise.resolve([]),
     db.conversaAvulsa.count(),
   ]);
-  const lidasPorNegocio = new Map(naoLidas.map((item) => [item.negocioId, item._count._all]));
-  const comRascunho = new Set(rascunhos.map((item) => item.negocioId));
-  const negociosComIa = await db.evento.findMany({
-    where: { porIa: true, negocioId: { in: ultimas.map((evento) => evento.negocioId) } },
-    select: { negocioId: true },
-    distinct: ["negocioId"],
+  const recentesPorNegocio = new Set<string>();
+  const ultimasBrutas = eventosRecentes.filter((evento) => {
+    if (!evento.negocioId || recentesPorNegocio.has(evento.negocioId) || recentesPorNegocio.size >= 120) return false;
+    recentesPorNegocio.add(evento.negocioId);
+    return true;
   });
-  const comIa = new Set(negociosComIa.map((evento) => evento.negocioId));
+  const idsNegocio = ultimasBrutas.map((evento) => evento.negocioId);
+  const negociosRecentes = (await Promise.all(Array.from({ length: Math.ceil(idsNegocio.length / 30) }, (_, indice) =>
+    db.negocio.findMany({
+      where: { id: { in: idsNegocio.slice(indice * 30, (indice + 1) * 30) } },
+      take: 30,
+      select: { id: true, nome: true, etapa: true, whatsapp: true, conversaPausada: true },
+    }),
+  ))).flat();
+  const negocioPorId = new Map(negociosRecentes.map((negocio) => [negocio.id, negocio]));
+  const ultimas = ultimasBrutas.map((evento) => ({ ...evento, negocio: negocioPorId.get(evento.negocioId) ?? null }));
+  const lidasPorNegocio = new Map<string, number>();
+  for (const resposta of respostasRecentes) {
+    lidasPorNegocio.set(resposta.negocioId, (lidasPorNegocio.get(resposta.negocioId) ?? 0) + 1);
+  }
+  const comRascunho = new Set(rascunhosRecentes.map((item) => item.negocioId));
+  const comIa = new Set(eventosRecentes.filter((item) => item.porIa).map((item) => item.negocioId));
   const ultimasComNegocio = ultimas.filter((evento) => !!evento.negocio);
   const q = (extra: Record<string, string>) => {
     const parametros = new URLSearchParams({ ...(todas ? { ver: "todas" } : { f }), ...extra });
@@ -552,8 +566,6 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
   } else {
     lista = lista.filter((item) => (f === "novas" ? item.naoLidas > 0 || item.rascunho : f === "paradas" ? item.pausada : f === "ia" ? item.ia || item.rascunho : true));
   }
-  const totalNovas = [...lidasPorNegocio.values()].reduce((a, b) => a + b, 0);
-
   const conversa = selecionado
     ? await db.negocio.findUnique({
         where: { id: selecionado },
@@ -566,7 +578,8 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
           conversaPausada: true,
           eventos: {
             where: { tipo: { in: [...tipos, "NOTA", "RASCUNHO_IA"] } },
-            orderBy: { criadoEm: "asc" },
+            orderBy: { criadoEm: "desc" },
+            take: 500,
             select: { id: true, tipo: true, texto: true, criadoEm: true, midia: true, midiaArquivo: true, transcricao: true, automatica: true, porIa: true, tokens: true, agente: true, agenteNome: true },
           },
           previas: { where: { status: { not: "DESCARTADA" } }, orderBy: { criadoEm: "desc" }, take: 1, select: { slug: true } },
@@ -581,7 +594,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
           nome: true,
           telefone: true,
           jid: true,
-          mensagens: { orderBy: { criadoEm: "asc" }, take: 500, select: { id: true, deMim: true, texto: true, criadoEm: true, midia: true, midiaArquivo: true, transcricao: true, automatica: true } },
+          mensagens: { orderBy: { criadoEm: "desc" }, take: 500, select: { id: true, deMim: true, texto: true, criadoEm: true, midia: true, midiaArquivo: true, transcricao: true, automatica: true } },
         },
       })
     : null;
@@ -591,7 +604,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
   const conectado = s.estado === "conectado";
   const aberta = !!(conversa || avulsa);
   const itensNegocio = conversa
-    ? conversa.eventos
+    ? [...conversa.eventos].reverse()
         .filter((evento) => evento.tipo !== "RASCUNHO_IA")
         .map((evento) => evento.tipo === "NOTA"
           ? { id: evento.id, nota: evento.texto, em: evento.criadoEm }
@@ -612,7 +625,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
     : [];
   const rascunho = conversa?.eventos.find((evento) => evento.tipo === "RASCUNHO_IA");
   const itensAvulsa = avulsa
-    ? (avulsa.mensagens ?? []).map((mensagem) => ({
+    ? [...(avulsa.mensagens ?? [])].reverse().map((mensagem) => ({
         id: mensagem.id,
         nossa: mensagem.deMim,
         texto: mensagem.texto,

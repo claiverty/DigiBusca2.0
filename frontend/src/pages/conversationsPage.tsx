@@ -51,8 +51,8 @@ export default function ConversasPage(props: Props) {
   };
   return <div className={styles.conteudo}>{(
     <div className="-mb-24 flex flex-col lg:h-[calc(100svh-80px)]">
-      {(s.estado === "aguardando_qr" || s.estado === "reconectando") && <Atualizar segundos={4} />}
-      {conectado && <Atualizar segundos={5} />}
+      {(s.estado === "aguardando_qr" || s.estado === "reconectando") && <Atualizar segundos={15} />}
+      {conectado && <Atualizar segundos={60} />}
       <header className={`mb-5 flex-wrap items-end justify-between gap-4 ${aberta ? "hidden lg:flex" : "flex"}`}>
         <div>
           <p className="sobrelinha mb-2">Operação</p>

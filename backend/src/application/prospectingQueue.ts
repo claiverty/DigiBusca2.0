@@ -5,9 +5,8 @@ import { EnvioBloqueado } from "@/backend/application/conversation";
 import { db } from "@/backend/data/firestore";
 
 const CHAVE = "reservaFilaProspeccao";
-const INTERVALO = 15_000;
+const INTERVALO = 60_000;
 const RESERVA_MS = 3 * 60_000;
-const TRAVAS_GERAIS = new Set(["pausado", "espacamento", "limite_diario", "fora_do_horario", "sem_provedor", "desconectado", "ia_indisponivel"]);
 let iniciada = false;
 
 async function processarFila() {
@@ -37,19 +36,19 @@ async function processarFila() {
       const conhecido = erro instanceof EnvioBloqueado;
       const mensagem = erro instanceof Error ? erro.message : "Aguardando nova tentativa.";
       const liberaEm = conhecido ? erro.extra.liberaEm : null;
-      const horario = liberaEm ? new Date(liberaEm).toLocaleString("pt-BR", {
+      const horarioLiberacao = liberaEm ? new Date(liberaEm) : null;
+      const retomarEm = horarioLiberacao && horarioLiberacao.getTime() > Date.now() ? horarioLiberacao : new Date(Date.now() + 5 * 60_000);
+      const horario = horarioLiberacao ? horarioLiberacao.toLocaleString("pt-BR", {
         timeZone: process.env.TZ_NEGOCIO || "America/Sao_Paulo",
         day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
       }) : null;
       const aviso = horario ? `Envio a partir de ${horario}.` : mensagem;
-      const travaGeral = conhecido && TRAVAS_GERAIS.has(erro.motivo);
       await db.$transaction(async (tx) => {
         const atual = await tx.negocio.findUnique({ where: { id: lead.id } });
         if (atual?.etapa !== "VALIDADO" || atual.etapaEm?.getTime() !== lead.etapaEm?.getTime()) return;
-        if (travaGeral && atual.prospeccaoAviso === aviso) return;
         await tx.negocio.update({ where: { id: lead.id }, data: {
           prospeccaoAviso: aviso,
-          prospeccaoRetomarEm: travaGeral ? null : new Date(Date.now() + 5 * 60_000),
+          prospeccaoRetomarEm: retomarEm,
         } });
       });
     }

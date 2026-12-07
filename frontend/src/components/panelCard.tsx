@@ -26,7 +26,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
     if (!temFila) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) void router.replace(router.asPath, undefined, { scroll: false });
-    }, 20_000);
+    }, 60_000);
     return () => window.clearInterval(timer);
   }, [router, temFila]);
 

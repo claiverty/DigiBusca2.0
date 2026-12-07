@@ -12,7 +12,7 @@ const brl = (centavos: number | null | undefined) =>
 export default function PagamentoPage({ c, nomeSistema, vencida, aberta, qrManual }: Props) {
   return <div className={styles.conteudo}>{(
     <div className="flex min-h-[100svh] flex-col items-center px-4 py-10 sm:justify-center">
-      {aberta && c.provedor !== "pix_manual" && <Atualizar segundos={6} />}
+      {aberta && c.provedor !== "pix_manual" && <Atualizar segundos={30} />}
       <main className="w-full max-w-[400px]">
         <div className="caixa overflow-hidden">
           <div className="border-b border-linha px-5 py-5">
