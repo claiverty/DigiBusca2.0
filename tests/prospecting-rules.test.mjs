@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { estadoDaProspeccao, fluxoDaConversa, saudacaoInicial } from "../backend/src/application/prospectingRules.js";
+import { criarRotacaoSaudacoes, estadoDaProspeccao, fluxoDaConversa, saudacaoInicial } from "../backend/src/application/prospectingRules.js";
 
 const leadEncontrado = { etapa: "ENCONTRADO", whatsapp: "+5511999999999" };
 
@@ -46,7 +46,16 @@ test("a primeira mensagem contém só a saudação e acompanha o horário do neg
   const tarde = new Date("2026-12-07T15:00:00Z");
   assert.equal(saudacaoInicial(new Date("2026-12-07T14:59:00Z"), fuso, () => 0), "Oi, bom dia! Tudo bem?");
   assert.equal(saudacaoInicial(tarde, fuso, () => 0), "Oi, boa tarde! Tudo bem?");
-  assert.equal(saudacaoInicial(tarde, fuso, () => 0.5), "Olá, boa tarde! Tudo certo?");
-  assert.equal(saudacaoInicial(tarde, fuso, () => 0.9), "Boa tarde! Tudo bem por aí?");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0.5), "Oi! Como você está?");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0.9), "Olá! Como estão as coisas por aí?");
   assert.equal(saudacaoInicial(new Date("2026-12-07T21:00:00Z"), fuso, () => 0), "Oi, boa noite! Tudo bem?");
+});
+
+test("a prospecção percorre as saudações sem repetir até fechar a volta", () => {
+  const fuso = "America/Sao_Paulo";
+  const tarde = new Date("2026-12-07T15:00:00Z");
+  const proxima = criarRotacaoSaudacoes(() => 0);
+  const primeiraVolta = Array.from({ length: 6 }, () => proxima(tarde, fuso));
+  assert.equal(new Set(primeiraVolta).size, 6);
+  assert.notEqual(proxima(tarde, fuso), primeiraVolta.at(-1));
 });

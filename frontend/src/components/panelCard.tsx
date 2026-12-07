@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { moverCartao } from "@/services/operations";
 import { Avatar } from "@/components/ui";
@@ -14,7 +14,14 @@ export type Cartao = { id: string; nome: string; cidade: string | null; etapa: s
 /** Esteira: arrasta o cartão entre colunas (no celular, troca pela lista de etapas). */
 export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
   const router = useRouter();
-  const temFila = cartoes.some((c) => c.etapa === "VALIDADO");
+  const [salvando, iniciar] = useTransition();
+  const [lista, setLista] = useState(cartoes);
+  const [sobre, setSobre] = useState<string | null>(null);
+  const [erro, setErro] = useState("");
+  const COR: Record<string, string> = { ENCONTRADO: "var(--tinta-3)", VALIDADO: "var(--tinta-2)", CONTATADO: "var(--alerta)", RESPONDEU: "var(--acao)", FECHADO: "var(--ok)", DESCARTADO: "var(--erro)" };
+  const temFila = lista.some((c) => c.etapa === "VALIDADO");
+
+  useEffect(() => setLista(cartoes), [cartoes]);
   useEffect(() => {
     if (!temFila) return;
     const timer = window.setInterval(() => {
@@ -22,20 +29,17 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
     }, 20_000);
     return () => window.clearInterval(timer);
   }, [router, temFila]);
-  const [, iniciar] = useTransition();
-  const [lista, mover] = useOptimistic(cartoes, (atual, { id, etapa }: { id: string; etapa: string }) => atual.map((c) => (c.id === id ? { ...c, etapa } : c)));
-  const [sobre, setSobre] = useState<string | null>(null);
-  const [erro, setErro] = useState("");
-  const COR: Record<string, string> = { ENCONTRADO: "var(--tinta-3)", VALIDADO: "var(--tinta-2)", CONTATADO: "var(--alerta)", RESPONDEU: "var(--acao)", FECHADO: "var(--ok)", DESCARTADO: "var(--erro)" };
 
   const soltar = (id: string, etapa: string) => {
-    if (lista.find((c) => c.id === id)?.etapa === etapa) return;
+    const antes = lista.find((c) => c.id === id);
+    if (!antes || antes.etapa === etapa || salvando) return;
+    setLista((atual) => atual.map((c) => (c.id === id ? { ...c, etapa } : c)));
     iniciar(async () => {
       setErro("");
-      mover({ id, etapa });
       try {
         await moverCartao(id, etapa);
       } catch (falha) {
+        setLista((atual) => atual.map((c) => (c.id === id ? { ...c, etapa: antes.etapa } : c)));
         setErro(falha instanceof Error ? falha.message : "Não foi possível mover o negócio.");
       }
     });
@@ -104,7 +108,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                       <select
                         aria-label="Mover para"
                         value={c.etapa}
-                        disabled={c.prospeccaoEmAndamento}
+                        disabled={salvando || c.prospeccaoEmAndamento}
                         onChange={(ev) => soltar(c.id, ev.target.value)}
                         className="max-w-[110px] rounded border border-linha bg-superficie px-1 py-0.5 text-[11px] text-tinta-2 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
                       >

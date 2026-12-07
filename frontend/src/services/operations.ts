@@ -3,7 +3,7 @@
 import type { Resultado } from "@/backend/application/result";
 import type { ResultadoBusca } from "@/backend/application/operationActions";
 import type { Lugar } from "@/backend/integrations/search";
-import { chamarAcao, chamarAcaoSemRetorno } from "@/services/actionTransport";
+import { chamarAcao, chamarAcaoSemRetorno, chamarAcaoSemRetornoLocal } from "@/services/actionTransport";
 
 export function buscarNoGoogleMaps(estado: ResultadoBusca, formulario: FormData): Promise<ResultadoBusca> {
   return chamarAcao<ResultadoBusca>("buscarNoGoogleMaps", estado, formulario);
@@ -26,7 +26,7 @@ export function mudarEtapa(id: string, estado: Resultado, formulario: FormData):
 }
 
 export function moverCartao(id: string, etapa: string): Promise<void> {
-  return chamarAcaoSemRetorno("moverCartao", id, etapa);
+  return chamarAcaoSemRetornoLocal("moverCartao", id, etapa);
 }
 
 export function iniciarProspeccao(id: string): Promise<void> {

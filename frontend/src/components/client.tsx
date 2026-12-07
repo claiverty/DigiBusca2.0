@@ -1,8 +1,9 @@
 "use client";
 
-import { useRouter } from "next/router";
 import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { useRouter } from "next/router";
+import { EVENTO_ACAO_CONCLUIDA } from "@/services/actionTransport";
 
 /** Gaveta/expansível em volta: o formulário fecha ela quando salva. */
 export const Fechavel = createContext<(() => void) | null>(null);
@@ -39,15 +40,14 @@ export function Form({
   depois?: (r: Resultado) => void;
 }) {
   const [estado, despachar] = useActionState(acao, null);
-  const router = useRouter();
   const ref = useRef<HTMLFormElement>(null);
   const fechar = useContext(Fechavel);
   useEffect(() => {
     if (!estado) return;
     if (estado.ok && limparAoSalvar) ref.current?.reset();
     if (estado.ok && fecharAoSalvar && fechar && !estado.manterAberto) fechar();
-    // O transporte já realiza a navegação quando a resposta contém `ir`.
-    if (estado.ok && !estado.ir) void router.replace(router.asPath, undefined, { scroll: false });
+    // Atualiza os dados por navegação de cliente, sem recarregar o documento.
+    if (estado.ok && !estado.ir) window.dispatchEvent(new CustomEvent(EVENTO_ACAO_CONCLUIDA));
     depois?.(estado);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado]);
@@ -84,7 +84,7 @@ export function Copiar({ texto, rotulo = "Copiar", className = "btn btn-linha bt
   );
 }
 
-/** Recarrega a página a cada N segundos enquanto estiver visível (QR, conversas). */
+/** Atualiza dados a cada N segundos enquanto a página estiver visível (QR, conversas). */
 export function Atualizar({ segundos = 5 }: { segundos?: number }) {
   const router = useRouter();
   useEffect(() => {

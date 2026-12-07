@@ -3,6 +3,11 @@
 import type { Resultado } from "@/backend/application/result";
 
 const ENDPOINT = "/api/acoes";
+export const EVENTO_ACAO_CONCLUIDA = "digibusca:acao-concluida";
+
+function notificarAcaoConcluida(ir?: string) {
+  window.dispatchEvent(new CustomEvent(EVENTO_ACAO_CONCLUIDA, { detail: { ir } }));
+}
 
 async function enviar(nome: string, argumentos: unknown[]): Promise<{ resposta: Response; dados: unknown }> {
   const indiceFormulario = argumentos.findIndex((argumento) => argumento instanceof FormData);
@@ -62,7 +67,7 @@ export async function chamarAcao<T = Resultado>(nome: string, ...argumentos: unk
     const { resposta, dados } = await enviar(nome, argumentos);
     if (!resposta.ok) return { ok: false, mensagem: mensagemDaFalha(dados) } as T;
     if (dados && typeof dados === "object" && "ir" in dados && typeof dados.ir === "string") {
-      window.location.assign(caminhoInterno(dados.ir));
+      notificarAcaoConcluida(caminhoInterno(dados.ir));
     }
     return dados as T;
   } catch {
@@ -81,8 +86,7 @@ export async function chamarAcaoSemNavegar<T = Resultado>(nome: string, ...argum
   }
 }
 
-/** Chama uma ação sem estado; atualiza os dados SSR após a conclusão. */
-export async function chamarAcaoSemRetorno(nome: string, ...argumentos: unknown[]): Promise<void> {
+async function executarAcaoSemRetorno(nome: string, argumentos: unknown[], atualizar: boolean): Promise<void> {
   const { resposta, dados } = await enviar(nome, argumentos);
   if (!resposta.ok) throw new Error(mensagemDaFalha(dados));
 
@@ -91,9 +95,19 @@ export async function chamarAcaoSemRetorno(nome: string, ...argumentos: unknown[
   }
 
   if (dados && typeof dados === "object" && "ir" in dados && typeof dados.ir === "string") {
-    window.location.assign(caminhoInterno(dados.ir));
+    notificarAcaoConcluida(caminhoInterno(dados.ir));
     return;
   }
 
-  window.setTimeout(() => window.location.reload(), 0);
+  if (atualizar) notificarAcaoConcluida();
+}
+
+/** Chama uma ação sem estado e sincroniza os dados sem recarregar o documento. */
+export function chamarAcaoSemRetorno(nome: string, ...argumentos: unknown[]): Promise<void> {
+  return executarAcaoSemRetorno(nome, argumentos, true);
+}
+
+/** Ação que atualiza o estado local do componente e não precisa buscar a página de novo. */
+export function chamarAcaoSemRetornoLocal(nome: string, ...argumentos: unknown[]): Promise<void> {
+  return executarAcaoSemRetorno(nome, argumentos, false);
 }
