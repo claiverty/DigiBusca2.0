@@ -160,14 +160,14 @@ export async function responderAgora(negocioId: string, opcoes: { eventoId?: str
   }
 }
 
-/** Escreve e envia uma única primeira abordagem após o clique do operador. */
+/** Envia a primeira mensagem de um lead que o operador aprovou na fila. */
 export async function iniciarProspeccao(negocioId: string, autor: { agente: string; agenteNome?: string | null }) {
   const preflight = await situacaoEnvio(negocioId);
-  if (!preflight.pode) throw new Error(preflight.mensagem ?? "O envio está bloqueado pelas travas.");
+  if (!preflight.pode) throw new EnvioBloqueado(preflight.motivo ?? "nao_encontrado", preflight.mensagem ?? "Envio bloqueado.", { liberaEm: preflight.liberaEm });
 
   const reserva = await db.$transaction(async (tx) => {
     const n = await tx.negocio.findUnique({ where: { id: negocioId } });
-    const estado = estadoDaProspeccao(n);
+    const estado = estadoDaProspeccao(n, "VALIDADO");
     if (estado !== "liberada") return { estado, negocio: null };
     const entrada = await tx.evento.findFirst({
       where: { negocioId, tipo: "RESPOSTA_RECEBIDA", automatica: false },
@@ -184,7 +184,7 @@ export async function iniciarProspeccao(negocioId: string, autor: { agente: stri
       em_andamento: "A IA já está preparando a primeira mensagem.",
       ja_iniciada: "Este negócio já recebeu uma mensagem. Confira a conversa antes de tentar novamente.",
       contato_iniciou: "Este contato já chamou no WhatsApp. Responda em Conversas.",
-      fora_da_etapa: "A prospecção só pode começar na etapa Encontrado.",
+      fora_da_etapa: "O lead saiu da fila de validados.",
       conversa_pausada: "A conversa está parada. Libere-a antes de iniciar a prospecção.",
       sem_whatsapp: "Este negócio não tem um WhatsApp válido cadastrado.",
     };
@@ -194,16 +194,16 @@ export async function iniciarProspeccao(negocioId: string, autor: { agente: stri
   let envioIniciado = false;
   try {
     const cfg = await lerAgente();
-    if (!cfg.instrucoes.trim() && !cfg.instrucoesComuns.trim()) throw new Error("Configure o que você oferece em Conversas → IA antes de iniciar a prospecção.");
-    if (!(await iaLigada())) throw new Error("Ligue uma IA em Conexões → IA antes de iniciar a prospecção.");
+    if (!cfg.instrucoes.trim() && !cfg.instrucoesComuns.trim()) throw new EnvioBloqueado("ia_indisponivel", "Configure a abordagem em Conversas → IA para liberar a fila.");
+    if (!(await iaLigada())) throw new EnvioBloqueado("ia_indisponivel", "Conecte uma IA para liberar a fila.");
 
     const provedor = await whatsapp();
-    if (!provedor) throw new Error("Ligue um WhatsApp em Conexões antes de iniciar a prospecção.");
-    if ((await provedor.situacao()).estado !== "conectado") throw new Error("Conecte o WhatsApp em Conexões antes de iniciar a prospecção.");
+    if (!provedor) throw new EnvioBloqueado("sem_provedor", "Ligue um WhatsApp em Conexões antes de iniciar a prospecção.");
+    if ((await provedor.situacao()).estado !== "conectado") throw new EnvioBloqueado("desconectado", "Aguardando reconexão do WhatsApp.");
 
     const travasIa = await lerTravas();
     const hojeIa = await db.evento.count({ where: { porIa: true, tipo: "MENSAGEM_ENVIADA", criadoEm: { gte: inicioDoDia() } } });
-    if (travasIa.iaPorDia.ligado && hojeIa >= cfg.limiteDia) throw new Error(`Limite da IA de ${cfg.limiteDia} mensagens por dia atingido.`);
+    if (travasIa.iaPorDia.ligado && hojeIa >= cfg.limiteDia) throw new EnvioBloqueado("limite_diario", `Limite da IA de ${cfg.limiteDia} mensagens por dia atingido.`);
 
     const texto = saudacaoInicial();
     try {

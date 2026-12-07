@@ -19,7 +19,7 @@ export default function EsteiraPage({ cartoes, q }: Props) {
       <Cabecalho
         sobre="Operação"
         titulo="Esteira"
-        sub="Clique em Iniciar prospecção para a IA enviar a primeira mensagem. Depois, o lead aguarda; sem resposta, não há novas mensagens automáticas. As respostas seguem a configuração em Conversas → IA."
+        sub="Valide os leads para colocar na fila. O DigiBusca envia no horário permitido e move para Contatado depois do envio."
         acoes={
           <>
             <form className="relative flex">

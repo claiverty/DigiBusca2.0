@@ -27,6 +27,14 @@ test("exige etapa Encontrado, conversa liberada e WhatsApp válido", () => {
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, semWhatsapp: true }), "sem_whatsapp");
 });
 
+test("o processador da fila só envia leads validados", () => {
+  assert.equal(estadoDaProspeccao(leadEncontrado, "VALIDADO"), "fora_da_etapa");
+  const validado = { ...leadEncontrado, etapa: "VALIDADO" };
+  assert.equal(estadoDaProspeccao(validado), "fora_da_etapa");
+  assert.equal(estadoDaProspeccao(validado, "VALIDADO"), "liberada");
+  assert.equal(estadoDaProspeccao({ ...validado, prospeccaoEmAndamento: true }, "VALIDADO"), "em_andamento");
+});
+
 test("seleciona o fluxo por quem iniciou a conversa", () => {
   assert.equal(fluxoDaConversa(true), "prospeccao");
   assert.equal(fluxoDaConversa(false), "receptivo");

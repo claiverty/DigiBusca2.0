@@ -48,6 +48,8 @@ export interface Negocio {
   semWhatsapp: boolean;
   respostaAutomatica: boolean;
   conversaPausada: boolean;
+  prospeccaoAviso: string | null;
+  prospeccaoRetomarEm: Date | null;
   prospeccaoEmAndamento: boolean;
   prospeccaoEmAndamentoEm: Date | null;
   prospeccaoIniciadaEm: Date | null;

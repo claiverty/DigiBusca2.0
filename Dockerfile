@@ -20,6 +20,7 @@ RUN npm run build
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
+ENV DIGIBUSCA_FILA_PROSPECCAO=1
 COPY --from=build /app ./
 EXPOSE 3000
 CMD ["npm", "run", "start", "--", "-p", "3000"]

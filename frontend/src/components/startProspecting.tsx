@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Send } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { iniciarProspeccao, liberarProspeccao } from "@/services/operations";
 
@@ -15,7 +15,7 @@ export function IniciarProspeccao({ id, emAndamento = false, compacto = false }:
     try {
       await iniciarProspeccao(id);
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : "Não foi possível iniciar a prospecção.");
+      setErro(falha instanceof Error ? falha.message : "Não foi possível validar o lead.");
       setCarregando(false);
     }
   }
@@ -28,11 +28,11 @@ export function IniciarProspeccao({ id, emAndamento = false, compacto = false }:
         onClick={iniciar}
         disabled={travado}
         aria-busy={carregando || emAndamento}
-        title="A IA envia uma mensagem e aguarda a resposta. Não há mensagens automáticas de acompanhamento."
+        title="Coloca o lead na fila de envio automático."
         className={`${compacto ? "btn btn-acao btn-sm" : "btn btn-linha btn-sm w-full justify-center"} disabled:cursor-wait disabled:opacity-60`}
       >
-        <Send className="h-3.5 w-3.5" aria-hidden />
-        {emAndamento ? "Verificando envio…" : carregando ? "Preparando…" : "Iniciar prospecção"}
+        <Check className="h-3.5 w-3.5" aria-hidden />
+        {emAndamento ? "Verificando envio…" : carregando ? "Validando…" : "Validar"}
       </button>
       {emAndamento && <p className="mt-1 text-[11px] leading-snug text-alerta" role="status">Confira a conversa antes de tentar de novo.</p>}
       {erro && <p className="mt-1 text-[11px] leading-snug text-erro" role="alert">{erro}</p>}

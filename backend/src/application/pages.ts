@@ -235,6 +235,7 @@ export async function carregarEsteira(qPedido?: string) {
       semWhatsapp: true,
       conversaPausada: true,
       prospeccaoEmAndamento: true,
+      prospeccaoAviso: true,
       whatsapp: true,
       eventos: {
         orderBy: { criadoEm: "desc" },
@@ -253,6 +254,7 @@ export async function carregarEsteira(qPedido?: string) {
     quando: relativeTime(n.etapaEm ?? n.criadoEm),
     valor: n.valorFechado ? brl(n.valorFechado) : null,
     prospeccaoEmAndamento: !!n.prospeccaoEmAndamento,
+    prospeccaoAviso: n.prospeccaoAviso,
     alerta: n.etapa === "DESCARTADO"
       ? (NOME_MOTIVO[n.motivoDescarte as Motivo] ?? null)
       : !n.whatsapp
@@ -367,6 +369,7 @@ export async function carregarNegocio(id: string) {
       respostaAutomatica: true,
       conversaPausada: true,
       prospeccaoEmAndamento: true,
+      prospeccaoAviso: true,
       criadoEm: true,
       eventos: {
         orderBy: { criadoEm: "desc" },

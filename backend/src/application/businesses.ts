@@ -2,6 +2,7 @@
 import { db } from "@/backend/data/firestore";
 import type { ClienteFirestore } from "@/backend/domain/models";
 import { NOME_ETAPA, NOME_MOTIVO, ordemEtapa, type Etapa, type Motivo } from "@/backend/domain/stages";
+import { estadoDaProspeccao } from "@/backend/application/prospectingRules.js";
 import { normalizarNumero, variantes } from "@/backend/domain/phone";
 
 type Cliente = ClienteFirestore;
@@ -49,7 +50,7 @@ export async function registrarEvento(
 
 async function aplicar(c: Cliente, id: string, de: string, para: Etapa, autor: Autor, extra: Record<string, unknown> = {}, motivo?: Motivo | null) {
   const motivoDescarte = para === "DESCARTADO" ? (motivo ?? "outro") : null;
-  await c.negocio.update({ where: { id }, data: { etapa: para, etapaEm: new Date(), motivoDescarte, ...extra } });
+  await c.negocio.update({ where: { id }, data: { etapa: para, etapaEm: new Date(), motivoDescarte, prospeccaoAviso: null, prospeccaoRetomarEm: null, ...extra } });
   await registrarEvento(
     { negocioId: id, ...autor, tipo: "ETAPA_MUDOU", texto: `${NOME_ETAPA[de as Etapa] ?? de} → ${NOME_ETAPA[para]}${motivoDescarte ? ` (${NOME_MOTIVO[motivoDescarte as Motivo]})` : ""}` },
     c,
@@ -67,10 +68,23 @@ export async function avancarEtapa(id: string, para: Etapa, autor: Autor, c: Cli
 }
 
 /** Mover à mão (arrastar na esteira, API): vai para qualquer etapa. */
-export async function moverEtapa(id: string, para: Etapa, autor: Autor, opcoes: { valorFechado?: number | null; motivo?: Motivo | null } = {}, c: Cliente = db) {
-  const n = await c.negocio.findUnique({ where: { id }, select: { etapa: true, contatadoEm: true } });
+export async function moverEtapa(id: string, para: Etapa, autor: Autor, opcoes: { valorFechado?: number | null; motivo?: Motivo | null } = {}, c: Cliente = db): Promise<boolean> {
+  const n = await c.negocio.findUnique({ where: { id }, select: { etapa: true, contatadoEm: true, prospeccaoEmAndamento: true } });
   if (!n) return false;
   if (n.etapa === para && para !== "FECHADO") return false;
+  if (n.prospeccaoEmAndamento && (n.etapa === "VALIDADO" || para === "VALIDADO")) return false;
+  if (n.etapa === "VALIDADO" && para === "CONTATADO") return false;
+  if (para === "VALIDADO") {
+    if (c === db) return db.$transaction((tx) => moverEtapa(id, para, autor, opcoes, tx));
+    const lead = await c.negocio.findUnique({ where: { id } });
+    if (estadoDaProspeccao(lead) !== "liberada") return false;
+    const mensagem = await c.evento.findFirst({
+      where: { negocioId: id, OR: [{ tipo: "MENSAGEM_ENVIADA" }, { tipo: "RESPOSTA_RECEBIDA", automatica: false }] },
+      select: { id: true },
+    });
+    if (mensagem) return false;
+  }
+  if (n.etapa === "VALIDADO" && c === db) return db.$transaction((tx) => moverEtapa(id, para, autor, opcoes, tx));
   const extra: Record<string, unknown> = {};
   if (para === "FECHADO" && opcoes.valorFechado !== undefined) extra.valorFechado = opcoes.valorFechado;
   if (para !== "DESCARTADO" && ordemEtapa(para) >= ordemEtapa("CONTATADO") && !n.contatadoEm) extra.contatadoEm = new Date();

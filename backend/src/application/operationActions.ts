@@ -8,7 +8,6 @@ import { db } from "@/backend/data/firestore";
 import { ehEtapa, ehMotivo } from "@/backend/domain/stages";
 import { criarNegocio, moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { gerarPrevia } from "@/backend/application/previews";
-import { iniciarProspeccao as iniciarProspeccaoComIa } from "@/backend/application/aiAgent";
 import { buscarPorNome, buscarPorTipo, type Lugar } from "@/backend/integrations/search";
 import { exigirUsuario } from "@/backend/config/session";
 import { normalizarNumero } from "@/backend/domain/phone";
@@ -147,26 +146,28 @@ export async function mudarEtapa(id: string, _: Resultado, f: FormData): Promise
   const valor = texto(f, "valor");
   const centavos = valor ? Math.round(Number(valor.replace(/\./g, "").replace(",", ".")) * 100) : undefined;
   if (centavos !== undefined && !Number.isFinite(centavos)) return { ok: false, mensagem: "Valor inválido." };
-  await moverEtapa(id, etapa, autor, { valorFechado: etapa === "FECHADO" ? (centavos ?? null) : undefined, motivo: ehMotivo(motivo) ? motivo : null });
-  return { ok: true };
+  const mudou = await moverEtapa(id, etapa, autor, { valorFechado: etapa === "FECHADO" ? (centavos ?? null) : undefined, motivo: ehMotivo(motivo) ? motivo : null });
+  return mudou ? { ok: true } : { ok: false, mensagem: "Não foi possível mover o negócio nesta etapa." };
 }
 
 /** Arrastar na esteira. */
 export async function moverCartao(id: string, etapa: string) {
   const autor = await eu();
   if (!ehEtapa(etapa)) return;
-  await moverEtapa(id, etapa, autor, etapa === "DESCARTADO" ? { motivo: "outro" } : {});
+  const mudou = await moverEtapa(id, etapa, autor, etapa === "DESCARTADO" ? { motivo: "outro" } : {});
+  return mudou ? { ok: true } : { ok: false, mensagem: "Não foi possível mover o negócio nesta etapa." };
 }
 
-/** Inicia uma única abordagem da IA a pedido explícito do operador. */
+/** Aprova o contato e registra a entrada na fila no Firestore. */
 export async function iniciarProspeccao(id: string) {
   const autor = await eu();
   try {
-    await iniciarProspeccaoComIa(id, autor);
+    const validado = await moverEtapa(id, "VALIDADO", autor);
+    if (!validado) return { ok: false, mensagem: "Valide um lead encontrado, com WhatsApp e sem conversa iniciada." };
   } catch (e) {
     return falha(e);
   }
-  return { ok: true, mensagem: "Primeira mensagem enviada. Agora é só aguardar a resposta." };
+  return { ok: true, mensagem: "Lead validado e colocado na fila de prospecção." };
 }
 
 /** Libera uma tentativa sem confirmação depois que o operador conferiu o WhatsApp. */
@@ -179,10 +180,11 @@ export async function liberarProspeccao(id: string): Promise<Resultado> {
     if (!n.prospeccaoEmAndamentoEm || Date.now() - n.prospeccaoEmAndamentoEm.getTime() < 5 * 60_000) {
       return { ok: false, mensagem: "Aguarde 5 minutos e confira o WhatsApp antes de liberar outra tentativa." };
     }
-    if (n.etapa !== "ENCONTRADO" || n.contatadoEm || n.prospeccaoIniciadaEm) {
+    if (!["ENCONTRADO", "VALIDADO"].includes(n.etapa) || n.contatadoEm || n.prospeccaoIniciadaEm) {
       return { ok: false, mensagem: "O negócio já avançou. Confira a conversa antes de enviar de novo." };
     }
     await tx.negocio.update({ where: { id }, data: { prospeccaoEmAndamento: false, prospeccaoEmAndamentoEm: null } });
+    if (n.etapa === "VALIDADO") await moverEtapa(id, "ENCONTRADO", { agente: "VOCE" }, {}, tx);
     return { ok: true, mensagem: "Tentativa liberada." };
   });
   return resultado;

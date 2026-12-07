@@ -23,6 +23,7 @@ export type Bloqueio =
   | "sem_whatsapp"
   | "prospeccao_em_andamento"
   | "modo_teste"
+  | "ia_indisponivel"
   | "limite_diario"
   | "espacamento"
   | "lista_negra"
@@ -177,6 +178,12 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
     await salvarConversa({ proximoEnvioEm: new Date(Date.now() + (min + Math.random() * (max - min)) * 1000).toISOString() });
   }
 
+  if (opcoes.prospeccaoInicial) {
+    const atual = await carregar(negocioId);
+    if (atual?.etapa !== "VALIDADO" || atual.conversaPausada || atual._count.eventos > 0) {
+      throw new EnvioBloqueado("conversa_parada", "A conversa mudou antes do envio.");
+    }
+  }
   opcoes.aoIniciarEnvio?.();
   const r = fala ? await cliente.enviarAudio(destino, fala.audio, fala.mime) : await cliente.enviar(destino, texto, { primeira });
   const evento = await db.$transaction(async (tx) => {
