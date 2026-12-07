@@ -564,7 +564,12 @@ async function incluirRelacoes(modelo: NomeModeloFirestore, itens: Record<string
     for (let i = 0; i < saida.length; i++) {
       const filtro = isObjeto(opcoes.where) ? opcoes.where as Record<string, unknown> : {};
       const where = whereDaRelacao(relacao, saida[i], filtro);
-      const filhos = where ? await lerRegistros(relacao.modelo, where, contexto) : [];
+      const leitura: OpcoesLeitura = {
+        orderBy: opcoes.orderBy as ConsultaFirestore["orderBy"],
+        skip: typeof opcoes.skip === "number" ? opcoes.skip : undefined,
+        take: typeof opcoes.take === "number" ? opcoes.take : undefined,
+      };
+      const filhos = where && opcoes.take !== 0 ? await lerRegistros(relacao.modelo, where, contexto, leitura) : [];
       let documentos = filhos.map((filho) => ({ ...filho.dados }));
       documentos = ordenar(documentos, opcoes.orderBy as ConsultaFirestore["orderBy"]);
       if (typeof opcoes.skip === "number") documentos = documentos.slice(opcoes.skip);
