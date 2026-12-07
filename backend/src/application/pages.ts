@@ -475,7 +475,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
   if (selecionado) await db.evento.updateMany({ where: { negocioId: selecionado, tipo: "RESPOSTA_RECEBIDA", lidaEm: null }, data: { lidaEm: new Date() } });
   if (avulsaId) await db.conversaAvulsa.updateMany({ where: { id: avulsaId }, data: { naoLidas: 0 } });
 
-  const [s, cfg, hoje, eventosRecentes, respostasRecentes, rascunhosRecentes, totalNovas, iaHoje, agente, ia, voz, transcricao, avulsas, totalAvulsas] = await Promise.all([
+  const [s, cfg, hoje, eventosRecentes, totalNovas, iaHoje, agente, ia, voz, transcricao, avulsas, totalAvulsas] = await Promise.all([
     situacaoWhatsapp(),
     configConversa(),
     enviosDeHoje(),
@@ -483,10 +483,8 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
       where: { tipo: { in: tipos } },
       orderBy: { criadoEm: "desc" },
       take: 300,
-      select: { id: true, negocioId: true, tipo: true, criadoEm: true, texto: true, midia: true, transcricao: true, automatica: true, porIa: true },
+      select: { id: true, negocioId: true, tipo: true, criadoEm: true, texto: true, midia: true, transcricao: true, automatica: true },
     }),
-    db.evento.findMany({ where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null, automatica: false }, take: 300, select: { negocioId: true } }),
-    db.evento.findMany({ where: { tipo: "RASCUNHO_IA" }, orderBy: { criadoEm: "desc" }, take: 300, select: { negocioId: true } }),
     db.evento.count({ where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null, automatica: false } }),
     db.evento.aggregate({ where: { porIa: true, criadoEm: { gte: inicioDoDia() } }, _count: { _all: true }, _sum: { tokens: true } }),
     lerAgente(),
@@ -505,13 +503,24 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
     return true;
   });
   const idsNegocio = ultimasBrutas.map((evento) => evento.negocioId);
-  const negociosRecentes = (await Promise.all(Array.from({ length: Math.ceil(idsNegocio.length / 30) }, (_, indice) =>
-    db.negocio.findMany({
-      where: { id: { in: idsNegocio.slice(indice * 30, (indice + 1) * 30) } },
-      take: 30,
+  const lotesIds = Array.from({ length: Math.ceil(idsNegocio.length / 30) }, (_, indice) => idsNegocio.slice(indice * 30, (indice + 1) * 30));
+  const [negociosAgrupados, respostasAgrupadas, rascunhosAgrupados, eventosIaAgrupados] = await Promise.all([
+    Promise.all(lotesIds.map((ids) => db.negocio.findMany({
+      where: { id: { in: ids } },
+      take: ids.length,
       select: { id: true, nome: true, etapa: true, whatsapp: true, conversaPausada: true },
-    }),
-  ))).flat();
+    }))),
+    Promise.all(lotesIds.map((ids) => db.evento.findMany({
+      where: { negocioId: { in: ids }, tipo: "RESPOSTA_RECEBIDA", lidaEm: null },
+      select: { negocioId: true, automatica: true },
+    }))),
+    Promise.all(lotesIds.map((ids) => db.evento.findMany({ where: { negocioId: { in: ids }, tipo: "RASCUNHO_IA" }, select: { negocioId: true } }))),
+    Promise.all(lotesIds.map((ids) => db.evento.findMany({ where: { negocioId: { in: ids }, porIa: true }, select: { negocioId: true } }))),
+  ]);
+  const negociosRecentes = negociosAgrupados.flat();
+  const respostasRecentes = respostasAgrupadas.flat().filter((resposta) => !resposta.automatica);
+  const rascunhosRecentes = rascunhosAgrupados.flat();
+  const eventosIaRecentes = eventosIaAgrupados.flat();
   const negocioPorId = new Map(negociosRecentes.map((negocio) => [negocio.id, negocio]));
   const ultimas = ultimasBrutas.map((evento) => ({ ...evento, negocio: negocioPorId.get(evento.negocioId) ?? null }));
   const lidasPorNegocio = new Map<string, number>();
@@ -519,7 +528,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
     lidasPorNegocio.set(resposta.negocioId, (lidasPorNegocio.get(resposta.negocioId) ?? 0) + 1);
   }
   const comRascunho = new Set(rascunhosRecentes.map((item) => item.negocioId));
-  const comIa = new Set(eventosRecentes.filter((item) => item.porIa).map((item) => item.negocioId));
+  const comIa = new Set(eventosIaRecentes.map((item) => item.negocioId));
   const ultimasComNegocio = ultimas.filter((evento) => !!evento.negocio);
   const q = (extra: Record<string, string>) => {
     const parametros = new URLSearchParams({ ...(todas ? { ver: "todas" } : { f }), ...extra });
