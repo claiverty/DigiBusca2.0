@@ -5,6 +5,28 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "conversaPausada",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "etapa",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "semWhatsapp",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "whatsapp",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "negocios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
           "fieldPath": "etapa",
           "order": "ASCENDING"
         },
