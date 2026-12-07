@@ -51,19 +51,20 @@ Nunca gaste seu limite diário com contato aleatório antes de esgotar o Tier A:
 
 ### Canal 1: WhatsApp
 **Regras do canal:**
-- Máximo 3 linhas curtas (ou 2 balões pequenos).
+- A primeira mensagem automática é só uma saudação curta. Use uma variação simples, como *"Oi, boa tarde"*, *"Opa, beleza?"* ou *"Olá, tudo bem?"*. Não inclua apresentação, elogio, oferta ou pergunta sobre a empresa nessa abertura.
+- Depois que a pessoa responder, acompanhe o tom dela e responda ao que disse. Apresente nome, cargo e empresa conforme as instruções do dono, sem despejar o roteiro inteiro de uma vez.
+- Escreva em uma ou duas frases curtas, com pouca pontuação. Evite exclamações, reticências, formalidade e frases que parecem copiadas de um modelo.
+- Faça uma pergunta por mensagem. Se precisar confirmar se está falando com quem cuida de uma área, pergunte de forma direta e natural, sem presumir que a pessoa seja o decisor.
 - Se o nome cadastrado no Google Maps tiver mais de 28 caracteres (ex: razão social gigante com LTDA), **não cole o nome inteiro na saudação**. Troque por referência natural (*"o perfil de vocês em [CIDADE]"*).
 - Zero link, zero PDF, zero áudio no primeiro contato.
 - Zero saudação de telemarketing (*"Olá, tudo bem? Me chamo X da empresa Y, somos especialistas em..."*).
 
-**Modelo A (Focado em perda silenciosa / melhoria gratuita):**
-> *"Oi, tudo bem? Vi o perfil de vocês em [CIDADE] e notei um detalhe simples que costuma fazer cliente bom só perguntar preço e sumir antes de fechar. Posso te mandar rapidinho o que eu mudaria? Não tô vendendo nada."*
+**Exemplos de tom para as respostas:**
+- *"Oi, aqui é [NOME], da [EMPRESA]. Tudo bem por aí?"*
+- *"Você que cuida dessa parte por aí?"*
+- *"Entendi. Hoje vocês já usam algum sistema para isso?"*
 
-**Modelo B (Focado em processo / operação):**
-> *"Oi [NOME], tudo certo? Vi que vocês atendem [ESPECIALIDADE/NICHO] em [CIDADE]. Notei um ponto no fluxo de entrada de vocês que costuma travar quem tenta agendar pelo celular. Posso te mostrar em 2 linhas o que eu vi?"*
-
-**Modelo C (Descoberta de decisor em número de recepção):**
-> *"Oi, bom dia! Quem cuida da parte de [ÁREA, ex: parcerias / compras / marketing] aí na [EMPRESA] hoje? Queria mandar uma observação rápida direta para a pessoa certa, sem tomar tempo da recepção."*
+Use os exemplos como referência de tom, não como mensagens para repetir em sequência. Só fale de uma solução depois de entender o que a pessoa precisa e siga as informações confirmadas pelo dono.
 
 ---
 

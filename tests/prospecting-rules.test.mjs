@@ -44,18 +44,19 @@ test("seleciona o fluxo por quem iniciou a conversa", () => {
 test("a primeira mensagem contém só a saudação e acompanha o horário do negócio", () => {
   const fuso = "America/Sao_Paulo";
   const tarde = new Date("2026-12-07T15:00:00Z");
-  assert.equal(saudacaoInicial(new Date("2026-12-07T14:59:00Z"), fuso, () => 0), "Oi, bom dia! Tudo bem?");
-  assert.equal(saudacaoInicial(tarde, fuso, () => 0), "Oi, boa tarde! Tudo bem?");
-  assert.equal(saudacaoInicial(tarde, fuso, () => 0.5), "Oi! Como você está?");
-  assert.equal(saudacaoInicial(tarde, fuso, () => 0.9), "Olá! Como estão as coisas por aí?");
-  assert.equal(saudacaoInicial(new Date("2026-12-07T21:00:00Z"), fuso, () => 0), "Oi, boa noite! Tudo bem?");
+  assert.equal(saudacaoInicial(new Date("2026-12-07T14:59:00Z"), fuso, () => 0), "Oi, bom dia");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0), "Oi, boa tarde");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0.4), "Oi, tudo bem?");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0.66), "Olá, boa tarde");
+  assert.equal(saudacaoInicial(new Date("2026-12-07T21:00:00Z"), fuso, () => 0), "Oi, boa noite");
 });
 
 test("a prospecção percorre as saudações sem repetir até fechar a volta", () => {
   const fuso = "America/Sao_Paulo";
   const tarde = new Date("2026-12-07T15:00:00Z");
   const proxima = criarRotacaoSaudacoes(() => 0);
-  const primeiraVolta = Array.from({ length: 6 }, () => proxima(tarde, fuso));
-  assert.equal(new Set(primeiraVolta).size, 6);
+  const primeiraVolta = Array.from({ length: 9 }, () => proxima(tarde, fuso));
+  assert.equal(new Set(primeiraVolta).size, 9);
+  assert.ok(primeiraVolta.every((frase) => !frase.includes("!")));
   assert.notEqual(proxima(tarde, fuso), primeiraVolta.at(-1));
 });
