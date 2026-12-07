@@ -92,7 +92,6 @@ export function Numero({ rotulo, valor, antes, formato = (n: number) => n.toLoca
 
 const CORES_ETAPA: Record<string, string> = {
   ENCONTRADO: "",
-  PREVIA_PRONTA: "selo-info",
   CONTATADO: "selo-alerta",
   RESPONDEU: "selo-acao",
   FECHADO: "selo-ok",

@@ -32,7 +32,7 @@ const FILTROS = [
 ];
 
 const NOME_IA: Record<string, string> = { anthropic: "Claude", openai: "ChatGPT", google: "Gemini", xai: "Grok", deepseek: "DeepSeek", openrouter: "OpenRouter", compativel: "IA própria", openclaw: "OpenClaw" };
-const NOME_ETAPA: Record<string, string> = { ENCONTRADO: "Encontrado", PREVIA_PRONTA: "Prévia pronta", CONTATADO: "Contatado", RESPONDEU: "Respondeu", FECHADO: "Fechado", DESCARTADO: "Descartado" };
+const NOME_ETAPA: Record<string, string> = { ENCONTRADO: "Encontrado", CONTATADO: "Contatado", RESPONDEU: "Respondeu", FECHADO: "Fechado", DESCARTADO: "Descartado" };
 
 function numeroLegivel(raw: string | null | undefined) {
   const digitos = (raw ?? "").replace(/\D/g, "").replace(/^0+/, "");
@@ -271,7 +271,7 @@ export default function ConversasPage(props: Props) {
                 temIa={!!ia}
                 temVoz={!!voz}
                 sugestao={conversa.previas[0] ? `Ex.: Fiz uma prévia do site de vocês: ${base}/p/${conversa.previas[0].slug}` : undefined}
-                bloqueio={envio && !envio.pode && ["conversa_parada", "descartado", "sem_whatsapp", "modo_teste"].includes(envio.motivo ?? "") ? envio.mensagem : null}
+                bloqueio={envio && !envio.pode && ["conversa_parada", "prospeccao_em_andamento", "descartado", "sem_whatsapp", "modo_teste"].includes(envio.motivo ?? "") ? envio.mensagem : null}
               />
             </>
           ) : avulsa ? (

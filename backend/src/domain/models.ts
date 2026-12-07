@@ -48,6 +48,9 @@ export interface Negocio {
   semWhatsapp: boolean;
   respostaAutomatica: boolean;
   conversaPausada: boolean;
+  prospeccaoEmAndamento: boolean;
+  prospeccaoEmAndamentoEm: Date | null;
+  prospeccaoIniciadaEm: Date | null;
   contatadoEm: Date | null;
   criadoEm: Date;
   atualizadoEm: Date;

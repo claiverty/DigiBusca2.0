@@ -15,12 +15,11 @@ function saudacao() {
   return hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
 }
 
-export default function OverviewPage({ primeiroNome, total, atual: a, anterior: b, pendentes, responderam, previasParadas, resumo, feed }: Props) {
+export default function OverviewPage({ primeiroNome, total, atual: a, anterior: b, pendentes, responderam, prospeccoesPendentes, maisProspecoesPendentes, resumo, feed }: Props) {
   const feedComNegocio = feed.filter((evento) => evento.negocio);
   const faltando = (["checkout", "whatsapp", "busca", "email"] as const).filter((grupo) => !resumo[grupo]?.ativo);
   const funil = [
     { nome: "Encontrados", valor: a.encontrados, antes: b.encontrados },
-    { nome: "Com prévia", valor: a.previas, antes: b.previas },
     { nome: "Contatados", valor: a.contatados, antes: b.contatados },
     { nome: "Responderam", valor: a.responderam, antes: b.responderam },
     { nome: "Fecharam", valor: a.fechados, antes: b.fechados },
@@ -29,7 +28,10 @@ export default function OverviewPage({ primeiroNome, total, atual: a, anterior: 
   const acoes: { titulo: string; texto: string; href: string; icone: NomeIcone; destaque?: boolean }[] = [];
 
   if (responderam.length) acoes.push({ titulo: `${responderam.length === 4 ? "4+" : responderam.length} ${responderam.length === 1 ? "pessoa respondeu" : "pessoas responderam"}`, texto: responderam.map((item) => item.nome).join(", "), href: `/conversas?f=responderam&n=${responderam[0].id}`, icone: "mensagem", destaque: true });
-  if (previasParadas.length) acoes.push({ titulo: `${previasParadas.length} ${previasParadas.length === 1 ? "prévia esperando" : "prévias esperando"} envio`, texto: previasParadas.map((item) => item.nome).join(", "), href: `/negocios/${previasParadas[0].id}`, icone: "previas" });
+  if (prospeccoesPendentes.length) {
+    const quantidade = maisProspecoesPendentes ? "4+" : String(prospeccoesPendentes.length);
+    acoes.push({ titulo: `${quantidade} ${prospeccoesPendentes.length === 1 && !maisProspecoesPendentes ? "negócio para prospectar" : "negócios para prospectar"}`, texto: prospeccoesPendentes.map((item) => item.nome).join(", "), href: "/esteira", icone: "conversas", destaque: true });
+  }
   if (faltando.length) acoes.push({ titulo: `Falta ligar ${faltando.length === 1 ? "1 conexão" : `${faltando.length} conexões`}`, texto: faltando.map((grupo) => ({ checkout: "Checkout", whatsapp: "WhatsApp", busca: "Busca", email: "E-mail" })[grupo]).join(", "), href: `/conexoes?g=${faltando[0]}`, icone: "conexoes" });
   acoes.push({ titulo: "Buscar negócios novos", texto: "Sem site e com nota boa costumam ser o melhor alvo.", href: "/busca", icone: "busca" });
 

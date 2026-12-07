@@ -56,7 +56,7 @@ async function aplicar(c: Cliente, id: string, de: string, para: Etapa, autor: A
   );
 }
 
-/** Avança sozinho (prévia, contato, resposta); nunca volta. Descartado só volta quando responde. */
+/** Avança sozinho (contato, resposta); nunca volta. Descartado só volta quando responde. */
 export async function avancarEtapa(id: string, para: Etapa, autor: Autor, c: Cliente = db): Promise<boolean> {
   const n = await c.negocio.findUnique({ where: { id }, select: { etapa: true } });
   if (!n) return false;
@@ -143,15 +143,22 @@ export async function numerosDaSemana(agora = new Date()) {
     const periodo = { gte: desde, lt: ate };
     const distintos = async (where: Record<string, unknown>) =>
       (await db.evento.findMany({ where: { ...where, criadoEm: periodo }, distinct: ["negocioId"], select: { negocioId: true } })).length;
-    const [encontrados, previas, contatados, responderam, fechados] = await Promise.all([
+    const [encontrados, contatados, responderam, fechados] = await Promise.all([
       db.negocio.count({ where: { criadoEm: periodo } }),
-      distintos({ tipo: "PREVIA_GERADA" }),
       distintos({ tipo: "MENSAGEM_ENVIADA" }),
       distintos({ tipo: "RESPOSTA_RECEBIDA", automatica: false }),
       db.negocio.aggregate({ where: { etapa: "FECHADO", etapaEm: periodo }, _sum: { valorFechado: true }, _count: { _all: true } }),
     ]);
-    return { encontrados, previas, contatados, responderam, receita: fechados._sum.valorFechado ?? 0, fechados: fechados._count._all };
+    return { encontrados, contatados, responderam, receita: fechados._sum.valorFechado ?? 0, fechados: fechados._count._all };
   };
   const [a, b] = await Promise.all([janela(new Date(agora.getTime() - 7 * DIA), agora), janela(new Date(agora.getTime() - 14 * DIA), new Date(agora.getTime() - 7 * DIA))]);
   return { atual: a, anterior: b };
+}
+
+/** Migra leads que avançaram por uma prévia, uma regra que deixou de existir. */
+export async function garantirEtapasEsteiraAtualizadas() {
+  const chave = "migracaoEtapaPreviaPronta";
+  if (await db.config.findUnique({ where: { chave } })) return;
+  await db.negocio.updateMany({ where: { etapa: "PREVIA_PRONTA" }, data: { etapa: "ENCONTRADO" } });
+  await db.config.upsert({ where: { chave }, update: { valor: "concluida" }, create: { chave, valor: "concluida" } });
 }

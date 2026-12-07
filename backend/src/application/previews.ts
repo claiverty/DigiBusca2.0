@@ -3,7 +3,7 @@ import { aleatorio } from "@/backend/config/crypto";
 import { configGeral, enderecoPublico } from "@/backend/config/app";
 import { db } from "@/backend/data/firestore";
 import { aplicarTrocas, normalizarIconesModelo, preencher, valoresDoNegocio, type Troca } from "@/backend/application/previewModels";
-import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
+import { registrarEvento, type Autor } from "@/backend/application/businesses";
 
 const slugDe = (nome: string) =>
   nome
@@ -33,7 +33,6 @@ export async function gerarPrevia(negocioId: string, modeloId: string, valores: 
     },
   });
   await registrarEvento({ negocioId: n.id, ...autor, tipo: "PREVIA_GERADA", texto: `Prévia gerada com o modelo "${m.nome}"` });
-  await avancarEtapa(n.id, "PREVIA_PRONTA", autor);
   return previa;
 }
 

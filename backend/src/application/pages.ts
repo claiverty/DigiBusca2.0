@@ -8,7 +8,7 @@ import { urlMidia } from "@/backend/data/media";
 import { enderecosWebhook } from "@/backend/application/webhooks";
 import { enviosDeHoje, situacaoEnvio } from "@/backend/application/conversation";
 import { gastoDeHojeUsd, lerPrecos, resumoCustos, type Periodo } from "@/backend/application/costs";
-import { numerosDaSemana } from "@/backend/application/businesses";
+import { garantirEtapasEsteiraAtualizadas, numerosDaSemana } from "@/backend/application/businesses";
 import { candidatos, marcacoes, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
 import { lerAgente } from "@/backend/application/aiConfig";
 import { dentroDoHorario, lerTravas } from "@/backend/application/guards";
@@ -73,6 +73,7 @@ const MENU = [
 /** Dados do layout protegido, incluindo contagem e navegação do menu. */
 export async function carregarPainel() {
   const usuario = await exigirUsuario();
+  await garantirEtapasEsteiraAtualizadas();
   const [geral, resumo, naoLidas] = await Promise.all([
     configGeral(),
     resumoIntegracoes(),
@@ -94,7 +95,7 @@ export async function carregarPainel() {
 /** Dados da visão geral. */
 export async function carregarVisaoGeral() {
   const eu = await exigirUsuario();
-  const [n, resumo, responderam, previasParadas, pendentes, feed, total] = await Promise.all([
+  const [n, resumo, responderam, leadsEncontrados, pendentes, feed, total] = await Promise.all([
     numerosDaSemana(),
     resumoIntegracoes(),
     db.negocio.findMany({
@@ -104,10 +105,10 @@ export async function carregarVisaoGeral() {
       select: { id: true, nome: true, cidade: true, etapaEm: true },
     }),
     db.negocio.findMany({
-      where: { etapa: "PREVIA_PRONTA" },
+      where: { etapa: "ENCONTRADO", whatsapp: { not: null }, semWhatsapp: false, conversaPausada: false },
       orderBy: { etapaEm: "asc" },
-      take: 4,
-      select: { id: true, nome: true, cidade: true, etapaEm: true },
+      take: 100,
+      select: { id: true, nome: true, cidade: true, etapaEm: true, whatsapp: true, semWhatsapp: true, conversaPausada: true, prospeccaoEmAndamento: true, prospeccaoIniciadaEm: true, contatadoEm: true },
     }),
     db.cobranca.aggregate({
       where: { status: { in: ["ABERTA", "PENDENTE"] }, expiraEm: { gt: new Date() } },
@@ -128,13 +129,19 @@ export async function carregarVisaoGeral() {
     }),
     db.negocio.count(),
   ]);
+  const leadsDisponiveis = leadsEncontrados.filter((lead) => !lead.prospeccaoEmAndamento && !lead.prospeccaoIniciadaEm && !lead.contatadoEm);
+  const prospeccoesPendentes = leadsDisponiveis
+    .slice(0, 4)
+    .map(({ id, nome, cidade, etapaEm }) => ({ id, nome, cidade, etapaEm }));
+  const maisProspecoesPendentes = leadsDisponiveis.length > 4;
   return {
     primeiroNome: eu.nome.split(" ")[0],
     atual: n.atual,
     anterior: n.anterior,
     resumo,
     responderam,
-    previasParadas,
+    prospeccoesPendentes,
+    maisProspecoesPendentes,
     pendentes,
     feed,
     total,
@@ -227,6 +234,7 @@ export async function carregarEsteira(qPedido?: string) {
       motivoDescarte: true,
       semWhatsapp: true,
       conversaPausada: true,
+      prospeccaoEmAndamento: true,
       whatsapp: true,
       eventos: {
         orderBy: { criadoEm: "desc" },
@@ -244,6 +252,7 @@ export async function carregarEsteira(qPedido?: string) {
     ultimo: n.eventos[0]?.texto ?? null,
     quando: relativeTime(n.etapaEm ?? n.criadoEm),
     valor: n.valorFechado ? brl(n.valorFechado) : null,
+    prospeccaoEmAndamento: !!n.prospeccaoEmAndamento,
     alerta: n.etapa === "DESCARTADO"
       ? (NOME_MOTIVO[n.motivoDescarte as Motivo] ?? null)
       : !n.whatsapp
@@ -357,6 +366,7 @@ export async function carregarNegocio(id: string) {
       semWhatsapp: true,
       respostaAutomatica: true,
       conversaPausada: true,
+      prospeccaoEmAndamento: true,
       criadoEm: true,
       eventos: {
         orderBy: { criadoEm: "desc" },

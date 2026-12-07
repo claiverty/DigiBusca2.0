@@ -64,6 +64,8 @@ const permitidas: Record<string, Acao> = {
   editarNegocio: operacao.editarNegocio,
   mudarEtapa: operacao.mudarEtapa,
   moverCartao: operacao.moverCartao,
+  iniciarProspeccao: operacao.iniciarProspeccao,
+  liberarProspeccao: operacao.liberarProspeccao,
   anotar: operacao.anotar,
   pausarConversa: operacao.pausarConversa,
   apagarNegocio: operacao.apagarNegocio,

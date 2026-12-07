@@ -3,10 +3,11 @@ import { z } from "zod";
 import { autorDe, corpo, ok, rota } from "@/backend/http/api";
 import { db } from "@/backend/data/firestore";
 import { ehEtapa } from "@/backend/domain/stages";
-import { criarNegocio } from "@/backend/application/businesses";
+import { criarNegocio, garantirEtapasEsteiraAtualizadas } from "@/backend/application/businesses";
 
 
 export const GET = rota(async (req) => {
+  await garantirEtapasEsteiraAtualizadas();
   const u = new URL(req.url).searchParams;
   const etapa = u.get("etapa");
   const q = u.get("q");

@@ -5,16 +5,17 @@ import { useOptimistic, useState, useTransition } from "react";
 
 import { moverCartao } from "@/services/operations";
 import { Avatar } from "@/components/ui";
+import { IniciarProspeccao } from "@/components/startProspecting";
 import { ETAPAS } from "@/backend/domain/stages";
 
-export type Cartao = { id: string; nome: string; cidade: string | null; etapa: string; ultimo: string | null; quando: string; valor: string | null; alerta: string | null };
+export type Cartao = { id: string; nome: string; cidade: string | null; etapa: string; ultimo: string | null; quando: string; valor: string | null; alerta: string | null; prospeccaoEmAndamento: boolean };
 
 /** Esteira: arrasta o cartão entre colunas (no celular, troca pela lista de etapas). */
 export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
   const [, iniciar] = useTransition();
   const [lista, mover] = useOptimistic(cartoes, (atual, { id, etapa }: { id: string; etapa: string }) => atual.map((c) => (c.id === id ? { ...c, etapa } : c)));
   const [sobre, setSobre] = useState<string | null>(null);
-  const COR: Record<string, string> = { ENCONTRADO: "var(--tinta-3)", PREVIA_PRONTA: "var(--info)", CONTATADO: "var(--alerta)", RESPONDEU: "var(--acao)", FECHADO: "var(--ok)", DESCARTADO: "var(--erro)" };
+  const COR: Record<string, string> = { ENCONTRADO: "var(--tinta-3)", CONTATADO: "var(--alerta)", RESPONDEU: "var(--acao)", FECHADO: "var(--ok)", DESCARTADO: "var(--erro)" };
 
   const soltar = (id: string, etapa: string) => {
     if (lista.find((c) => c.id === id)?.etapa === etapa) return;
@@ -26,7 +27,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
 
   return (
     <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8">
-      <div className="escalonado grid min-w-[1080px] grid-cols-6 gap-3">
+      <div className="escalonado grid min-w-[1080px] grid-cols-5 gap-3">
         {ETAPAS.map((e) => {
           const daqui = lista.filter((c) => c.etapa === e.id);
           return (
@@ -72,6 +73,8 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                     {c.valor && <p className="num mt-1 text-[13px]">{c.valor}</p>}
                     {c.alerta && <p className="mt-1 text-[12px] text-alerta">{c.alerta}</p>}
                     {c.ultimo && <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-tinta-2">{c.ultimo}</p>}
+                    {c.etapa === "ENCONTRADO" && c.prospeccaoEmAndamento && <div className="mt-2"><IniciarProspeccao id={c.id} emAndamento /></div>}
+                    {c.etapa === "ENCONTRADO" && !c.alerta && !c.prospeccaoEmAndamento && <div className="mt-2"><IniciarProspeccao id={c.id} /></div>}
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <span className="whitespace-nowrap text-[11px] text-tinta-3">{c.quando}</span>
                       <select

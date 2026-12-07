@@ -21,6 +21,7 @@ export type Bloqueio =
   | "conversa_parada"
   | "descartado"
   | "sem_whatsapp"
+  | "prospeccao_em_andamento"
   | "modo_teste"
   | "limite_diario"
   | "espacamento"
@@ -43,7 +44,7 @@ export class EnvioBloqueado extends Error {
 
 export const enviosDeHoje = () => db.evento.count({ where: { tipo: "MENSAGEM_ENVIADA", porAgente: true, criadoEm: { gte: inicioDoDia() } } });
 
-type Alvo = { whatsapp: string | null; semWhatsapp: boolean; conversaPausada: boolean; etapa: string };
+type Alvo = { whatsapp: string | null; semWhatsapp: boolean; conversaPausada: boolean; etapa: string; prospeccaoEmAndamento?: boolean };
 
 async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boolean, respostaEntrante = false): Promise<EnvioBloqueado | null> {
   const { lerTravas, dentroDoHorario } = await import("@/backend/application/guards");
@@ -68,6 +69,7 @@ export type SituacaoEnvio = { pode: boolean; primeira: boolean; motivo?: Bloquei
 export async function situacaoEnvio(negocioId: string): Promise<SituacaoEnvio> {
   const [c, n] = await Promise.all([configConversa(), carregar(negocioId)]);
   if (!n) return { pode: false, primeira: false, motivo: "nao_encontrado", mensagem: "Negócio não encontrado." };
+  if (n.prospeccaoEmAndamento) return { pode: false, primeira: n._count.eventos === 0, motivo: "prospeccao_em_andamento", mensagem: "A primeira mensagem está em andamento. Confira a conversa antes de enviar outra." };
   const primeira = n._count.eventos === 0;
   const b = await travas(c, n, primeira, false);
   return b ? { pode: false, primeira, motivo: b.motivo, mensagem: b.message, liberaEm: b.extra.liberaEm ?? null } : { pode: true, primeira };
@@ -76,7 +78,7 @@ export async function situacaoEnvio(negocioId: string): Promise<SituacaoEnvio> {
 const carregar = (id: string) =>
   db.negocio.findUnique({
     where: { id },
-    select: { id: true, whatsapp: true, whatsappJid: true, semWhatsapp: true, conversaPausada: true, etapa: true, _count: { select: { eventos: { where: { tipo: "MENSAGEM_ENVIADA" } } } } },
+    select: { id: true, whatsapp: true, whatsappJid: true, semWhatsapp: true, conversaPausada: true, prospeccaoEmAndamento: true, etapa: true, _count: { select: { eventos: { where: { tipo: "MENSAGEM_ENVIADA" } } } } },
   });
 
 /**
@@ -95,6 +97,10 @@ export type OpcoesEnvio = {
   tokens?: number | null;
   /** Áudio gravado no navegador (já em ogg/opus): vai como nota de voz, sem gerar voz. */
   audioPronto?: { audio: Buffer; mime: string; ptt?: boolean } | null;
+  /** Marca a primeira mensagem da prospecção explícita e limpa sua reserva no mesmo commit do evento. */
+  prospeccaoInicial?: boolean;
+  /** Sinal local para não liberar uma reserva se o provedor falhar após iniciar o envio. */
+  aoIniciarEnvio?: () => void;
 };
 
 /** Toda saída de mensagem passa por aqui, inclusive áudio gravado. Sem transcrição verificável, falha fechada. */
@@ -131,6 +137,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   const manual = !!opcoes.manual;
   const [c, n] = await Promise.all([configConversa(), carregar(negocioId)]);
   if (!n) throw new EnvioBloqueado("nao_encontrado", "Negócio não encontrado.");
+  if (n.prospeccaoEmAndamento && !opcoes.prospeccaoInicial) throw new EnvioBloqueado("prospeccao_em_andamento", "A primeira mensagem está em andamento. Confira a conversa antes de enviar outra.");
   const primeira = n._count.eventos === 0;
   const b = await travas(c, n, primeira, manual, !!opcoes.respostaEntrante);
   if (b) throw b;
@@ -170,6 +177,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
     await salvarConversa({ proximoEnvioEm: new Date(Date.now() + (min + Math.random() * (max - min)) * 1000).toISOString() });
   }
 
+  opcoes.aoIniciarEnvio?.();
   const r = fala ? await cliente.enviarAudio(destino, fala.audio, fala.mime) : await cliente.enviar(destino, texto, { primeira });
   const evento = await db.$transaction(async (tx) => {
     const e = await registrarEvento(
@@ -187,6 +195,9 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
       },
       tx,
     );
+    if (opcoes.prospeccaoInicial) {
+      await tx.negocio.update({ where: { id: n.id }, data: { prospeccaoEmAndamento: false, prospeccaoEmAndamentoEm: null, prospeccaoIniciadaEm: new Date() } });
+    }
     await tx.negocio.updateMany({ where: { id: n.id, contatadoEm: null }, data: { contatadoEm: new Date() } });
     await avancarEtapa(n.id, "CONTATADO", autor, tx);
     return e;

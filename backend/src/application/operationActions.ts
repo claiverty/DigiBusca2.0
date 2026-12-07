@@ -8,6 +8,7 @@ import { db } from "@/backend/data/firestore";
 import { ehEtapa, ehMotivo } from "@/backend/domain/stages";
 import { criarNegocio, moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { gerarPrevia } from "@/backend/application/previews";
+import { iniciarProspeccao as iniciarProspeccaoComIa } from "@/backend/application/aiAgent";
 import { buscarPorNome, buscarPorTipo, type Lugar } from "@/backend/integrations/search";
 import { exigirUsuario } from "@/backend/config/session";
 import { normalizarNumero } from "@/backend/domain/phone";
@@ -155,6 +156,36 @@ export async function moverCartao(id: string, etapa: string) {
   const autor = await eu();
   if (!ehEtapa(etapa)) return;
   await moverEtapa(id, etapa, autor, etapa === "DESCARTADO" ? { motivo: "outro" } : {});
+}
+
+/** Inicia uma única abordagem da IA a pedido explícito do operador. */
+export async function iniciarProspeccao(id: string) {
+  const autor = await eu();
+  try {
+    await iniciarProspeccaoComIa(id, autor);
+  } catch (e) {
+    return falha(e);
+  }
+  return { ok: true, mensagem: "Primeira mensagem enviada. Agora é só aguardar a resposta." };
+}
+
+/** Libera uma tentativa sem confirmação depois que o operador conferiu o WhatsApp. */
+export async function liberarProspeccao(id: string): Promise<Resultado> {
+  await eu();
+  const resultado = await db.$transaction(async (tx) => {
+    const n = await tx.negocio.findUnique({ where: { id } });
+    if (!n) return { ok: false, mensagem: "Negócio não encontrado." };
+    if (!n.prospeccaoEmAndamento) return { ok: false, mensagem: "Não há tentativa pendente para liberar." };
+    if (!n.prospeccaoEmAndamentoEm || Date.now() - n.prospeccaoEmAndamentoEm.getTime() < 5 * 60_000) {
+      return { ok: false, mensagem: "Aguarde 5 minutos e confira o WhatsApp antes de liberar outra tentativa." };
+    }
+    if (n.etapa !== "ENCONTRADO" || n.contatadoEm || n.prospeccaoIniciadaEm) {
+      return { ok: false, mensagem: "O negócio já avançou. Confira a conversa antes de enviar de novo." };
+    }
+    await tx.negocio.update({ where: { id }, data: { prospeccaoEmAndamento: false, prospeccaoEmAndamentoEm: null } });
+    return { ok: true, mensagem: "Tentativa liberada." };
+  });
+  return resultado;
 }
 
 export async function anotar(id: string, _: Resultado, f: FormData): Promise<Resultado> {

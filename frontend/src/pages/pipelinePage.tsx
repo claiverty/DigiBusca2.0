@@ -19,7 +19,7 @@ export default function EsteiraPage({ cartoes, q }: Props) {
       <Cabecalho
         sobre="Operação"
         titulo="Esteira"
-        sub="Cada negócio anda sozinho quando ganha prévia, recebe mensagem ou responde. Arraste para mover à mão."
+        sub="Clique em Iniciar prospecção para a IA enviar a primeira mensagem. Depois, o lead aguarda; sem resposta, não há novas mensagens automáticas. As respostas seguem a configuração em Conversas → IA."
         acoes={
           <>
             <form className="relative flex">

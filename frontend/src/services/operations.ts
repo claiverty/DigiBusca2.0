@@ -29,6 +29,14 @@ export function moverCartao(id: string, etapa: string): Promise<void> {
   return chamarAcaoSemRetorno("moverCartao", id, etapa);
 }
 
+export function iniciarProspeccao(id: string): Promise<void> {
+  return chamarAcaoSemRetorno("iniciarProspeccao", id);
+}
+
+export function liberarProspeccao(id: string): Promise<void> {
+  return chamarAcaoSemRetorno("liberarProspeccao", id);
+}
+
 export function anotar(id: string, estado: Resultado, formulario: FormData): Promise<Resultado> {
   return chamarAcao("anotar", id, estado, formulario);
 }

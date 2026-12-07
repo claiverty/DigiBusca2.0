@@ -263,7 +263,7 @@ function valoresPadrao(modelo: NomeModeloFirestore, dados: Record<string, unknow
     usuario: { versaoSessao: 1, criadoEm: agora },
     tokenSenha: { usadoEm: null },
     config: { atualizadoEm: agora },
-    negocio: { whatsapp: null, telefone: null, cidade: null, categoria: null, endereco: null, site: null, instagram: null, nota: null, avaliacoes: null, linkMaps: null, placeId: null, foto: null, origem: "manual", etapa: "ENCONTRADO", etapaEm: null, valorFechado: null, motivoDescarte: null, observacoes: null, whatsappJid: null, semWhatsapp: false, respostaAutomatica: false, conversaPausada: false, contatadoEm: null, criadoEm: agora, atualizadoEm: agora },
+    negocio: { whatsapp: null, telefone: null, cidade: null, categoria: null, endereco: null, site: null, instagram: null, nota: null, avaliacoes: null, linkMaps: null, placeId: null, foto: null, origem: "manual", etapa: "ENCONTRADO", etapaEm: null, valorFechado: null, motivoDescarte: null, observacoes: null, whatsappJid: null, semWhatsapp: false, respostaAutomatica: false, conversaPausada: false, prospeccaoEmAndamento: false, prospeccaoEmAndamentoEm: null, prospeccaoIniciadaEm: null, contatadoEm: null, criadoEm: agora, atualizadoEm: agora },
     evento: { externoId: null, porAgente: false, automatica: false, agenteNome: null, midia: null, midiaArquivo: null, transcricao: null, porIa: false, tokens: null, lidaEm: null, criadoEm: agora },
     modelo: { trocas: "[]", exemplo: "{}", ativo: true, criadoEm: agora, atualizadoEm: agora },
     previa: { valores: "{}", status: "RASCUNHO", visitas: 0, vistaEm: null, criadoEm: agora },

@@ -6,7 +6,7 @@ export type RotaApi = { metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; cam
 
 export const ROTAS: RotaApi[] = [
   // Negócios
-  { area: "negocios", metodo: "GET", caminho: "/api/v1/negocios", faz: "Lista negócios da esteira.", consulta: { etapa: "ENCONTRADO|PREVIA_PRONTA|CONTATADO|RESPONDEU|FECHADO|DESCARTADO", q: "busca por nome/cidade", limite: "1-200 (padrão 50)" } },
+  { area: "negocios", metodo: "GET", caminho: "/api/v1/negocios", faz: "Lista negócios da esteira.", consulta: { etapa: "ENCONTRADO|CONTATADO|RESPONDEU|FECHADO|DESCARTADO", q: "busca por nome/cidade", limite: "1-200 (padrão 50)" } },
   { area: "negocios", metodo: "POST", caminho: "/api/v1/negocios", faz: "Cria um negócio. Se já existir com o mesmo placeId ou WhatsApp, devolve o existente (novo: false).", corpo: { nome: "Marcenaria Tavares", whatsapp: "19998765432", cidade: "Campinas", categoria: "Barbearia", endereco: "Rua X, 10", site: null, instagram: "@marcenariatavares", nota: 4.8, avaliacoes: 120, linkMaps: "https://maps…", placeId: "ChIJ…", observacoes: "achado pelo agente" } },
   { area: "negocios", metodo: "GET", caminho: "/api/v1/negocios/{id}", faz: "Ficha completa: dados, histórico, conversa, prévias e cobranças." },
   { area: "negocios", metodo: "PATCH", caminho: "/api/v1/negocios/{id}", faz: "Atualiza dados do negócio.", corpo: { whatsapp: "19998765432", observacoes: "…", conversaPausada: false } },
@@ -26,7 +26,7 @@ export const ROTAS: RotaApi[] = [
   { area: "previas", metodo: "PATCH", caminho: "/api/v1/previas/{id}", faz: "Muda o status da prévia.", corpo: { status: "RASCUNHO|ENVIADA|APROVADA|DESCARTADA" } },
   // Conversas
   { area: "conversas", metodo: "GET", caminho: "/api/v1/conversas/situacao", faz: "Daria para enviar agora? Mostra a trava que bloqueia e o estado do WhatsApp.", consulta: { negocioId: "obrigatório" } },
-  { area: "conversas", metodo: "POST", caminho: "/api/v1/conversas/enviar", faz: "Envia pelo WhatsApp passando por todas as travas e pela lista negra. Erro 409 traz o motivo (pausado, modo_teste, limite_diario, espacamento, lista_negra, conversa_parada…).", corpo: { negocioId: "…", texto: "Oi, Renata! Vi a marcenaria no Maps…" } },
+  { area: "conversas", metodo: "POST", caminho: "/api/v1/conversas/enviar", faz: "Envia pelo WhatsApp passando por todas as travas e pela lista negra. Erro 409 traz o motivo (pausado, modo_teste, limite_diario, espacamento, lista_negra, conversa_parada, prospeccao_em_andamento…).", corpo: { negocioId: "…", texto: "Oi, Renata! Vi a marcenaria no Maps…" } },
   { area: "conversas", metodo: "GET", caminho: "/api/v1/conversas/novas", faz: "Respostas que chegaram desde um momento (para o agente responder). Automáticas vêm marcadas. Áudio vem com midia=\"audio\", transcricao e midiaUrl.", consulta: { desde: "ISO 8601 (padrão: 24 h atrás)", automaticas: "1 para incluir" } },
   { area: "conversas", metodo: "POST", caminho: "/api/v1/conversas/audio", faz: "Envia nota de voz. JSON {negocioId, texto}: a Voz ligada fala o texto após passar pela Lista negra. multipart {negocioId, gravacao}: exige Transcrição ligada; o áudio só sai se a transcrição passar pela Lista negra (senão retorna 409).", corpo: { negocioId: "…", texto: "Oi, Renata! Fiz uma prévia do site de vocês, posso te mandar?" } },
   { area: "conversas", metodo: "POST", caminho: "/api/v1/conversas/transcrever", faz: "Transcreve de novo um áudio recebido (Conexões → Transcrição).", corpo: { eventoId: "…" } },
