@@ -118,10 +118,10 @@ export default function ConversasPage(props: Props) {
             ) : (
               <Form acao={salvarIa} fecharAoSalvar className="flex flex-col gap-5">
                 <fieldset className="grid gap-2">
-                  <legend className="mb-2 text-[13px] font-semibold text-tinta-2">Quando um lead responde</legend>
+                  <legend className="mb-2 text-[13px] font-semibold text-tinta-2">Quando chega uma mensagem</legend>
                   {[
                     { id: "desligado", t: "Desligada", d: "Só quando você pedir pelo botão de IA na caixa de mensagem." },
-                    { id: "rascunho", t: "Rascunho", d: "A IA escreve e você aprova com um toque." },
+                    { id: "rascunho", t: "Rascunho", d: "A IA prepara respostas para aprovação nas conversas vinculadas à esteira." },
                     { id: "automatico", t: "Automática", d: "Responde sozinha, 24 h, dentro das travas e da lista negra." },
                   ].map((o) => (
                     <label key={o.id} className="flex items-start gap-3 rounded-xl border border-linha p-3.5 text-[14px] has-[:checked]:border-acao has-[:checked]:bg-acao-suave">
@@ -133,8 +133,14 @@ export default function ConversasPage(props: Props) {
                     </label>
                   ))}
                 </fieldset>
-                <Campo rotulo="O que você vende e como a IA deve agir" dica="Preço, prazo, o que pode prometer, para onde levar a conversa. As skills ativas e a lista negra entram sozinhas.">
-                  <textarea name="instrucoes" rows={5} className="campo text-[14px]" defaultValue={agente.instrucoes} placeholder="Ex.: Faço site com agendamento para clínicas por R$ 1.200, no ar em 7 dias. Leve para uma ligação de 10 min. Não dê desconto." />
+                <Campo rotulo="Informações e regras em comum" dica="Quem atende, o que você oferece e o que a IA pode prometer. Vale para os dois fluxos.">
+                  <textarea name="instrucoesComuns" rows={3} maxLength={6000} className="campo text-[14px]" defaultValue={agente.instrucoesComuns} />
+                </Campo>
+                <Campo rotulo="Prospecção ativa" dica="Como seguir quando o contato responde à abordagem iniciada pela sua equipe.">
+                  <textarea name="instrucoes" rows={5} maxLength={6000} className="campo text-[14px]" defaultValue={agente.instrucoes} />
+                </Campo>
+                <Campo rotulo="Atendimento receptivo" dica="Como atender quem chamou primeiro. Se deixar em branco, a IA responde ao pedido com o que souber e faz uma pergunta quando precisar de contexto.">
+                  <textarea name="instrucoesReceptivo" rows={5} maxLength={6000} className="campo text-[14px]" defaultValue={agente.instrucoesReceptivo} />
                 </Campo>
                 <Campo rotulo="Responder em áudio" dica={voz ? "Usa a voz ligada em Conexões → Voz." : "Conecte uma voz em Conexões → Voz (a grátis não pede chave)."}>
                   <select name="voz" defaultValue={agente.voz} disabled={!voz} className="campo">

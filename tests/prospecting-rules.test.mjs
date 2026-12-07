@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { estadoDaProspeccao } from "../backend/src/application/prospectingRules.js";
+import { estadoDaProspeccao, fluxoDaConversa, saudacaoInicial } from "../backend/src/application/prospectingRules.js";
 
 const leadEncontrado = { etapa: "ENCONTRADO", whatsapp: "+5511999999999" };
 
@@ -25,4 +25,17 @@ test("exige etapa Encontrado, conversa liberada e WhatsApp válido", () => {
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, conversaPausada: true }), "conversa_pausada");
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, whatsapp: null }), "sem_whatsapp");
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, semWhatsapp: true }), "sem_whatsapp");
+});
+
+test("seleciona o fluxo por quem iniciou a conversa", () => {
+  assert.equal(fluxoDaConversa(true), "prospeccao");
+  assert.equal(fluxoDaConversa(false), "receptivo");
+  assert.equal(fluxoDaConversa(), "receptivo");
+});
+
+test("a primeira mensagem contém só a saudação e acompanha o horário do negócio", () => {
+  const fuso = "America/Sao_Paulo";
+  assert.equal(saudacaoInicial(new Date("2026-12-07T14:59:00Z"), fuso), "Oi, bom dia! Tudo bem?");
+  assert.equal(saudacaoInicial(new Date("2026-12-07T15:00:00Z"), fuso), "Oi, boa tarde! Tudo bem?");
+  assert.equal(saudacaoInicial(new Date("2026-12-07T21:00:00Z"), fuso), "Oi, boa noite! Tudo bem?");
 });

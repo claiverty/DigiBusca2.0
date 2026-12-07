@@ -67,14 +67,14 @@ export async function ouvirPrevia(texto: string): Promise<Resultado> {
 
 export async function salvarIa(_: Resultado, f: FormData): Promise<Resultado> {
   await exigirUsuario();
-  const n = (k: string) => Number(f.get(k));
   const modo = String(f.get("modo")) as ConfigAgente["modo"];
   const voz = String(f.get("voz")) as ConfigAgente["voz"];
-  void n;
   await salvarAgente({
     modo: ["desligado", "rascunho", "automatico"].includes(modo) ? modo : "desligado",
     voz: ["nunca", "espelhar", "sempre"].includes(voz) ? voz : "nunca",
     instrucoes: String(f.get("instrucoes") ?? ""),
+    ...(f.has("instrucoesReceptivo") ? { instrucoesReceptivo: String(f.get("instrucoesReceptivo") ?? "") } : {}),
+    ...(f.has("instrucoesComuns") ? { instrucoesComuns: String(f.get("instrucoesComuns") ?? "") } : {}),
   });
   return { ok: true, mensagem: modo === "automatico" ? "IA ligada: responde sozinha dentro das travas." : modo === "rascunho" ? "IA em rascunho: escreve e você aprova." : "IA desligada." };
 }

@@ -15,6 +15,8 @@ export const PUT = rota(async (req) => {
       modo: z.enum(["desligado", "rascunho", "automatico"]).optional(),
       voz: z.enum(["nunca", "espelhar", "sempre"]).optional(),
       instrucoes: z.string().max(6000).optional(),
+      instrucoesReceptivo: z.string().max(6000).optional(),
+      instrucoesComuns: z.string().max(6000).optional(),
       limitePorConversa: z.number().int().min(1).max(50).optional(),
       limiteDia: z.number().int().min(1).max(1000).optional(),
       atrasoMinSeg: z.number().int().min(5).max(600).optional(),

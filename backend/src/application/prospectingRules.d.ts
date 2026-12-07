@@ -12,3 +12,6 @@ export type LeadParaProspeccao = {
 export type EstadoProspeccao = "nao_encontrado" | "em_andamento" | "ja_iniciada" | "fora_da_etapa" | "conversa_pausada" | "sem_whatsapp" | "liberada";
 
 export declare function estadoDaProspeccao(lead: LeadParaProspeccao): EstadoProspeccao;
+
+export declare function fluxoDaConversa(iniciadaPelaEquipe?: boolean): "prospeccao" | "receptivo";
+export declare function saudacaoInicial(agora?: Date, fuso?: string): string;

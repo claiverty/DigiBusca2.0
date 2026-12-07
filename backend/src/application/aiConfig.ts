@@ -10,6 +10,8 @@ export type ConfigAgente = {
   modo: "desligado" | "rascunho" | "automatico";
   voz: "nunca" | "espelhar" | "sempre";
   instrucoes: string;
+  instrucoesReceptivo: string;
+  instrucoesComuns: string;
   limitePorConversa: number;
   limiteDia: number;
   atrasoMinSeg: number;
@@ -20,6 +22,8 @@ export const AGENTE_PADRAO: ConfigAgente = {
   modo: "desligado",
   voz: "nunca",
   instrucoes: "",
+  instrucoesReceptivo: "",
+  instrucoesComuns: "",
   limitePorConversa: 6,
   limiteDia: 60,
   atrasoMinSeg: 25,
@@ -43,6 +47,8 @@ export async function salvarAgente(c: Partial<ConfigAgente>) {
   novo.limitePorConversa = Math.max(1, Math.min(50, Math.round(novo.limitePorConversa)));
   novo.limiteDia = Math.max(1, Math.min(1000, Math.round(novo.limiteDia)));
   novo.instrucoes = String(novo.instrucoes ?? "").slice(0, 6000);
+  novo.instrucoesReceptivo = String(novo.instrucoesReceptivo ?? "").slice(0, 6000);
+  novo.instrucoesComuns = String(novo.instrucoesComuns ?? "").slice(0, 6000);
   await db.config.upsert({ where: { chave: "agenteIa" }, update: { valor: JSON.stringify(novo) }, create: { chave: "agenteIa", valor: JSON.stringify(novo) } });
   return novo;
 }
