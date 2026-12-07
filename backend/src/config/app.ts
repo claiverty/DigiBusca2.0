@@ -236,9 +236,44 @@ function valorCabecalho(h: Headers | IncomingHttpHeaders, nome: string): string 
   return typeof valor === "string" ? valor : null;
 }
 
-/** A instalação terminou? (Existe ao menos um usuário.) */
+const TTL_INSTALADO_MS = 60_000;
+const TTL_INSTALADO_NEGATIVO_MS = 3_000;
+const TTL_ERRO_INSTALADO_MS = 10_000;
+let versaoCacheInstalado = 0;
+let cacheInstalado: { valor: boolean; expiraEm: number } | null = null;
+let erroCacheInstalado: { erro: unknown; expiraEm: number } | null = null;
+let leituraInstalado: { versao: number; promessa: Promise<boolean> } | null = null;
+
+export function invalidarCacheInstalado() {
+  versaoCacheInstalado++;
+  cacheInstalado = null;
+  erroCacheInstalado = null;
+  leituraInstalado = null;
+}
+
+/** A existência de usuários muda raramente; evita consultar o banco em toda visita. */
 export async function instalado() {
-  return (await db.usuario.count()) > 0;
+  const agora = Date.now();
+  if (cacheInstalado && cacheInstalado.expiraEm > agora) return cacheInstalado.valor;
+  if (erroCacheInstalado && erroCacheInstalado.expiraEm > agora) throw erroCacheInstalado.erro;
+  if (leituraInstalado?.versao === versaoCacheInstalado) return leituraInstalado.promessa;
+
+  const versao = versaoCacheInstalado;
+  const promessa = db.usuario.count().then((total) => {
+    const valor = total > 0;
+    if (versao === versaoCacheInstalado) {
+      cacheInstalado = { valor, expiraEm: Date.now() + (valor ? TTL_INSTALADO_MS : TTL_INSTALADO_NEGATIVO_MS) };
+      erroCacheInstalado = null;
+    }
+    return valor;
+  }).catch((erro: unknown) => {
+    if (versao === versaoCacheInstalado) erroCacheInstalado = { erro, expiraEm: Date.now() + TTL_ERRO_INSTALADO_MS };
+    throw erro;
+  }).finally(() => {
+    if (leituraInstalado?.versao === versao) leituraInstalado = null;
+  });
+  leituraInstalado = { versao, promessa };
+  return promessa;
 }
 
 export async function marcarPasso(passo: string) {

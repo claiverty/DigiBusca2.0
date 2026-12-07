@@ -8,6 +8,7 @@ const semDeploy = { estaticos: false, backend: false, sistema: false, busca: fal
 const deployCompleto = { estaticos: true, backend: true, sistema: true, busca: true, whatsapp: true, voz: true };
 const commitAnterior = "a".repeat(40);
 const resposta = (corpo, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
+const respostaHtml = (corpo = "<!doctype html><html><title>DigiBusca</title></html>", status = 200) => new Response(corpo, { status, headers: { "content-type": "text/html" } });
 
 test("mudanças no frontend atualizam assets e o servidor Next", () => {
   assert.deepEqual(classificarMudancas({ evento: "push", commitAnterior, arquivos: ["frontend/src/pages/loginPage.tsx"] }), {
@@ -82,15 +83,18 @@ test("checagem de publicação passa quando Worker e rota pública confirmam o e
     idExecucao: "run-1",
     fetchImpl: async (url) => {
       chamadas.push(String(url));
-      return String(url).includes("/_digibusca/version") ? resposta({ version: "abc123" }) : resposta({ status: "ok" });
+      if (String(url).includes("/_digibusca/version")) return resposta({ version: "abc123" });
+      if (String(url).includes("/api/health")) return resposta({ status: "ok" });
+      return respostaHtml();
     },
     esperar: async () => assert.fail("não deve esperar quando o serviço está pronto"),
   });
 
-  assert.deepEqual(resultado, { versao: "abc123", api: "ok", tentativas: { versao: 1, api: 1 } });
-  assert.equal(chamadas.length, 2);
+  assert.deepEqual(resultado, { versao: "abc123", api: "ok", pagina: "ok", tentativas: { versao: 1, api: 1, pagina: 1 } });
+  assert.equal(chamadas.length, 3);
   assert.ok(chamadas.some((url) => url.includes("/_digibusca/version?run=run-1-1")));
   assert.ok(chamadas.includes("https://app.example.com/api/health"));
+  assert.ok(chamadas.includes("https://app.example.com/"));
 });
 
 test("checagem aguarda propagação do Worker e recuperação da rota pública", async () => {
@@ -102,19 +106,21 @@ test("checagem aguarda propagação do Worker e recuperação da rota pública",
     origemPublica: "https://app.example.com",
     fetchImpl: async (url) => {
       if (String(url).includes("/_digibusca/version")) return resposta({ version: ++versoes === 1 ? "antiga" : "nova" });
-      return ++saude === 1 ? resposta({ status: "starting" }, 503) : resposta({ status: "ok" });
+      if (String(url).includes("/api/health")) return ++saude === 1 ? resposta({ status: "starting" }, 503) : resposta({ status: "ok" });
+      return respostaHtml();
     },
     esperar: async (ms) => esperas.push(ms),
     tentativasApi: 2,
   });
 
-  assert.deepEqual(resultado, { versao: "nova", api: "ok", tentativas: { versao: 2, api: 2 } });
+  assert.deepEqual(resultado, { versao: "nova", api: "ok", pagina: "ok", tentativas: { versao: 2, api: 2, pagina: 1 } });
   assert.deepEqual(esperas.sort((a, b) => a - b), [2_000, 3_000]);
 });
 
 test("checagem falha se a versão pública não converge", async () => {
   let chamadasVersao = 0;
   let chamadasApi = 0;
+  let chamadasPagina = 0;
   await assert.rejects(
     verificarPublicacao({
       versaoEsperada: "nova",
@@ -124,8 +130,12 @@ test("checagem falha se a versão pública não converge", async () => {
           chamadasVersao++;
           return resposta({ version: "antiga" });
         }
-        chamadasApi++;
-        return resposta({ status: "ok" });
+        if (String(url).includes("/api/health")) {
+          chamadasApi++;
+          return resposta({ status: "ok" });
+        }
+        chamadasPagina++;
+        return respostaHtml();
       },
       esperar: async () => {},
       tentativasVersao: 3,
@@ -135,6 +145,7 @@ test("checagem falha se a versão pública não converge", async () => {
   );
   assert.equal(chamadasVersao, 3);
   assert.equal(chamadasApi, 1);
+  assert.equal(chamadasPagina, 1);
 });
 
 test("checagem falha se a API retorna uma resposta não saudável", async () => {
@@ -142,7 +153,9 @@ test("checagem falha se a API retorna uma resposta não saudável", async () => 
     verificarPublicacao({
       versaoEsperada: "nova",
       origemPublica: "https://app.example.com",
-      fetchImpl: async (url) => String(url).includes("/_digibusca/version") ? resposta({ version: "nova" }) : resposta({ status: "degraded" }),
+      fetchImpl: async (url) => String(url).includes("/_digibusca/version")
+        ? resposta({ version: "nova" })
+        : String(url).includes("/api/health") ? resposta({ status: "degraded" }) : respostaHtml(),
       esperar: async () => {},
       tentativasApi: 1,
     }),
@@ -163,19 +176,39 @@ test("checagem repete erros temporários de rede e falhas de leitura da API", as
         if (chamadasVersao === 1) throw new Error("conexão reiniciada");
         return resposta({ version: "nova" });
       }
-      chamadasApi++;
-      if (chamadasApi === 1) return resposta({ erro: "JSON inesperado" }, 502);
-      return resposta({ status: "ok" });
+      if (String(url).includes("/api/health")) {
+        chamadasApi++;
+        if (chamadasApi === 1) return resposta({ erro: "JSON inesperado" }, 502);
+        return resposta({ status: "ok" });
+      }
+      return respostaHtml();
     },
     esperar: async () => { esperas++; },
     tentativasVersao: 2,
     tentativasApi: 2,
   });
 
-  assert.deepEqual(resultado, { versao: "nova", api: "ok", tentativas: { versao: 2, api: 2 } });
+  assert.deepEqual(resultado, { versao: "nova", api: "ok", pagina: "ok", tentativas: { versao: 2, api: 2, pagina: 1 } });
   assert.equal(chamadasVersao, 2);
   assert.equal(chamadasApi, 2);
   assert.equal(esperas, 2);
+});
+
+test("checagem falha se a página inicial real retorna erro de servidor", async () => {
+  await assert.rejects(
+    verificarPublicacao({
+      versaoEsperada: "nova",
+      origemPublica: "https://app.example.com",
+      fetchImpl: async (url) => {
+        if (String(url).includes("/_digibusca/version")) return resposta({ version: "nova" });
+        if (String(url).includes("/api/health")) return resposta({ status: "ok" });
+        return respostaHtml("Internal Server Error", 500);
+      },
+      esperar: async () => {},
+      tentativasPagina: 1,
+    }),
+    /página SSR pública não ficou saudável.*HTTP 500/,
+  );
 });
 
 test("checagem rejeita parâmetros de tentativas inválidos", async () => {

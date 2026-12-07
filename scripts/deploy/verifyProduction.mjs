@@ -29,6 +29,7 @@ async function consultarComTentativas({
   fetchImpl,
   esperar,
   headers,
+  lerCorpo = (resposta) => resposta.json(),
 }) {
   let ultimoErro = new Error("A resposta não confirmou o estado esperado.");
 
@@ -41,7 +42,7 @@ async function consultarComTentativas({
       });
       if (!resposta.ok) throw new Error(mensagemHttp(resposta.status));
 
-      const corpo = await resposta.json();
+      const corpo = await lerCorpo(resposta);
       const erro = validarCorpo(corpo);
       if (!erro) return { ok: true, tentativas: tentativa };
       throw new Error(erro);
@@ -55,7 +56,7 @@ async function consultarComTentativas({
   return { ok: false, tentativas, erro: ultimoErro };
 }
 
-/** Confirma em paralelo a versão do Worker e a rota pública até um limite curto. */
+/** Confirma a versão, a API e uma página SSR real antes de considerar o deploy pronto. */
 export async function verificarPublicacao({
   versaoEsperada,
   origemPublica = "https://digibusca.digiuptech.com.br",
@@ -66,15 +67,18 @@ export async function verificarPublicacao({
   intervaloVersaoMs = 3_000,
   tentativasApi = 5,
   intervaloApiMs = 2_000,
+  tentativasPagina = 5,
+  intervaloPaginaMs = 2_000,
   timeoutMs = 5_000,
 }) {
   if (typeof versaoEsperada !== "string" || !versaoEsperada.trim()) throw new Error("A versão esperada está vazia.");
   if (typeof fetchImpl !== "function") throw new Error("fetch não está disponível para validar a publicação.");
   validarTentativas(tentativasVersao, "tentativasVersao");
   validarTentativas(tentativasApi, "tentativasApi");
+  validarTentativas(tentativasPagina, "tentativasPagina");
   const site = origemHttp(origemPublica, "origemPublica");
 
-  const [versao, api] = await Promise.all([
+  const [versao, api, pagina] = await Promise.all([
     consultarComTentativas({
       criarUrl: (tentativa) => {
         const url = new URL("/_digibusca/version", site);
@@ -102,6 +106,20 @@ export async function verificarPublicacao({
       esperar,
       headers: { accept: "application/json" },
     }),
+    consultarComTentativas({
+      criarUrl: () => new URL("/", site),
+      validarCorpo: (corpo) => typeof corpo === "string" && /<html[\s>]/i.test(corpo) && /DigiBusca/i.test(corpo)
+        ? null
+        : "A página inicial não retornou HTML do DigiBusca.",
+      mensagemHttp: (status) => `A página inicial respondeu HTTP ${status}.`,
+      tentativas: tentativasPagina,
+      intervaloMs: intervaloPaginaMs,
+      timeoutMs,
+      fetchImpl,
+      esperar,
+      headers: { accept: "text/html" },
+      lerCorpo: (resposta) => resposta.text(),
+    }),
   ]);
 
   if (!versao.ok) {
@@ -110,11 +128,15 @@ export async function verificarPublicacao({
   if (!api.ok) {
     throw new Error(`A rota pública da API não ficou saudável após ${api.tentativas} tentativas: ${api.erro.message}`);
   }
+  if (!pagina.ok) {
+    throw new Error(`A página SSR pública não ficou saudável após ${pagina.tentativas} tentativas: ${pagina.erro.message}`);
+  }
 
   return {
     versao: versaoEsperada,
     api: "ok",
-    tentativas: { versao: versao.tentativas, api: api.tentativas },
+    pagina: "ok",
+    tentativas: { versao: versao.tentativas, api: api.tentativas, pagina: pagina.tentativas },
   };
 }
 
@@ -126,7 +148,7 @@ async function main() {
       idExecucao: process.env.GITHUB_RUN_ID ?? "manual",
     });
     const tempo = ((Date.now() - inicio) / 1_000).toFixed(1);
-    console.log(`Publicação confirmada: ${resultado.versao}; API ${resultado.api}; ${tempo}s; tentativas Worker/API ${resultado.tentativas.versao}/${resultado.tentativas.api}.`);
+    console.log(`Publicação confirmada: ${resultado.versao}; API ${resultado.api}; página SSR ${resultado.pagina}; ${tempo}s; tentativas Worker/API/SSR ${resultado.tentativas.versao}/${resultado.tentativas.api}/${resultado.tentativas.pagina}.`);
   } catch (error) {
     const tempo = ((Date.now() - inicio) / 1_000).toFixed(1);
     console.error(`Checagem falhou após ${tempo}s: ${error instanceof Error ? error.message : String(error)}`);

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Resultado } from "@/backend/application/result";
 import { novaChave } from "@/backend/http/api";
-import { NOME_SISTEMA_PADRAO, salvarGeral } from "@/backend/config/app";
+import { invalidarCacheInstalado, NOME_SISTEMA_PADRAO, salvarGeral } from "@/backend/config/app";
 import { conferirSenha, hashSenha } from "@/backend/config/crypto";
 import { db } from "@/backend/data/firestore";
 import { checarTexto, limparTexto } from "@/backend/application/blacklist";
@@ -220,6 +220,7 @@ export async function novoUsuario(_: Resultado, f: FormData): Promise<Resultado>
   if (!r.success) return { ok: false, mensagem: r.error.issues[0].message };
   try {
     await db.usuario.create({ data: { nome: r.data.nome, email: r.data.email, senhaHash: await hashSenha(r.data.senha) } });
+    invalidarCacheInstalado();
   } catch {
     return { ok: false, mensagem: "Esse e-mail já tem conta." };
   }
@@ -230,4 +231,5 @@ export async function removerUsuario(id: string) {
   const u = await exigirUsuario();
   if (id === u.id) return;
   await db.usuario.delete({ where: { id } });
+  invalidarCacheInstalado();
 }

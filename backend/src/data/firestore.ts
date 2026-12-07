@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 
 import { applicationDefault, getApps, initializeApp, type App } from "firebase-admin/app";
-import { FieldValue, getFirestore, Timestamp, type DocumentData, type Firestore, type Query, type Transaction } from "firebase-admin/firestore";
+import { AggregateField, FieldValue, getFirestore, Timestamp, type DocumentData, type Firestore, type Query, type Transaction } from "firebase-admin/firestore";
 
 import type { ClienteFirestore, ClienteDeDados, ConsultaFirestore, ModelosFirestore, NomeModeloFirestore, Skill } from "@/backend/domain/models";
 import { whereDaRelacao } from "@/backend/data/firestoreRelationWhere.js";
@@ -328,14 +328,51 @@ function adicionarCondicoes(queryInicial: Query, whereOriginal: Record<string, u
   return query;
 }
 
-async function lerQuery(modelo: NomeModeloFirestore, where: Record<string, unknown>, contexto: Contexto): Promise<Registro[] | null> {
+type OpcoesLeitura = Pick<ConsultaFirestore, "distinct" | "orderBy" | "skip" | "take">;
+
+function whereSimples(where: Record<string, unknown>) {
+  return !Object.keys(normalizarWhere(where)).some((campo) => ["OR", "AND", "NOT"].includes(campo));
+}
+
+function aplicarOrdem(query: Query, ordem?: ConsultaFirestore["orderBy"]): Query | null {
+  const criterios = Array.isArray(ordem) ? ordem : ordem ? [ordem] : [];
+  for (const criterio of criterios) {
+    for (const [campo, direcao] of Object.entries(criterio)) {
+      if (direcao !== "asc" && direcao !== "desc") return null;
+      query = query.orderBy(campo, direcao);
+    }
+  }
+  return query;
+}
+
+async function lerQuery(
+  modelo: NomeModeloFirestore,
+  where: Record<string, unknown>,
+  contexto: Contexto,
+  opcoes?: OpcoesLeitura,
+): Promise<Registro[] | null> {
   const filtros = normalizarWhere(where);
   const or = filtros.OR;
   const base = Object.fromEntries(Object.entries(filtros).filter(([campo]) => campo !== "OR"));
   const collection = appFirestore().collection(COLECOES[modelo]);
   const executar = async (w: Record<string, unknown>) => {
-    const query = adicionarCondicoes(collection, w);
+    let query = adicionarCondicoes(collection, w);
     if (!query) return null;
+    const podeLimitar = !!opcoes
+      && Number.isInteger(opcoes.take)
+      && (opcoes.take ?? 0) >= 0
+      && !opcoes.distinct?.length
+      && !or
+      && whereSimples(where)
+      && !contexto.transacao
+      && !contexto.escritas;
+    if (podeLimitar) {
+      const ordenada = aplicarOrdem(query, opcoes.orderBy);
+      if (!ordenada) return null;
+      query = ordenada;
+      const quantidade = (opcoes.take ?? 0) + Math.max(0, opcoes.skip ?? 0);
+      query = query.limit(quantidade);
+    }
     const snapshot = contexto.transacao ? await contexto.transacao.get(query) : await query.get();
     return snapshot.docs.map((doc) => ({ docId: doc.id, dados: paraData(doc.data()) as DocumentData }));
   };
@@ -360,7 +397,12 @@ function obterEmEscritas(modelo: NomeModeloFirestore, contexto: Contexto) {
     .map(([chave, escrita]) => ({ docId: chave.slice(prefixo.length), escrita }));
 }
 
-async function lerRegistros(modelo: NomeModeloFirestore, where: Record<string, unknown> = {}, contexto: Contexto = {}): Promise<Registro[]> {
+async function lerRegistros(
+  modelo: NomeModeloFirestore,
+  where: Record<string, unknown> = {},
+  contexto: Contexto = {},
+  opcoes?: OpcoesLeitura,
+): Promise<Registro[]> {
   let registros: Registro[];
   const id = docIdDaConsulta(modelo, where);
   if (id) {
@@ -374,7 +416,7 @@ async function lerRegistros(modelo: NomeModeloFirestore, where: Record<string, u
       registros = snapshot.exists ? [{ docId: snapshot.id, dados: paraData(snapshot.data()) as DocumentData }] : [];
     }
   } else {
-    const consultados = await lerQuery(modelo, where, contexto);
+    const consultados = await lerQuery(modelo, where, contexto, opcoes);
     if (consultados) registros = consultados;
     else {
       const collection = appFirestore().collection(COLECOES[modelo]);
@@ -538,7 +580,8 @@ async function incluirRelacoes(modelo: NomeModeloFirestore, itens: Record<string
 }
 
 async function buscar(modelo: NomeModeloFirestore, args: ConsultaFirestore = {}, contexto: Contexto = {}): Promise<Record<string, unknown>[]> {
-  let documentos = (await lerRegistros(modelo, args.where as Record<string, unknown> | undefined, contexto)).map((linha) => ({ ...linha.dados }));
+  if (args.take === 0) return [];
+  let documentos = (await lerRegistros(modelo, args.where as Record<string, unknown> | undefined, contexto, args)).map((linha) => ({ ...linha.dados }));
   documentos = ordenar(documentos, args.orderBy);
   if (args.distinct?.length) {
     const vistos = new Set<string>();
@@ -746,8 +789,8 @@ function construirCliente(contexto: Contexto = {}): ClienteFirestore {
       }
       return { count: registros.length };
     };
-    delegado.count = async (args: { where?: Record<string, unknown> } = {}) => (await lerRegistros(modelo, args.where, contexto)).length;
-    delegado.aggregate = async (args: Record<string, any>) => agregar(await lerRegistros(modelo, args.where, contexto).then((linhas) => linhas.map((linha) => linha.dados)), args);
+    delegado.count = async (args: { where?: Record<string, unknown> } = {}) => contarRegistros(modelo, args.where, contexto);
+    delegado.aggregate = async (args: Record<string, any>) => agregarRegistros(modelo, args, contexto);
     delegado.groupBy = async (args: Record<string, any>) => agrupar(await lerRegistros(modelo, args.where, contexto).then((linhas) => linhas.map((linha) => linha.dados)), args) as never;
     cliente[modelo] = delegado as never;
   }
@@ -770,6 +813,57 @@ function agregar(dados: DocumentData[], args: Record<string, unknown>) {
     resultado[operador] = valores;
   }
   if (args._count) resultado._count = { _all: dados.length };
+  return resultado;
+}
+
+function consultaAgregavel(modelo: NomeModeloFirestore, where: Record<string, unknown> = {}, contexto: Contexto = {}) {
+  if (contexto.transacao || contexto.escritas || !whereSimples(where)) return null;
+  return adicionarCondicoes(appFirestore().collection(COLECOES[modelo]), where);
+}
+
+async function contarRegistros(modelo: NomeModeloFirestore, where: Record<string, unknown> = {}, contexto: Contexto = {}) {
+  if (docIdDaConsulta(modelo, where)) return (await lerRegistros(modelo, where, contexto)).length;
+  const query = consultaAgregavel(modelo, where, contexto);
+  if (!query) return (await lerRegistros(modelo, where, contexto)).length;
+  const snapshot = await query.count().get();
+  return snapshot.data().count;
+}
+
+async function agregarRegistros(modelo: NomeModeloFirestore, args: Record<string, any>, contexto: Contexto = {}) {
+  const where = args.where as Record<string, unknown> | undefined;
+  const query = consultaAgregavel(modelo, where, contexto);
+  if (!query || args._min || args._max) {
+    return agregar(await lerRegistros(modelo, where, contexto).then((linhas) => linhas.map((linha) => linha.dados)), args);
+  }
+
+  const campos: Record<string, ReturnType<typeof AggregateField.count> | ReturnType<typeof AggregateField.sum> | ReturnType<typeof AggregateField.average>> = {};
+  const aliases: { operacao: "_sum" | "_avg" | "_count"; campo: string; alias: string }[] = [];
+  let proximoAlias = 0;
+  for (const operacao of ["_sum", "_avg"] as const) {
+    const solicitados = args[operacao] as Record<string, boolean> | undefined;
+    for (const [campo, ativo] of Object.entries(solicitados ?? {})) {
+      if (!ativo) continue;
+      const alias = `agregado_${proximoAlias++}`;
+      campos[alias] = operacao === "_sum" ? AggregateField.sum(campo) : AggregateField.average(campo);
+      aliases.push({ operacao, campo, alias });
+    }
+  }
+  if (args._count?._all) {
+    const alias = `agregado_${proximoAlias++}`;
+    campos[alias] = AggregateField.count();
+    aliases.push({ operacao: "_count", campo: "_all", alias });
+  }
+  if (!aliases.length) {
+    return agregar(await lerRegistros(modelo, where, contexto).then((linhas) => linhas.map((linha) => linha.dados)), args);
+  }
+
+  const snapshot = await query.aggregate(campos).get();
+  const dados = snapshot.data() as Record<string, number | null>;
+  const resultado: Record<string, Record<string, number | null>> = {};
+  for (const { operacao, campo, alias } of aliases) {
+    resultado[operacao] ??= {};
+    resultado[operacao][campo] = dados[alias] ?? null;
+  }
   return resultado;
 }
 

@@ -2,7 +2,7 @@ import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
 import { z } from "zod";
 
 import type { Resultado } from "@/backend/application/result";
-import { enderecoPublico, instalado, salvarGeral } from "@/backend/config/app";
+import { enderecoPublico, instalado, invalidarCacheInstalado, salvarGeral } from "@/backend/config/app";
 import { aleatorio, conferirSenha, hashSenha, sha256 } from "@/backend/config/crypto";
 import { db, obterFirebaseAdminApp } from "@/backend/data/firestore";
 import { EmailIndisponivel, enviarEmail } from "@/backend/integrations/email";
@@ -33,6 +33,7 @@ export async function instalar(_: Resultado, f: FormData): Promise<Resultado> {
     .safeParse(Object.fromEntries(f));
   if (!r.success) return { ok: false, mensagem: r.error.issues[0].message };
   const u = await db.usuario.create({ data: { nome: r.data.nome, email: r.data.email, senhaHash: await hashSenha(r.data.senha) } });
+  invalidarCacheInstalado();
   if (r.data.sistema) await salvarGeral({ nomeSistema: r.data.sistema });
   await semear();
   await abrirSessao(u.id, u.versaoSessao);
@@ -76,6 +77,7 @@ export async function entrarComGoogle(idToken: unknown): Promise<Resultado> {
       ? identidade.name.trim().slice(0, 80)
       : email.split("@")[0].slice(0, 80);
     u = await db.usuario.create({ data: { nome, email, senhaHash: await hashSenha(aleatorio(32)) } });
+    invalidarCacheInstalado();
     await semear();
     await abrirSessao(u.id, u.versaoSessao);
     tentativas.delete(`login:${email}`);

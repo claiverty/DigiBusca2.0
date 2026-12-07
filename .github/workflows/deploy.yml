@@ -269,6 +269,29 @@ jobs:
             --max-time 5 \
             "$BACKEND_ORIGIN/api/health"
 
+      - name: Validar página SSR do backend
+        env:
+          BACKEND_ORIGIN: ${{ vars.VPS_BACKEND_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BACKEND_ORIGIN" ]; then
+            echo "Configure a variável VPS_BACKEND_ORIGIN no GitHub." >&2
+            exit 1
+          fi
+          curl \
+            --fail \
+            --location \
+            --silent \
+            --show-error \
+            --output "$RUNNER_TEMP/pagina-inicial.html" \
+            --connect-timeout 3 \
+            --max-time 10 \
+            "$BACKEND_ORIGIN/"
+          if ! grep --ignore-case --quiet "DigiBusca" "$RUNNER_TEMP/pagina-inicial.html"; then
+            echo "A página SSR do backend não retornou HTML do DigiBusca." >&2
+            exit 1
+          fi
+
       - name: Publicar Worker
         id: publicar
         env:
