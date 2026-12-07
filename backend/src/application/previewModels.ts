@@ -1,3 +1,5 @@
+import { normalizarMarcaDeExemplo } from "@/backend/application/previewTemplateCompatibility";
+
 /**
  * Modelos de prévia: qualquer página HTML vira modelo.
  *
@@ -77,7 +79,7 @@ const ICONE_AVALIACAO = '<svg aria-hidden="true" viewBox="0 0 120 24" width="5.6
 
 /** Normaliza os ícones dos modelos antigos, inclusive os já salvos no banco. */
 export function normalizarIconesModelo(html: string): string {
-  return html
+  return normalizarMarcaDeExemplo(html)
     .replaceAll(ICONE_TICKER_ANTIGO, ICONE_TICKER_NOVO)
     .replace(
       /(<span class="pv-estrelas" role="img" aria-label="[^"]*">)\u2605{5}(<\/span>)/g,
