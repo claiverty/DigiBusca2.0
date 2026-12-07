@@ -14,4 +14,4 @@ export type EstadoProspeccao = "nao_encontrado" | "em_andamento" | "ja_iniciada"
 export declare function estadoDaProspeccao(lead: LeadParaProspeccao): EstadoProspeccao;
 
 export declare function fluxoDaConversa(iniciadaPelaEquipe?: boolean): "prospeccao" | "receptivo";
-export declare function saudacaoInicial(agora?: Date, fuso?: string): string;
+export declare function saudacaoInicial(agora?: Date, fuso?: string, sortear?: () => number): string;

@@ -35,7 +35,10 @@ test("seleciona o fluxo por quem iniciou a conversa", () => {
 
 test("a primeira mensagem contém só a saudação e acompanha o horário do negócio", () => {
   const fuso = "America/Sao_Paulo";
-  assert.equal(saudacaoInicial(new Date("2026-12-07T14:59:00Z"), fuso), "Oi, bom dia! Tudo bem?");
-  assert.equal(saudacaoInicial(new Date("2026-12-07T15:00:00Z"), fuso), "Oi, boa tarde! Tudo bem?");
-  assert.equal(saudacaoInicial(new Date("2026-12-07T21:00:00Z"), fuso), "Oi, boa noite! Tudo bem?");
+  const tarde = new Date("2026-12-07T15:00:00Z");
+  assert.equal(saudacaoInicial(new Date("2026-12-07T14:59:00Z"), fuso, () => 0), "Oi, bom dia! Tudo bem?");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0), "Oi, boa tarde! Tudo bem?");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0.5), "Olá, boa tarde! Tudo certo?");
+  assert.equal(saudacaoInicial(tarde, fuso, () => 0.9), "Boa tarde! Tudo bem por aí?");
+  assert.equal(saudacaoInicial(new Date("2026-12-07T21:00:00Z"), fuso, () => 0), "Oi, boa noite! Tudo bem?");
 });

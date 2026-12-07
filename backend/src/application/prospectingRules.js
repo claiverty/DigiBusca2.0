@@ -13,9 +13,15 @@ export function fluxoDaConversa(iniciadaPelaEquipe) {
   return iniciadaPelaEquipe === true ? "prospeccao" : "receptivo";
 }
 
-/** A abertura tem formato fixo e não usa o nome de cadastro, que pode ser o da empresa. */
-export function saudacaoInicial(agora = new Date(), fuso = process.env.TZ_NEGOCIO || "America/Sao_Paulo") {
+/** A abertura varia entre saudações curtas, sem usar o nome de cadastro. */
+export function saudacaoInicial(agora = new Date(), fuso = process.env.TZ_NEGOCIO || "America/Sao_Paulo", sortear = Math.random) {
   const hora = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: fuso, hour: "numeric", hourCycle: "h23" }).format(agora));
   const periodo = hora < 12 ? "bom dia" : hora < 18 ? "boa tarde" : "boa noite";
-  return `Oi, ${periodo}! Tudo bem?`;
+  const inicio = periodo[0].toUpperCase() + periodo.slice(1);
+  const opcoes = [
+    `Oi, ${periodo}! Tudo bem?`,
+    `Olá, ${periodo}! Tudo certo?`,
+    `${inicio}! Tudo bem por aí?`,
+  ];
+  return opcoes[Math.floor(sortear() * opcoes.length)];
 }
