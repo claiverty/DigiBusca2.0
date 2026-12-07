@@ -5,6 +5,7 @@ import { applicationDefault, getApps, initializeApp, type App } from "firebase-a
 import { FieldValue, getFirestore, Timestamp, type DocumentData, type Firestore, type Query, type Transaction } from "firebase-admin/firestore";
 
 import type { ClienteFirestore, ClienteDeDados, ConsultaFirestore, ModelosFirestore, NomeModeloFirestore, Skill } from "@/backend/domain/models";
+import { whereDaRelacao } from "@/backend/data/firestoreRelationWhere.js";
 
 type Registro = { docId: string; dados: DocumentData; fragmentos?: Record<string, number> };
 type Escrita = { tipo: "set" | "delete"; dados?: DocumentData };
@@ -465,7 +466,7 @@ function projetar(documento: Record<string, unknown>, select: Record<string, unk
   if (!select) return { ...documento };
   return Object.fromEntries(
     Object.entries(select)
-      .filter(([campo, ativo]) => ativo === true || (!!RELACOES[modelo]?.[campo] && isObjeto(ativo) && documento[campo] !== undefined))
+      .filter(([campo, ativo]) => ativo === true || (campo === "_count" && isObjeto(ativo) && documento._count !== undefined) || (!!RELACOES[modelo]?.[campo] && isObjeto(ativo) && documento[campo] !== undefined))
       .map(([campo]) => [campo, documento[campo]]),
   );
 }
@@ -520,8 +521,8 @@ async function incluirRelacoes(modelo: NomeModeloFirestore, itens: Record<string
     if (!relacao) continue;
     for (let i = 0; i < saida.length; i++) {
       const filtro = isObjeto(opcoes.where) ? opcoes.where as Record<string, unknown> : {};
-      const idPai = saida[i].id;
-      const filhos = await lerRegistros(relacao.modelo, { ...filtro, [relacao.chave]: idPai }, contexto);
+      const where = whereDaRelacao(relacao, saida[i], filtro);
+      const filhos = where ? await lerRegistros(relacao.modelo, where, contexto) : [];
       let documentos = filhos.map((filho) => ({ ...filho.dados }));
       documentos = ordenar(documentos, opcoes.orderBy as ConsultaFirestore["orderBy"]);
       if (typeof opcoes.skip === "number") documentos = documentos.slice(opcoes.skip);
@@ -551,12 +552,11 @@ async function buscar(modelo: NomeModeloFirestore, args: ConsultaFirestore = {},
   if (args.skip) documentos = documentos.slice(args.skip);
   if (typeof args.take === "number") documentos = documentos.slice(0, args.take);
   const select = args.select as Record<string, unknown> | undefined;
-  const selecionados = documentos.map((documento) => projetar(documento, select, modelo));
   const relacoesIncluidas = { ...relacoesSelecionadas(modelo, select), ...(args.include as Record<string, unknown> | undefined) };
   const contagensSelecionadas = (args.select as Record<string, unknown> | undefined)?._count;
   if (contagensSelecionadas && !relacoesIncluidas._count) relacoesIncluidas._count = contagensSelecionadas;
-  const incluidos = await incluirRelacoes(modelo, selecionados, relacoesIncluidas, contexto);
-  return incluidos;
+  const incluidos = await incluirRelacoes(modelo, documentos, relacoesIncluidas, contexto);
+  return incluidos.map((documento) => projetar(documento, select, modelo));
 }
 
 function atualizarDados(modelo: NomeModeloFirestore, atuais: DocumentData, mudancas: Record<string, unknown>) {
