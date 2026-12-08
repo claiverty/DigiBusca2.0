@@ -190,9 +190,15 @@ jobs:
           merge-multiple: true
 
       - name: Empacotar imagens alteradas
+        env:
+          SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
         run: |
           set -euo pipefail
           umask 077
+          if [[ -z "$SUPABASE_DATABASE_URL" ]]; then
+            echo "Configure o segredo SUPABASE_DATABASE_URL no GitHub." >&2
+            exit 1
+          fi
           for arquivo in "$RUNNER_TEMP"/imagens/*.tar; do
             docker load --input "$arquivo"
           done
