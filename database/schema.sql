@@ -66,6 +66,11 @@ BEGIN
   END LOOP;
 END
 $$;
+ALTER TABLE public.digibusca_workspace ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS digibusca_workspace_runtime_read ON public.digibusca_workspace;
+CREATE POLICY digibusca_workspace_runtime_read
+  ON public.digibusca_workspace FOR SELECT TO digibusca_runtime
+  USING (singleton);
 GRANT SELECT ON public.digibusca_workspace TO digibusca_runtime;
 
 CREATE OR REPLACE FUNCTION public.digibusca_workspace_id()
