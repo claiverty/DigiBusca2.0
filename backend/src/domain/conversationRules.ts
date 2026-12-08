@@ -20,12 +20,9 @@ export function pareceAutomatica(corpo: string): boolean {
   );
 }
 
-/** Automática pelo texto, ou pela pressa: a 1ª resposta em menos de 10 s não foi digitada. */
-export function respostaAutomatica(e: { texto: string; primeiraResposta: boolean; recebidaEm: Date; nossaUltimaEm: Date | null }): boolean {
-  if (pareceAutomatica(e.texto)) return true;
-  if (!e.primeiraResposta || !e.nossaUltimaEm) return false;
-  const ms = e.recebidaEm.getTime() - e.nossaUltimaEm.getTime();
-  return ms >= 0 && ms < 10_000;
+/** Só o conteúdo indica resposta automática; uma pessoa pode responder em poucos segundos. */
+export function respostaAutomatica(texto: string): boolean {
+  return pareceAutomatica(texto);
 }
 
 export function pedidoExplicito(corpo: string): "humano" | "parar" | null {

@@ -304,11 +304,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
     return "gravada";
   }
 
-  const [anteriores, nossa] = await Promise.all([
-    db.evento.count({ where: { negocioId: n.id, tipo: "RESPOSTA_RECEBIDA" } }),
-    db.evento.findFirst({ where: { negocioId: n.id, tipo: "MENSAGEM_ENVIADA" }, orderBy: { criadoEm: "desc" }, select: { criadoEm: true } }),
-  ]);
-  const automatica = !audio && respostaAutomatica({ texto, primeiraResposta: anteriores === 0, recebidaEm: quando, nossaUltimaEm: nossa?.criadoEm ?? null });
+  const automatica = !audio && respostaAutomatica(texto);
   const pedido = automatica ? null : pedidoExplicito(texto);
 
   const evento = await db.$transaction(async (tx) => {
