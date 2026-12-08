@@ -13,11 +13,54 @@ export function pareceAutomatica(corpo: string): boolean {
     /(?:\n|;|\|).{0,20}\b(?:sab(?:ado)?|dom(?:ingo)?|seg(?:unda)?)\b/.test(t);
   const menu = /(?:^|\n)\s*(?:opcao\s*)?[1-9][.)\-:]?\s+.{2,}(?:\n\s*(?:opcao\s*)?[1-9][.)\-:]?\s+.{2,})+/i.test(t);
   return (
-    /\b(mensagem automatica|resposta automatica|atendimento (automatico|virtual)|assistente virtual|seja (muito )?bem-vind[oa]|bem-vind[oa] (ao|a|a nossa|em)|como (posso|podemos) ajudar|agradece (o )?seu contato|obrigad[oa] por (entrar em contato|sua mensagem)|recebemos (sua|a sua) mensagem|sua mensagem (foi )?recebida|responderemos (em breve|assim que possivel)|retornaremos (em breve|assim que possivel)|logo (responderemos|retornaremos)|aguarde (um momento|nosso atendimento)|horario de (atendimento|funcionamento)|fora do horario|digite|escolha uma opcao|menu de opcoes|em breve (um|nosso) atendente|link para agendar|baixe? o app)\b/.test(t) ||
+    /\b(mensagem automatica|resposta automatica|atendimento (automatico|virtual)|assistente virtual|seja (muito )?bem-vind[oa]|bem-vind[oa] (ao|a|a nossa|em)|como (?:eu )?(?:posso|podemos) (?:te )?ajudar|agradece (o )?seu contato|obrigad[oa] por (entrar em contato|sua mensagem)|recebemos (sua|a sua) mensagem|sua mensagem (foi )?recebida|responderemos (em breve|assim que possivel)|retornaremos (em breve|assim que possivel)|logo (responderemos|retornaremos)|aguarde (um momento|nosso atendimento)|horario de (atendimento|funcionamento)|fora do horario|digite|escolha uma opcao|menu de opcoes|em breve (um|nosso) atendente|link para agendar|baixe? o app)\b/.test(t) ||
     linkAgenda ||
     horario ||
     menu
   );
+}
+
+/** Reconhece uma saudação simples; etapas interativas são tratadas separadamente abaixo. */
+export function saudacaoAutomaticaRespondivel(texto: string): boolean {
+  const t = normalizar(texto).replace(/\s+/g, " ").trim();
+  if (!t || t.length > 280) return false;
+
+  const bloqueios = /\b(assistente virtual|atendente virtual|sou (?:um )?(?:bot|robo)|atendimento automatico|mensagem automatica|resposta automatica|recebemos (?:a )?sua mensagem|sua mensagem (?:foi )?recebida|obrigad[oa]s? por (?:entrar em contato|sua mensagem|seu contato)|agradecemos (?:o )?seu contato|responderemos (?:em breve|assim que possivel)|retornaremos (?:em breve|assim que possivel)|fora do horario|horario de atendimento|digite|escolha (?:uma )?opcao|menu de opcoes|(?:me )?(?:informe|fale|diga) (?:o )?seu nome|qual (?:e )?seu nome)\b/;
+  if (bloqueios.test(t)) return false;
+
+  const saudacao = /\b(oi|ola|opa|bom dia|boa tarde|boa noite|seja bem-vind[oa]|bem-vind[oa])\b/.test(t);
+  const convite = /\b(como (?:eu )?(?:posso|podemos) (?:te )?ajudar|em que (?:posso|podemos) ajudar|no que (?:posso|podemos) ajudar|posso (?:te )?ajudar)\b/.test(t);
+  return saudacao && (convite || t.length <= 90);
+}
+
+/** Permite seguir perguntas e etapas de uma recepção automática até chegar a uma pessoa. */
+export function respostaAutomaticaInterativa(texto: string): boolean {
+  const t = normalizar(texto).replace(/\s+/g, " ").trim();
+  if (!t || t.length > 1200) return false;
+
+  const ausencia = /\b(fora do horario|nao estamos (?:disponiveis|atendendo)|estamos (?:fechados|indisponiveis)|responderemos (?:em breve|assim que possivel)|retornaremos (?:em breve|assim que possivel)|voltamos (?:amanha|em)|aguarde (?:nosso horario|ate))\b/;
+  const pergunta = /[?？]/.test(texto) || /\b(qual (?:e )?(?:o )?seu nome|como (?:posso|podemos) ajudar|quem (?:esta|fala)|com quem (?:gostaria|deseja) falar|pode me dizer|me (?:fale|diga|informe)|informe|digite|escolha|selecione|responda|tecle|aperte|opcao|opcoes)\b/.test(t);
+  const confirmacao = /\b(obrigad[oa]s? por (?:entrar em contato|sua mensagem|seu contato)|agradecemos (?:o )?seu contato|recebemos (?:a )?sua mensagem|sua mensagem (?:foi )?recebida|mensagem recebida)\b/.test(t);
+  if ((ausencia.test(t) || confirmacao) && !pergunta) return false;
+
+  return saudacaoAutomaticaRespondivel(texto) || pergunta;
+}
+
+/** Evita responder de novo ao mesmo texto automático. `eventos` vem do mais antigo ao mais novo. */
+export function respostaAutomaticaRepetidaJaRespondida(
+  eventos: readonly { id: string; tipo: string; automatica: boolean; texto: string }[],
+  eventoId: string,
+): boolean {
+  const atual = eventos.findIndex((e) => e.id === eventoId);
+  if (atual < 0) return false;
+  const assinatura = (texto: string) => normalizar(texto).replace(/[^a-z0-9]+/g, " ").trim();
+  const atualAssinatura = assinatura(eventos[atual].texto);
+  if (!atualAssinatura) return false;
+
+  return eventos.slice(0, atual).some((e, i) => {
+    if (e.tipo !== "RESPOSTA_RECEBIDA" || !e.automatica || assinatura(e.texto) !== atualAssinatura) return false;
+    return eventos.slice(i + 1, atual).some((seguinte) => seguinte.tipo === "MENSAGEM_ENVIADA" || seguinte.tipo === "RASCUNHO_IA");
+  });
 }
 
 /** Só o conteúdo indica resposta automática; uma pessoa pode responder em poucos segundos. */

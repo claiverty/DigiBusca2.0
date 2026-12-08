@@ -4,7 +4,7 @@ import { db } from "@/backend/data/database";
 import { checarTexto, type Violacao } from "@/backend/application/blacklist";
 import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/media";
-import { inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica } from "@/backend/domain/conversationRules";
+import { inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica, respostaAutomaticaInterativa } from "@/backend/domain/conversationRules";
 import { mesmoNumero, variantes } from "@/backend/domain/phone";
 import { ErroVoz, falar, transcrever } from "@/backend/integrations/voice";
 import { whatsapp, type Recebida } from "@/backend/integrations/whatsApp";
@@ -305,6 +305,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   }
 
   const automatica = !audio && respostaAutomatica(texto);
+  const podeResponder = !automatica || (!audio && respostaAutomaticaInterativa(texto));
   const pedido = automatica ? null : pedidoExplicito(texto);
 
   const evento = await db.$transaction(async (tx) => {
@@ -313,7 +314,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
       where: { id: n.id },
       data: { ...jid, ...(automatica ? { respostaAutomatica: true } : {}), ...(pedido ? { conversaPausada: true } : {}) },
     });
-    if (!automatica) await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
+    if (podeResponder) await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
     if (pedido) {
       await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: pedido === "parar" ? "Pediu para não receber mais mensagens. Conversa parada." : "Pediu para falar com uma pessoa. Conversa parada." }, tx);
     }
@@ -321,7 +322,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   });
 
   // Resposta humana: a IA (se ligada) responde depois de um atraso, sem segurar o webhook.
-  if (!automatica && !pedido) {
+  if (podeResponder && !pedido) {
     const { agendarResposta } = await import("@/backend/application/aiAgent");
     agendarResposta(n.id, evento.id, !!audio);
   }

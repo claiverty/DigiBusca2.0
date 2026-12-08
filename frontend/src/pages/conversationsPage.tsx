@@ -156,7 +156,7 @@ export default function ConversasPage(props: Props) {
                   </Link>
                   .
                 </p>
-                <p className="text-[13px] text-tinta-3">A IA nunca responde resposta automática, conversa parada nem quem pediu para parar. Pedido de pessoa ou de fechar vem para você.</p>
+                <p className="text-[13px] text-tinta-3">A IA segue perguntas e opções do atendimento automático para chegar a uma pessoa. Ignora confirmações e avisos de ausência sem uma etapa de resposta, além de mensagens automáticas repetidas. Pedidos para parar ou falar com uma pessoa pausam a conversa.</p>
                 <Enviar className="btn btn-acao btn-lg">Salvar</Enviar>
               </Form>
             )}
