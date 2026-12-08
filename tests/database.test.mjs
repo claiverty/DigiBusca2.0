@@ -167,6 +167,29 @@ test("papel de runtime não pode ignorar RLS nem administrar o banco", {
       );
       await client.query("UPDATE public.digibusca_records SET data = '{\"ok\":true}'::jsonb WHERE model = 'runtime_check' AND id = $1", [id]);
       await client.query("DELETE FROM public.digibusca_records WHERE model = 'runtime_check' AND id = $1", [id]);
+      await client.query("SAVEPOINT workspace_probe");
+      await assert.rejects(
+        client.query(
+          "INSERT INTO public.digibusca_records (model, id, data, workspace_id) VALUES ('runtime_check', $1, '{}'::jsonb, gen_random_uuid())",
+          [id],
+        ),
+        /row-level security/i,
+      );
+      await client.query("ROLLBACK TO SAVEPOINT workspace_probe");
+
+      await client.query("SAVEPOINT owner_probe");
+      await client.query(
+        "INSERT INTO public.digibusca_records (model, id, data) VALUES ('usuario', $1, '{}'::jsonb)",
+        [id],
+      );
+      await assert.rejects(
+        client.query(
+          "INSERT INTO public.digibusca_records (model, id, data) VALUES ('usuario', $1, '{}'::jsonb)",
+          [id + "-second"],
+        ),
+        { code: "23505", constraint: "digibusca_workspace_owner_uidx" },
+      );
+      await client.query("ROLLBACK TO SAVEPOINT owner_probe");
       await client.query("ROLLBACK");
 
       await assert.rejects(

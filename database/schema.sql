@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.digibusca_records (
 );
 
 ALTER TABLE public.digibusca_records ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.digibusca_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.digibusca_records NO FORCE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
@@ -48,13 +48,57 @@ BEGIN
 END
 $$;
 
+-- Cada instalação tem um espaço operacional e uma única conta proprietária.
+-- A identificação do espaço é escolhida na migração e é somente leitura para o app.
+CREATE TABLE IF NOT EXISTS public.digibusca_workspace (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid()
+);
+INSERT INTO public.digibusca_workspace (singleton) VALUES (true)
+  ON CONFLICT (singleton) DO NOTHING;
+
+REVOKE ALL ON public.digibusca_workspace FROM PUBLIC, digibusca_runtime;
+DO $$
+DECLARE papel text;
+BEGIN
+  FOR papel IN SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated', 'service_role') LOOP
+    EXECUTE format('REVOKE ALL ON public.digibusca_workspace FROM %I', papel);
+  END LOOP;
+END
+$$;
+GRANT SELECT ON public.digibusca_workspace TO digibusca_runtime;
+
+CREATE OR REPLACE FUNCTION public.digibusca_workspace_id()
+RETURNS uuid
+LANGUAGE sql STABLE
+SET search_path = pg_catalog
+AS $$
+  SELECT id FROM public.digibusca_workspace WHERE singleton
+$$;
+REVOKE ALL ON FUNCTION public.digibusca_workspace_id() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.digibusca_workspace_id() TO digibusca_runtime;
+
+ALTER TABLE public.digibusca_records ADD COLUMN IF NOT EXISTS workspace_id uuid;
+UPDATE public.digibusca_records
+  SET workspace_id = public.digibusca_workspace_id()
+  WHERE workspace_id IS NULL;
+ALTER TABLE public.digibusca_records
+  ALTER COLUMN workspace_id SET DEFAULT public.digibusca_workspace_id(),
+  ALTER COLUMN workspace_id SET NOT NULL;
+
+-- Falha na migração se houver mais de um usuário legado no mesmo espaço.
+CREATE UNIQUE INDEX IF NOT EXISTS digibusca_workspace_owner_uidx
+  ON public.digibusca_records (workspace_id) WHERE model = 'usuario';
+
 DROP POLICY IF EXISTS digibusca_runtime_access ON public.digibusca_records;
 CREATE POLICY digibusca_runtime_access
   ON public.digibusca_records
   FOR ALL
   TO digibusca_runtime
-  USING (true)
-  WITH CHECK (true);
+  USING (workspace_id = (SELECT public.digibusca_workspace_id()))
+  WITH CHECK (workspace_id = (SELECT public.digibusca_workspace_id()));
+
+ALTER TABLE public.digibusca_records FORCE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.digibusca_records TO digibusca_runtime;
 
