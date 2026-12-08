@@ -250,7 +250,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
             "$VPS_USER@$VPS_HOST" \
-            deploy
+            "sudo -n bash /opt/digibusca-v2/app/scripts/deploy/vps-receive-images.sh"
 
   publicar-cloudflare:
     name: Publicar Worker e frontend estático
