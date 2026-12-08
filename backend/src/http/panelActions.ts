@@ -99,7 +99,9 @@ function cabecalho(valor: string | string[] | undefined): string | undefined {
 
 function origemDaRequisicao(req: NextApiRequest): string | null {
   try {
-    const host = cabecalho(req.headers["x-forwarded-host"]) ?? cabecalho(req.headers.host);
+    // O Host é o destino real desta requisição. X-Forwarded-Host pode vir do
+    // cliente e não deve decidir qual Origin será aceita para ações com sessão.
+    const host = cabecalho(req.headers.host);
     if (!host) return null;
     const encaminhado = cabecalho(req.headers["x-forwarded-proto"]);
     const protocolo = encaminhado ?? ((req.socket as typeof req.socket & { encrypted?: boolean }).encrypted ? "https" : "http");

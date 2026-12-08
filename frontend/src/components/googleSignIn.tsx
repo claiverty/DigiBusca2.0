@@ -8,6 +8,7 @@ import { obterFirebaseAuth } from "@/services/firebaseClient";
 import type { Resultado } from "@/backend/application/result";
 
 const MARCADOR_REDIRECIONAMENTO = "digibusca:google-redirect-pendente";
+const TOKEN_INSTALACAO_PENDENTE = "digibusca:token-instalacao-pendente";
 
 const ERROS_FIREBASE: Record<string, string> = {
   "auth/popup-closed-by-user": "A janela do Google foi fechada antes do login terminar.",
@@ -39,17 +40,32 @@ function redirecionamentoPendente(): boolean {
   }
 }
 
-function marcarRedirecionamento(pendente: boolean): void {
+function marcarRedirecionamento(pendente: boolean, tokenInstalacao = ""): void {
   try {
-    if (pendente) window.sessionStorage.setItem(MARCADOR_REDIRECIONAMENTO, "1");
-    else window.sessionStorage.removeItem(MARCADOR_REDIRECIONAMENTO);
+    if (pendente) {
+      window.sessionStorage.setItem(MARCADOR_REDIRECIONAMENTO, "1");
+      if (tokenInstalacao) window.sessionStorage.setItem(TOKEN_INSTALACAO_PENDENTE, tokenInstalacao);
+    } else {
+      window.sessionStorage.removeItem(MARCADOR_REDIRECIONAMENTO);
+      window.sessionStorage.removeItem(TOKEN_INSTALACAO_PENDENTE);
+    }
   } catch {
     // O login também funciona em navegadores que bloqueiam o armazenamento da sessão.
   }
 }
 
-async function validarNoDigiBusca(idToken: string): Promise<Resultado> {
-  return chamarAcaoSemNavegar<Resultado>("entrarComGoogle", idToken);
+function lerTokenInstalacaoPendente(): string {
+  try {
+    const token = window.sessionStorage.getItem(TOKEN_INSTALACAO_PENDENTE) ?? "";
+    window.sessionStorage.removeItem(TOKEN_INSTALACAO_PENDENTE);
+    return token;
+  } catch {
+    return "";
+  }
+}
+
+async function validarNoDigiBusca(idToken: string, tokenInstalacao = ""): Promise<Resultado> {
+  return chamarAcaoSemNavegar<Resultado>("entrarComGoogle", idToken, tokenInstalacao);
 }
 
 async function aguardarSessao(): Promise<boolean> {
@@ -71,8 +87,8 @@ async function aguardarSessao(): Promise<boolean> {
   return false;
 }
 
-async function concluirLoginGoogle(idToken: string): Promise<Resultado> {
-  const resultado = await validarNoDigiBusca(idToken);
+async function concluirLoginGoogle(idToken: string, tokenInstalacao = ""): Promise<Resultado> {
+  const resultado = await validarNoDigiBusca(idToken, tokenInstalacao);
   if (!resultado?.ok) return resultado;
   if (!resultado.ir) return { ok: false, mensagem: "Não recebi o destino após entrar com Google." };
 
@@ -84,7 +100,7 @@ async function concluirLoginGoogle(idToken: string): Promise<Resultado> {
   return resultado;
 }
 
-export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: string }) {
+export function EntrarComGoogle({ texto = "Continuar com Google", capturarTokenInstalacao = false }: { texto?: string; capturarTokenInstalacao?: boolean }) {
   const [pendente, setPendente] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -112,11 +128,12 @@ export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: st
           return;
         }
 
+        const tokenInstalacao = retornoPendente ? lerTokenInstalacaoPendente() : "";
         marcarRedirecionamento(false);
         if (!ativo) return;
 
         setPendente(true);
-        const resultado = await concluirLoginGoogle(await usuario.getIdToken());
+        const resultado = await concluirLoginGoogle(await usuario.getIdToken(), tokenInstalacao);
         if (ativo && !resultado?.ok) setErro(resultado?.mensagem ?? "Não foi possível entrar com Google.");
       } catch (falha) {
         if (retornoPendente) marcarRedirecionamento(false);
@@ -134,11 +151,14 @@ export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: st
     setPendente(true);
     setErro("");
     try {
+      const tokenInstalacao = capturarTokenInstalacao
+        ? document.querySelector<HTMLInputElement>('input[name="setupToken"]')?.value.trim() ?? ""
+        : "";
       const auth = obterFirebaseAuth();
       const provedor = new GoogleAuthProvider();
       provedor.setCustomParameters({ prompt: "select_account" });
       if (usarRedirecionamentoNoCelular()) {
-        marcarRedirecionamento(true);
+        marcarRedirecionamento(true, tokenInstalacao);
         try {
           await signInWithRedirect(auth, provedor);
         } catch (falha) {
@@ -149,7 +169,7 @@ export function EntrarComGoogle({ texto = "Continuar com Google" }: { texto?: st
       }
 
       const credencial = await signInWithPopup(auth, provedor);
-      const resultado = await concluirLoginGoogle(await credencial.user.getIdToken());
+      const resultado = await concluirLoginGoogle(await credencial.user.getIdToken(), tokenInstalacao);
       if (!resultado?.ok) setErro(resultado?.mensagem ?? "Não foi possível entrar com Google.");
     } catch (falha) {
       setErro(mensagemFirebase(falha));

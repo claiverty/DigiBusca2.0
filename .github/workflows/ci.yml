@@ -29,7 +29,7 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Classificar mudanças do pull request
         id: alvos
@@ -68,11 +68,20 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Instalar dependências
         run: npm ci
+
+      - name: Auditar dependências
+        run: npm audit --audit-level=high
+
+      - name: Auditar dependências dos serviços
+        run: |
+          npm --prefix servicos/busca audit --audit-level=high
+          npm --prefix servicos/whatsapp audit --audit-level=high
+          npm --prefix servicos/voz audit --audit-level=high
 
       - name: Testes automatizados
         run: npm test

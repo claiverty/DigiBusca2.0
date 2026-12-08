@@ -126,7 +126,7 @@ export const GRUPOS: Grupo[] = [
           { id: "phoneNumberId", rotulo: "Phone number ID", exemplo: "1234567890" },
           { id: "token", rotulo: "Token de acesso permanente", secreto: true },
           { id: "verifyToken", rotulo: "Verify token do webhook", dica: "Qualquer texto; use o mesmo ao cadastrar /api/whatsapp/meta na Meta." },
-          { id: "appSecret", rotulo: "App secret", secreto: true, opcional: true, dica: "Confere a assinatura das mensagens que chegam." },
+          { id: "appSecret", rotulo: "App secret", secreto: true, dica: "Obrigatório para conferir a assinatura das mensagens que chegam." },
           { id: "template", rotulo: "Template da 1ª mensagem", opcional: true, dica: "Nome do template aprovado (com 1 variável de texto). Vazio = envia texto livre." },
         ],
       },

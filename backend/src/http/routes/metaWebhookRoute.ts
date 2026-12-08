@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { integracao } from "@/backend/config/app";
 import { receberMensagem } from "@/backend/application/conversation";
 import { iguais } from "@/backend/config/crypto";
+import { lerTextoLimitado } from "@/backend/http/body";
 
 
 /** Verificação do webhook (a Meta chama com hub.challenge). */
@@ -18,14 +19,19 @@ type Corpo = { entry?: { changes?: { value?: { messages?: { id: string; from: st
 const GRAPH = "https://graph.facebook.com/v21.0";
 
 export async function POST(req: Request) {
-  const bruto = await req.text();
   const v = await integracao("whatsapp", "meta");
   if (!v) return Response.json({ ok: false }, { status: 404 });
-  if (v.appSecret) {
-    const esperado = `sha256=${createHmac("sha256", String(v.appSecret)).update(bruto).digest("hex")}`;
-    if (!iguais(req.headers.get("x-hub-signature-256") ?? "", esperado)) return Response.json({ ok: false }, { status: 401 });
+  if (!v.appSecret) return Response.json({ ok: false, erro: "assinatura_nao_configurada" }, { status: 503 });
+  const bruto = await lerTextoLimitado(req, 1024 * 1024);
+  if (bruto === null) return Response.json({ ok: false }, { status: 413 });
+  const esperado = `sha256=${createHmac("sha256", String(v.appSecret)).update(bruto).digest("hex")}`;
+  if (!iguais(req.headers.get("x-hub-signature-256") ?? "", esperado)) return Response.json({ ok: false }, { status: 401 });
+  let c: Corpo;
+  try {
+    c = JSON.parse(bruto || "{}") as Corpo;
+  } catch {
+    return Response.json({ ok: false }, { status: 400 });
   }
-  const c = JSON.parse(bruto || "{}") as Corpo;
   for (const e of c.entry ?? [])
     for (const ch of e.changes ?? [])
       for (const m of ch.value?.messages ?? []) {

@@ -1,12 +1,15 @@
 import { assinaturaMercadoPagoValida, conferirPagamento } from "@/backend/integrations/checkout";
 import { integracao } from "@/backend/config/app";
 import { db } from "@/backend/data/database";
+import { lerJsonLimitado } from "@/backend/http/body";
 
 
 /** Mercado Pago avisa: busca o pagamento na API e confirma a cobrança. */
 export async function POST(req: Request) {
   const url = new URL(req.url);
-  const corpo = (await req.json().catch(() => ({}))) as { type?: string; action?: string; data?: { id?: string | number } };
+  const resultadoCorpo = await lerJsonLimitado<{ type?: string; action?: string; data?: { id?: string | number } }>(req, 1024 * 1024);
+  if (!resultadoCorpo.ok) return Response.json({ ok: false }, { status: resultadoCorpo.status });
+  const corpo = resultadoCorpo.valor;
   const tipo = corpo.type ?? url.searchParams.get("type") ?? url.searchParams.get("topic");
   const id = String(corpo.data?.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? "");
   if (tipo !== "payment" || !id) return Response.json({ ok: true, ignorado: true });

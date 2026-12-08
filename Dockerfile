@@ -1,5 +1,5 @@
 # Aplicação DigiBusca (Next.js + Supabase PostgreSQL + Firebase Authentication).
-FROM node:22-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY scripts/configureWrangler.mjs ./scripts/configureWrangler.mjs
@@ -17,7 +17,7 @@ ENV NEXT_PUBLIC_FIREBASE_APP_ID=${NEXT_PUBLIC_FIREBASE_APP_ID}
 ENV NEXT_PUBLIC_RELEASE_VERSION=${NEXT_PUBLIC_RELEASE_VERSION}
 RUN npm run build
 
-FROM node:22-bookworm-slim
+FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 ENV DIGIBUSCA_FILA_PROSPECCAO=1

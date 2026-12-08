@@ -23,14 +23,14 @@ Next.js 16, React 19, Supabase PostgreSQL, Firebase Authentication, Cloudflare W
 
 ## Requisitos
 
-- Node.js 22 ou superior
+- Node.js 24.12 ou superior
 - Um projeto Supabase com PostgreSQL
 - Um projeto Firebase para o login Google do painel
 
 ## Configuração
 
 1. Crie o projeto Supabase. Em **Connect**, copie a URI PostgreSQL. Para uma VPS apenas com IPv4, escolha o **Session Pooler**. Guarde a URI como `SUPABASE_DATABASE_URL`; ela contém a senha do banco e não pode ser publicada.
-2. Copie `.env.example` para `.env` e preencha `SUPABASE_DATABASE_URL`, `APP_SECRET` e `APP_URL`. O arquivo `.env` pode ser criado pelo assistente `npm run setup`. O DigiBusca cria a tabela e os índices no primeiro uso.
+2. Copie `.env.example` para `.env` e preencha `SUPABASE_DATABASE_URL`, `APP_SECRET`, `APP_SETUP_TOKEN` e `APP_URL`. O arquivo `.env` pode ser criado pelo assistente `npm run setup`, que gera os segredos aleatórios. O DigiBusca cria a tabela e os índices no primeiro uso.
 3. Crie um projeto Firebase apenas para o login Google. Configure `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS` (ou Application Default Credentials) e registre um app Web com Google habilitado. Copie `apiKey`, `projectId` e `appId` para `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_APP_ID`. Em produção, use `digibusca.digiuptech.com.br` como `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`; o Worker encaminha `/__/auth/*` para permitir login por redirecionamento em navegadores móveis. Autorize `localhost`, `digibusca.digiuptech.com.br` e `https://digibusca.digiuptech.com.br/__/auth/handler` nas configurações do Firebase e do cliente OAuth.
 4. Instale e inicie o projeto:
 
@@ -39,13 +39,13 @@ Next.js 16, React 19, Supabase PostgreSQL, Firebase Authentication, Cloudflare W
    npm run dev
    ```
 
-5. Abra `http://localhost:3000/criar` e crie a primeira conta. As conexões iniciais ficam em `/configurar/...`. Endereços antigos em `/instalar/...` redirecionam para o novo caminho.
+5. Abra `http://localhost:3000/criar` e crie a primeira conta. Em produção, informe o valor privado de `APP_SETUP_TOKEN`; sem esse segredo, um banco vazio não permite reabrir o cadastro. As conexões iniciais ficam em `/configurar/...`. Endereços antigos em `/instalar/...` redirecionam para o novo caminho.
 
 O DigiBusca usa o Supabase PostgreSQL para os dados do sistema. O Firebase permanece somente para autenticação com Google; o app não acessa o Firestore.
 
 ## Acesso e credenciais
 
-O navegador nunca recebe a URI do banco. O Next.js na VPS conecta ao Supabase com `SUPABASE_DATABASE_URL`; limite o pool com `SUPABASE_POOL_MAX` (padrão `4`). O Firebase Admin SDK segue no servidor somente para validar o ID token do login Google. Nenhuma coleção do Firestore é consultada pelo app. Não coloque URI PostgreSQL, chave de serviço Firebase ou `APP_SECRET` no repositório nem em variáveis `NEXT_PUBLIC_*`.
+O navegador nunca recebe a URI do banco. O Next.js na VPS conecta ao Supabase com `SUPABASE_DATABASE_URL`; limite o pool com `SUPABASE_POOL_MAX` (padrão `4`). O Firebase Admin SDK segue no servidor somente para validar o ID token do login Google. Nenhuma coleção do Firestore é consultada pelo app. Não coloque URI PostgreSQL, chave de serviço Firebase, `APP_SECRET` ou `APP_SETUP_TOKEN` no repositório nem em variáveis `NEXT_PUBLIC_*`.
 
 ## Publicação
 
@@ -55,7 +55,7 @@ O GitHub Actions compila as imagens do backend e os arquivos estáticos. Depois,
 
 Antes do primeiro deploy:
 
-1. Na VPS, instale Docker Engine e Docker Compose. O deploy usa `/opt/digibusca-v2` e exige um `.env` com `SUPABASE_DATABASE_URL`, `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_SECRET`, `APP_URL=https://digibusca.digiuptech.com.br` e os tokens dos serviços Busca e voz. O deploy gera `WHATSAPP_TOKEN` na VPS se estiver ausente. A URI do banco fica só no `.env` da VPS; a credencial JSON do Firebase também fica fora do clone e é montada como somente leitura no container.
+1. Na VPS, instale Docker Engine e Docker Compose. O deploy usa `/opt/digibusca-v2` e exige um `.env` com `SUPABASE_DATABASE_URL`, `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_SECRET`, `APP_SETUP_TOKEN`, `APP_URL=https://digibusca.digiuptech.com.br` e os tokens dos serviços Busca e voz. O deploy gera `WHATSAPP_TOKEN` na VPS se estiver ausente. A URI do banco fica só no `.env` da VPS; a credencial JSON do Firebase também fica fora do clone e é montada como somente leitura no container.
 2. Configure estes **secrets** no repositório GitHub: `CLOUDFLARE_API_TOKEN` (Editor limitado ao Worker existente `digibusca`), `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_PRIVATE_KEY` e `VPS_KNOWN_HOSTS`. Use uma chave dedicada para o usuário de deploy; a chave deve executar apenas o script de recebimento de imagens. Para configurar o banco na VPS pelo primeiro deploy, inclua também `SUPABASE_DATABASE_URL`; o deploy grava a URI no `.env` privado do servidor sem mostrá-la nos logs. Depois, remova esse segredo do GitHub para manter a URI apenas na VPS.
 3. Configure estas **variables** do repositório: `VPS_BACKEND_ORIGIN=https://backend.digiuptech.com.br` e as quatro variáveis `NEXT_PUBLIC_FIREBASE_*` com a configuração pública do app Web. Elas são incluídas nos builds do frontend e da imagem Next.js.
 4. Crie o CNAME com proxy `backend.digiuptech.com.br` apontando para `ec5fc235-6aec-4f85-967c-16daca7b2507.cfargotunnel.com`. Após o container Next.js ficar saudável, o script de deploy inclui a rota no túnel e reinicia somente o `cloudflared` se a configuração mudar. O Worker precisa de uma origem HTTPS diferente de `digibusca.digiuptech.com.br` para evitar chamar a si mesmo.

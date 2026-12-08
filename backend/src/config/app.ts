@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
 
-import type { IncomingHttpHeaders } from "node:http";
 
 import { cifrar, decifrar } from "@/backend/config/crypto";
 import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/connections";
 import { db } from "@/backend/data/database";
-import { getRequestContext } from "@/backend/config/requestContext";
 
 /**
  * Configurações guardadas nos registros do Supabase PostgreSQL.
@@ -216,24 +214,19 @@ export async function salvarGeral(c: Partial<ConfigGeral>) {
   await gravar("geral", JSON.stringify({ ...(await configGeral()), ...c }));
 }
 
-/** Endereço público: o que foi salvo, APP_URL, ou o da própria requisição. */
-export async function enderecoPublico(req?: Request): Promise<string> {
+/** Endereço público configurado. Sem configuração, usa localhost apenas para desenvolvimento. */
+export async function enderecoPublico(_req?: Request): Promise<string> {
   const salvo = (await configGeral()).appUrl || process.env.APP_URL || "";
-  if (salvo) return salvo.replace(/\/+$/, "");
-  const h = req?.headers ?? getRequestContext()?.req.headers;
-  if (h) {
-    const host = valorCabecalho(h, "x-forwarded-host") ?? valorCabecalho(h, "host");
-    if (host) return `${valorCabecalho(h, "x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https")}://${host}`;
+  if (salvo) {
+    const valor = /^(https?):\/\//i.test(salvo) ? salvo : `${/^localhost(?::|$)|^127\./i.test(salvo) ? "http" : "https"}://${salvo}`;
+    try {
+      const url = new URL(valor);
+      if ((url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password) return url.origin;
+    } catch {
+      // Uma URL inválida não deve ser usada para criar links externos.
+    }
   }
   return "http://localhost:3000";
-}
-
-function valorCabecalho(h: Headers | IncomingHttpHeaders, nome: string): string | null {
-  const webHeaders = h as Headers;
-  if (typeof webHeaders.get === "function") return webHeaders.get(nome);
-  const valor = (h as IncomingHttpHeaders)[nome.toLowerCase()];
-  if (Array.isArray(valor)) return valor[0] ?? null;
-  return typeof valor === "string" ? valor : null;
 }
 
 const TTL_INSTALADO_MS = 60_000;

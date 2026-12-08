@@ -26,7 +26,24 @@ const config: NextConfig = {
   distDir: process.env.DIGIBUSCA_DIST || ".next",
   // Prévias rodam isoladas (origem "null"): as fontes dos modelos prontos precisam de CORS.
   async headers() {
-    return [{ source: "/modelos/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Cache-Control", value: "public, max-age=604800" }] }];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      {
+        source: "/modelos/:path*",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Cache-Control", value: "public, max-age=604800" },
+        ],
+      },
+    ];
   },
   async rewrites() {
     return {

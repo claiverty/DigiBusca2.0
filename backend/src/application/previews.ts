@@ -22,7 +22,9 @@ export async function gerarPrevia(negocioId: string, modeloId: string, valores: 
   ]);
   if (!n) throw new Error("Negócio não encontrado.");
   if (!m) throw new Error("Modelo não encontrado.");
-  const slug = `${slugDe(n.nome)}-${aleatorio(4).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "x"}`;
+  // O slug é a credencial que permite abrir uma prévia pública. Use entropia
+  // suficiente para impedir enumeração por nome de empresa.
+  const slug = `${slugDe(n.nome)}-${aleatorio(24)}`;
   const previa = await db.previa.create({
     data: {
       slug,

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { autorDe, corpo, erro, ok, rota } from "@/backend/http/api";
 import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
 import { ehOgg, ehWebm, webmParaOgg } from "@/backend/data/ogg";
+import { lerFormLimitado } from "@/backend/http/body";
 
 
 /**
@@ -11,7 +12,8 @@ import { ehOgg, ehWebm, webmParaOgg } from "@/backend/data/ogg";
  */
 export const POST = rota(async (req, quem) => {
   if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
-    const f = await req.formData();
+    const f = await lerFormLimitado(req, 25 * 1024 * 1024);
+    if (!f) return erro(413, "corpo_muito_grande", "O arquivo excede o limite permitido.");
     const negocioId = String(f.get("negocioId") ?? "");
     const arq = f.get("gravacao");
     if (!negocioId || !(arq instanceof File) || arq.size < 500) return erro(400, "parametros_invalidos", "Mande negocioId e gravacao (arquivo de áudio).");

@@ -19,6 +19,9 @@ export async function salvarConexao(g: string, p: string, _: Resultado, f: FormD
   if (faltando.length) return { ok: false, mensagem: `Falta preencher: ${faltando.map((c) => c.rotulo).join(", ")}.` };
   const ativoAnterior = await ativo(g);
   const valoresAnteriores = await integracao(g, p);
+  if (g === "whatsapp" && p === "meta" && !String(valores.appSecret ?? "").trim() && !valoresAnteriores?.appSecret) {
+    return { ok: false, mensagem: "Informe o App secret da Meta para validar a assinatura do webhook." };
+  }
   await salvarIntegracao(g, p, valores);
   const teste = await testarIntegracao(g, p, u.email);
   if (!teste.ok) {

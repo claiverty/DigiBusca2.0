@@ -59,6 +59,7 @@ const env = {
   NEXT_PUBLIC_FIREBASE_PROJECT_ID,
   NEXT_PUBLIC_FIREBASE_APP_ID,
   APP_SECRET: atual.APP_SECRET || token(),
+  APP_SETUP_TOKEN: atual.APP_SETUP_TOKEN || token(),
   APP_URL,
   BUSCA_URL: atual.BUSCA_URL || "http://127.0.0.1:4310",
   BUSCA_TOKEN: atual.BUSCA_TOKEN || token(),
@@ -94,5 +95,5 @@ console.log(`
     npm run tudo     sobe o DigiBusca + os serviços instalados
     npm run dev      sobe só o DigiBusca
 
-  Abra ${APP_URL} e crie a sua conta.
+  Abra ${APP_URL} e use o APP_SETUP_TOKEN do .env para criar a primeira conta.
 `);

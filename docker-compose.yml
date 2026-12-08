@@ -3,6 +3,7 @@
 services:
   sistema:
     image: digibusca-nextjs-sistema
+    init: true
     build:
       context: .
       args:
@@ -46,6 +47,9 @@ services:
     mem_limit: 512m
     cpus: 0.50
     pids_limit: 128
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
   openclaw-token:
     image: digibusca-nextjs-sistema
