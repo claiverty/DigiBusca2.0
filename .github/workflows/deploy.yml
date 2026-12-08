@@ -252,7 +252,7 @@ jobs:
           cat "$RUNNER_TEMP/digibusca-deploy.tar.gz" | ssh \
             "${ssh_args[@]}" \
             "$VPS_USER@$VPS_HOST" \
-            "sudo -n bash /opt/digibusca-v2/app/scripts/deploy/vps-receive-images.sh"
+            "sudo -n /usr/local/sbin/digibusca-deploy-v2"
 
   publicar-cloudflare:
     name: Publicar Worker e frontend estático
