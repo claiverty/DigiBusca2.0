@@ -104,6 +104,7 @@ if [[ "$PAYLOAD_FORMAT" == "v2" ]]; then
   restore_previous_services() {
     local status=$?
     trap - EXIT
+    cleanup
     for container in "${RUNNING_CONTAINERS[@]}"; do
       if docker container inspect "$container" >/dev/null 2>&1; then
         docker start "$container" >/dev/null || echo "Não foi possível reiniciar um container anterior." >&2
@@ -115,9 +116,9 @@ if [[ "$PAYLOAD_FORMAT" == "v2" ]]; then
 
   # Interrompe gravações e envios antes do snapshot final da origem.
   compose stop sistema whatsapp
-  compose run --rm --no-deps --no-build sistema npm run db:migrate:firestore -- --refresh
+  compose run --rm --no-deps sistema npm run db:migrate:firestore -- --refresh
   compose up --detach --no-build --wait --remove-orphans
-  trap - EXIT
+  trap cleanup EXIT
 else
   compose up --detach --no-build --wait --remove-orphans
 fi

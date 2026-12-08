@@ -115,3 +115,21 @@ test("rejeita uma URL inválida sem reescrever o .env", () => {
     rmSync(arquivos.diretorio, { recursive: true, force: true });
   }
 });
+
+test("não passa --no-build para docker compose run", () => {
+  const receiverPath = path.join(raiz, "scripts", "deploy", "vps-receive-images.sh");
+  const receiver = readFileSync(receiverPath, "utf8");
+  const migrationCommand = receiver.split("\n").find((line) => line.includes("compose run"));
+
+  assert.ok(migrationCommand, "o receptor deve executar a migração Firestore");
+  assert.doesNotMatch(migrationCommand, /--no-build/);
+});
+
+test("limpa os pacotes temporários após sucesso ou rollback", () => {
+  const receiverPath = path.join(raiz, "scripts", "deploy", "vps-receive-images.sh");
+  const receiver = readFileSync(receiverPath, "utf8");
+
+  assert.match(receiver, /trap cleanup EXIT/);
+  assert.match(receiver, /restore_previous_services\(\) \{\n    local status=\$\?\n    trap - EXIT\n    cleanup\n/);
+  assert.match(receiver, /compose up --detach --no-build --wait --remove-orphans\s+trap cleanup EXIT/);
+});
