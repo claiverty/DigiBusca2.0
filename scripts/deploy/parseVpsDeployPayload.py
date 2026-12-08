@@ -25,8 +25,17 @@ with payload_path.open("rb") as payload:
         raise SystemExit(0)
 
     connection = connection_line.decode("utf-8")
-    if connection and not connection.startswith(("postgres://", "postgresql://")):
+    if not connection.startswith(("postgres://", "postgresql://")):
         raise SystemExit("A URL do Supabase enviada ao deploy é inválida.")
+
+    # O segredo do GitHub pode conter uma quebra de linha final além do
+    # separador do protocolo. Remova apenas CR/LF antes dos bytes do gzip.
+    while True:
+        position = payload.tell()
+        byte = payload.read(1)
+        if byte not in (b"\r", b"\n"):
+            payload.seek(position)
+            break
 
     if connection:
         lines = env_path.read_text().splitlines()

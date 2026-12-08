@@ -68,6 +68,19 @@ test("recupera a conexão quando o wrapper SSH consome o marcador inicial", () =
   }
 });
 
+test("ignora quebra de linha extra do segredo antes dos bytes do gzip", () => {
+  const url = "postgresql://user:example-only@pooler.local:5432/postgres?sslmode=verify-full";
+  const imagens = Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0x00, 0xff]);
+  const arquivos = executar(Buffer.concat([Buffer.from(`DIGIBUSCA_DEPLOY_V2\n${url}\n\n`), imagens]));
+  try {
+    const formato = execFileSync("python3", [parser, arquivos.payloadPath, arquivos.imagensPath, arquivos.envPath], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    assert.equal(formato, "v2");
+    assert.deepEqual(readFileSync(arquivos.imagensPath), imagens);
+  } finally {
+    rmSync(arquivos.diretorio, { recursive: true, force: true });
+  }
+});
+
 test("rejeita uma URL inválida sem reescrever o .env", () => {
   const arquivos = executar(Buffer.from("DIGIBUSCA_DEPLOY_V2\nhttps://invalid.local\nimage data"));
   try {
