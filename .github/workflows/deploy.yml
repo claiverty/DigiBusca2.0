@@ -204,6 +204,7 @@ jobs:
             exit 1
           fi
           docker save "${imagens[@]}" | gzip -1 > "$RUNNER_TEMP/digibusca-images.tar.gz"
+          gzip -t "$RUNNER_TEMP/digibusca-images.tar.gz"
 
       - name: Preparar acesso SSH
         env:

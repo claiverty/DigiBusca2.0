@@ -10,14 +10,21 @@ import tempfile
 
 payload_path, images_path, env_path = map(Path, sys.argv[1:])
 with payload_path.open("rb") as payload:
-    if payload.readline().rstrip(b"\r\n") != b"DIGIBUSCA_DEPLOY_V2":
+    first_line = payload.readline().rstrip(b"\r\n")
+    if first_line == b"DIGIBUSCA_DEPLOY_V2":
+        connection_line = payload.readline().rstrip(b"\r\n")
+        # Alguns wrappers SSH consomem a primeira linha antes de encaminhar o
+        # stdin ao receptor. Nesse caso, a URL passa a ser a primeira linha.
+    elif first_line.startswith((b"postgres://", b"postgresql://")):
+        connection_line = first_line
+    else:
         with images_path.open("wb") as images:
             payload.seek(0)
             shutil.copyfileobj(payload, images)
         print("legacy")
         raise SystemExit(0)
 
-    connection = payload.readline().decode("utf-8").rstrip("\r\n")
+    connection = connection_line.decode("utf-8")
     if connection and not connection.startswith(("postgres://", "postgresql://")):
         raise SystemExit("A URL do Supabase enviada ao deploy é inválida.")
 

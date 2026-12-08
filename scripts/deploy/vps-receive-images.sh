@@ -65,6 +65,15 @@ else
 fi
 
 PAYLOAD_FORMAT="$(python3 "$REPO_DIR/scripts/deploy/parseVpsDeployPayload.py" "$PAYLOAD_FILE" "$IMAGES_FILE" "$APP_DIR/.env")"
+if [[ "$PAYLOAD_FORMAT" == "v2" ]]; then
+  echo "Pacote de deploy V2 recebido."
+else
+  echo "Pacote de deploy legado recebido."
+fi
+if ! gzip -t "$IMAGES_FILE" 2>/dev/null; then
+  echo "O pacote recebido não é um arquivo gzip válido; nenhuma imagem foi carregada." >&2
+  exit 1
+fi
 gzip -dc "$IMAGES_FILE" | docker load
 docker image inspect \
   digibusca-nextjs-sistema \
