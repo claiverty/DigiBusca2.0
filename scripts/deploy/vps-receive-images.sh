@@ -5,8 +5,13 @@ APP_DIR="/opt/digibusca-v2"
 REPO_DIR="$APP_DIR/app"
 TUNNEL_CONFIG="/opt/digibusca/ops/hostgator/cloudflared.config.example.yml"
 TUNNEL_STATE_FILE="$APP_DIR/.cloudflared-config.sha256"
+PAYLOAD_FILE="$(mktemp /tmp/digibusca-deploy.XXXXXX)"
 IMAGES_FILE="$(mktemp /tmp/digibusca-images.XXXXXX.tar.gz)"
-trap 'rm -f "$IMAGES_FILE"' EXIT
+cleanup() {
+  [[ -z "$PAYLOAD_FILE" ]] || rm -f "$PAYLOAD_FILE"
+  [[ -z "$IMAGES_FILE" ]] || rm -f "$IMAGES_FILE"
+}
+trap cleanup EXIT
 umask 077
 
 if [[ ! -f "$APP_DIR/.env" ]]; then
@@ -15,10 +20,11 @@ if [[ ! -f "$APP_DIR/.env" ]]; then
 fi
 
 if [[ ! -f "/opt/digibusca/secrets/firebase-service-account.json" ]]; then
-  echo "A credencial do Firebase não foi encontrada." >&2
+  echo "A credencial do Firebase Authentication não foi encontrada." >&2
   exit 1
 fi
 
+cat > "$PAYLOAD_FILE"
 # Gera um token exclusivo para o serviço WhatsApp somente se ainda não existir.
 python3 - "$APP_DIR/.env" <<'PY'
 from pathlib import Path
@@ -58,7 +64,7 @@ else
   git -C "$REPO_DIR" reset --hard origin/main
 fi
 
-cat > "$IMAGES_FILE"
+PAYLOAD_FORMAT="$(python3 "$REPO_DIR/scripts/deploy/parseVpsDeployPayload.py" "$PAYLOAD_FILE" "$IMAGES_FILE" "$APP_DIR/.env")"
 gzip -dc "$IMAGES_FILE" | docker load
 docker image inspect \
   digibusca-nextjs-sistema \
@@ -67,13 +73,45 @@ docker image inspect \
   digibusca-nextjs-voz >/dev/null
 
 ln -sfn "$APP_DIR/.env" "$REPO_DIR/.env"
-docker compose \
-  --profile whatsapp \
-  --project-name digibusca-nextjs \
-  --project-directory "$REPO_DIR" \
-  --env-file "$APP_DIR/.env" \
-  -f "$REPO_DIR/docker-compose.yml" \
-  up --detach --no-build --wait --remove-orphans
+compose() {
+  docker compose \
+    --profile whatsapp \
+    --project-name digibusca-nextjs \
+    --project-directory "$REPO_DIR" \
+    --env-file "$APP_DIR/.env" \
+    -f "$REPO_DIR/docker-compose.yml" \
+    "$@"
+}
+
+if [[ "$PAYLOAD_FORMAT" == "v2" ]]; then
+  RUNNING_CONTAINERS=()
+  while IFS= read -r container; do
+    [[ -n "$container" ]] || continue
+    if [[ "$(docker inspect --format '{{.State.Running}}' "$container" 2>/dev/null || true)" == "true" ]]; then
+      RUNNING_CONTAINERS+=("$container")
+    fi
+  done < <(compose ps -q sistema whatsapp || true)
+
+  restore_previous_services() {
+    local status=$?
+    trap - EXIT
+    for container in "${RUNNING_CONTAINERS[@]}"; do
+      if docker container inspect "$container" >/dev/null 2>&1; then
+        docker start "$container" >/dev/null || echo "Não foi possível reiniciar um container anterior." >&2
+      fi
+    done
+    exit "$status"
+  }
+  trap restore_previous_services EXIT
+
+  # Interrompe gravações e envios antes do snapshot final da origem.
+  compose stop sistema whatsapp
+  compose run --rm --no-deps --no-build sistema npm run db:migrate:firestore -- --refresh
+  compose up --detach --no-build --wait --remove-orphans
+  trap - EXIT
+else
+  compose up --detach --no-build --wait --remove-orphans
+fi
 
 python3 - "$TUNNEL_CONFIG" <<'PY'
 from pathlib import Path
