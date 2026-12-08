@@ -6,8 +6,14 @@ REPO_DIR="$APP_DIR/app"
 TUNNEL_CONFIG="/opt/digibusca/ops/hostgator/cloudflared.config.example.yml"
 TUNNEL_STATE_FILE="$APP_DIR/.cloudflared-config.sha256"
 FIRESTORE_MIGRATION_MARKER="$APP_DIR/.firestore-migration-complete"
-PAYLOAD_FILE="$(mktemp /tmp/digibusca-deploy.XXXXXX)"
-IMAGES_FILE="$(mktemp /tmp/digibusca-images.XXXXXX.tar.gz)"
+RECEIVER_READY="${DIGIBUSCA_VPS_RECEIVER_READY:-}"
+if [[ -n "$RECEIVER_READY" ]]; then
+  PAYLOAD_FILE="${DIGIBUSCA_VPS_PAYLOAD_FILE:?Arquivo temporário do pacote ausente após atualizar o receptor.}"
+  IMAGES_FILE="${DIGIBUSCA_VPS_IMAGES_FILE:?Arquivo temporário das imagens ausente após atualizar o receptor.}"
+else
+  PAYLOAD_FILE="$(mktemp /tmp/digibusca-deploy.XXXXXX)"
+  IMAGES_FILE="$(mktemp /tmp/digibusca-images.XXXXXX.tar.gz)"
+fi
 cleanup() {
   [[ -z "$PAYLOAD_FILE" ]] || rm -f "$PAYLOAD_FILE"
   [[ -z "$IMAGES_FILE" ]] || rm -f "$IMAGES_FILE"
@@ -25,7 +31,9 @@ if [[ ! -f "/opt/digibusca/secrets/firebase-service-account.json" ]]; then
   exit 1
 fi
 
-cat > "$PAYLOAD_FILE"
+if [[ -z "$RECEIVER_READY" ]]; then
+  cat > "$PAYLOAD_FILE"
+fi
 # Gera um token exclusivo para o serviço WhatsApp somente se ainda não existir.
 python3 - "$APP_DIR/.env" <<'PY'
 from pathlib import Path
@@ -55,14 +63,23 @@ finally:
         os.unlink(temporary)
 PY
 
-if [[ ! -d "$REPO_DIR/.git" ]]; then
-  mkdir -p "$APP_DIR"
-  git clone --branch main --single-branch \
-    https://github.com/claiverty/DigiBusca2.0.git "$REPO_DIR"
-else
-  git -C "$REPO_DIR" fetch origin main
-  git -C "$REPO_DIR" checkout main
-  git -C "$REPO_DIR" reset --hard origin/main
+if [[ -z "$RECEIVER_READY" ]]; then
+  if [[ ! -d "$REPO_DIR/.git" ]]; then
+    mkdir -p "$APP_DIR"
+    git clone --branch main --single-branch \
+      https://github.com/claiverty/DigiBusca2.0.git "$REPO_DIR"
+  else
+    git -C "$REPO_DIR" fetch origin main
+    git -C "$REPO_DIR" checkout main
+    git -C "$REPO_DIR" reset --hard origin/main
+  fi
+
+  # Bash keeps running the script version it first loaded, even after git reset.
+  # Re-exec the freshly checked-out receiver before parsing the package or deploying.
+  export DIGIBUSCA_VPS_RECEIVER_READY=1
+  export DIGIBUSCA_VPS_PAYLOAD_FILE="$PAYLOAD_FILE"
+  export DIGIBUSCA_VPS_IMAGES_FILE="$IMAGES_FILE"
+  exec /usr/bin/bash "$REPO_DIR/scripts/deploy/vps-receive-images.sh"
 fi
 
 PAYLOAD_FORMAT="$(python3 "$REPO_DIR/scripts/deploy/parseVpsDeployPayload.py" "$PAYLOAD_FILE" "$IMAGES_FILE" "$APP_DIR/.env")"
