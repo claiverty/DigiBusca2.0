@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import { Client } from "pg";
 
-try { process.loadEnvFile(); } catch { /* CI injects the test connection directly. */ }
+// CI injects an isolated Postgres URL. Do not load the app's .env here: these
+// integration tests write temporary rows and .env can point to production.
 const { db, nomeDoBanco, compilarWhere } = await import("../backend/src/data/database.ts");
 
 function assertPlaceholdersContiguos(sql, valores) {
@@ -123,5 +125,59 @@ test("adaptador Supabase preserva consultas, relações, agregações e transaç
       if (modelo === "config") await db.config.deleteMany({ where: { chave: `${prefixo}-config` } });
       else await db[modelo].deleteMany({ where: { id: { startsWith: prefixo } } });
     }
+  }
+});
+
+test("papel de runtime não pode ignorar RLS nem administrar o banco", {
+  skip: !process.env.SUPABASE_DATABASE_URL,
+}, async () => {
+  const client = new Client({ connectionString: process.env.SUPABASE_DATABASE_URL });
+  await client.connect();
+  try {
+    const { rows: [role] } = await client.query(
+      `SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls,
+        has_schema_privilege('digibusca_runtime', 'public', 'CREATE') AS can_create_schema,
+        has_table_privilege('digibusca_runtime', 'public.digibusca_records', 'TRUNCATE') AS can_truncate
+       FROM pg_roles WHERE rolname = 'digibusca_runtime'`,
+    );
+    assert.ok(role, "o papel de runtime deve existir após aplicar o schema");
+    assert.deepEqual(role, {
+      rolsuper: false,
+      rolcreatedb: false,
+      rolcreaterole: false,
+      rolbypassrls: false,
+      can_create_schema: false,
+      can_truncate: false,
+    });
+
+    const { rows: [table] } = await client.query(
+      `SELECT relrowsecurity, relforcerowsecurity
+       FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public' AND c.relname = 'digibusca_records'`,
+    );
+    assert.deepEqual(table, { relrowsecurity: true, relforcerowsecurity: true });
+
+    await client.query("SET ROLE digibusca_runtime");
+    try {
+      const id = `runtime-policy-${randomUUID()}`;
+      await client.query("BEGIN");
+      await client.query(
+        "INSERT INTO public.digibusca_records (model, id, data) VALUES ('runtime_check', $1, '{}'::jsonb)",
+        [id],
+      );
+      await client.query("UPDATE public.digibusca_records SET data = '{\"ok\":true}'::jsonb WHERE model = 'runtime_check' AND id = $1", [id]);
+      await client.query("DELETE FROM public.digibusca_records WHERE model = 'runtime_check' AND id = $1", [id]);
+      await client.query("ROLLBACK");
+
+      await assert.rejects(
+        client.query("CREATE TABLE public.digibusca_runtime_forbidden_probe (id integer)"),
+        /permission denied/i,
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      await client.query("RESET ROLE");
+    }
+  } finally {
+    await client.end();
   }
 });

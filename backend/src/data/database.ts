@@ -108,6 +108,7 @@ function obterPool() {
 }
 
 async function garantirSchema() {
+  if (process.env.SUPABASE_SCHEMA_AUTO_APPLY?.trim().toLowerCase() === "false") return;
   if (!schemaPronto) {
     schemaPronto = (async () => {
       const raiz = process.env.DIGIBUSCA_ROOT || process.cwd();

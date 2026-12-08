@@ -8,6 +8,31 @@ CREATE TABLE IF NOT EXISTS public.digibusca_records (
 );
 
 ALTER TABLE public.digibusca_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.digibusca_records FORCE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'digibusca_runtime') THEN
+    CREATE ROLE digibusca_runtime
+      LOGIN NOINHERIT NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+      CONNECTION LIMIT 10;
+  ELSE
+    ALTER ROLE digibusca_runtime
+      WITH LOGIN NOINHERIT NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+      CONNECTION LIMIT 10;
+  END IF;
+END
+$$;
+
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO digibusca_runtime;
+DO $$
+BEGIN
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO digibusca_runtime', current_database());
+END
+$$;
+
+REVOKE ALL ON TABLE public.digibusca_records FROM PUBLIC;
 
 DO $$
 BEGIN
@@ -17,8 +42,21 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'REVOKE ALL ON public.digibusca_records FROM authenticated';
   END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    EXECUTE 'REVOKE ALL ON public.digibusca_records FROM service_role';
+  END IF;
 END
 $$;
+
+DROP POLICY IF EXISTS digibusca_runtime_access ON public.digibusca_records;
+CREATE POLICY digibusca_runtime_access
+  ON public.digibusca_records
+  FOR ALL
+  TO digibusca_runtime
+  USING (true)
+  WITH CHECK (true);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.digibusca_records TO digibusca_runtime;
 
 CREATE INDEX IF NOT EXISTS digibusca_records_model_idx
   ON public.digibusca_records (model);

@@ -2,7 +2,6 @@
 /** npm run senha — troca a senha de uma conta diretamente no Supabase PostgreSQL. */
 import { randomBytes, scryptSync } from "node:crypto";
 import pg from "pg";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline/promises";
@@ -28,8 +27,6 @@ const hash = `scrypt.${salt.toString("base64url")}.${scryptSync(senha.normalize(
 const { Pool } = pg;
 const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10_000 });
 try {
-  const schema = await readFile(path.join(raiz, "database", "schema.sql"), "utf8");
-  await pool.query(schema);
   const resultado = await pool.query(
     `UPDATE public.digibusca_records
      SET data = jsonb_set(

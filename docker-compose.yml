@@ -13,6 +13,7 @@ services:
         NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
     env_file: .env
     environment:
+      SUPABASE_SCHEMA_AUTO_APPLY: "false"
       BUSCA_URL: http://busca:4310
       BUSCA_TOKEN: ${BUSCA_TOKEN:-}
       WHATSAPP_URL: http://whatsapp:4320

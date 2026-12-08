@@ -200,17 +200,25 @@ jobs:
 
       - name: Empacotar imagens alteradas
         env:
-          SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+          SUPABASE_MIGRATION_DATABASE_URL: ${{ secrets.SUPABASE_MIGRATION_DATABASE_URL }}
+          SUPABASE_APP_DATABASE_URL: ${{ secrets.SUPABASE_APP_DATABASE_URL }}
         run: |
           set -euo pipefail
           umask 077
-          if [[ -z "$SUPABASE_DATABASE_URL" ]]; then
-            echo "Configure o segredo SUPABASE_DATABASE_URL no GitHub." >&2
+          if [[ -z "$SUPABASE_MIGRATION_DATABASE_URL" || -z "$SUPABASE_APP_DATABASE_URL" ]]; then
+            echo "Configure os segredos SUPABASE_MIGRATION_DATABASE_URL e SUPABASE_APP_DATABASE_URL no GitHub." >&2
             exit 1
           fi
           for arquivo in "$RUNNER_TEMP"/imagens/*.tar; do
             docker load --input "$arquivo"
           done
+          docker run --rm --network host --read-only \
+            --tmpfs /tmp:size=16m,noexec,nosuid,nodev \
+            --cap-drop ALL --security-opt no-new-privileges:true --user 1000:1000 \
+            --env SUPABASE_MIGRATION_DATABASE_URL \
+            --env SUPABASE_APP_DATABASE_URL \
+            --entrypoint node digibusca-nextjs-sistema \
+            scripts/database/applySchema.mjs
           imagens=()
           for imagem in digibusca-nextjs-sistema digibusca-nextjs-busca digibusca-nextjs-whatsapp digibusca-nextjs-voz; do
             if docker image inspect "$imagem" >/dev/null 2>&1; then imagens+=("$imagem"); fi
@@ -222,7 +230,7 @@ jobs:
           docker save "${imagens[@]}" | gzip -1 > "$RUNNER_TEMP/digibusca-images.tar.gz"
           gzip -t "$RUNNER_TEMP/digibusca-images.tar.gz"
           mkdir -m 700 "$RUNNER_TEMP/digibusca-deploy-payload"
-          printf '%s' "$SUPABASE_DATABASE_URL" > "$RUNNER_TEMP/digibusca-deploy-payload/supabase-database-url"
+          printf '%s' "$SUPABASE_APP_DATABASE_URL" > "$RUNNER_TEMP/digibusca-deploy-payload/supabase-database-url"
           cp "$RUNNER_TEMP/digibusca-images.tar.gz" "$RUNNER_TEMP/digibusca-deploy-payload/images.tar.gz"
           tar -czf "$RUNNER_TEMP/digibusca-deploy.tar.gz" -C "$RUNNER_TEMP/digibusca-deploy-payload" supabase-database-url images.tar.gz
           gzip -t "$RUNNER_TEMP/digibusca-deploy.tar.gz"
