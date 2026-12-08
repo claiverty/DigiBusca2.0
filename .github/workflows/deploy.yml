@@ -225,7 +225,6 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
-          SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
         run: |
           set -euo pipefail
           for nome in VPS_HOST VPS_PORT VPS_USER VPS_SSH_PRIVATE_KEY VPS_KNOWN_HOSTS; do
@@ -250,9 +249,6 @@ jobs:
             -o StrictHostKeyChecking=yes
             -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts"
           )
-          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" \
-            "sudo -n bash -c 'set -euo pipefail; if [ -d /opt/digibusca-v2/app/.git ]; then git -C /opt/digibusca-v2/app fetch origin main; git -C /opt/digibusca-v2/app checkout main; git -C /opt/digibusca-v2/app reset --hard origin/main; else mkdir -p /opt/digibusca-v2; git clone --branch main --single-branch https://github.com/claiverty/DigiBusca2.0.git /opt/digibusca-v2/app; fi'" \
-            </dev/null
           cat "$RUNNER_TEMP/digibusca-deploy.tar.gz" | ssh \
             "${ssh_args[@]}" \
             "$VPS_USER@$VPS_HOST" \
