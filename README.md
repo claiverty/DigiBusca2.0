@@ -41,33 +41,17 @@ Next.js 16, React 19, Supabase PostgreSQL, Firebase Authentication, Cloudflare W
 
 5. Abra `http://localhost:3000/criar` e crie a primeira conta. As conexões iniciais ficam em `/configurar/...`. Endereços antigos em `/instalar/...` redirecionam para o novo caminho.
 
-### Trazer os dados atuais do Firestore
-
-Configure temporariamente `FIREBASE_PROJECT_ID`, as credenciais do Firebase Admin SDK e `SUPABASE_DATABASE_URL` no ambiente. Pare o backend e o worker da VPS para evitar gravações durante a cópia. Rode primeiro a conferência, que só lê o Firestore:
-
-```bash
-npm run db:migrate:firestore
-```
-
-Revise as quantidades e então rode a importação:
-
-```bash
-npm run db:migrate:firestore -- --apply
-```
-
-A importação só grava em uma tabela Supabase vazia, copia os campos grandes que eram fragmentados no Firestore e mantém o banco original intacto. Depois, configure a mesma `SUPABASE_DATABASE_URL` na VPS e publique o backend. O health check confirma a conexão real com o banco; só reative a operação depois de ele responder `ok`. O deploy da VPS também faz essa importação inicial uma vez, se ainda não houver registros no Supabase. Depois do corte, o DigiBusca grava apenas no Supabase.
-
-`--refresh` substitui todos os registros do Supabase por um novo snapshot do Firestore. Use apenas durante um corte planejado, antes de começar a gravar no Supabase; nunca em deploys de rotina.
+O DigiBusca usa o Supabase PostgreSQL para os dados do sistema. O Firebase permanece somente para autenticação com Google; o app não acessa o Firestore.
 
 ## Acesso e credenciais
 
-O navegador nunca recebe a URI do banco. O Next.js na VPS conecta ao Supabase com `SUPABASE_DATABASE_URL`; limite o pool com `SUPABASE_POOL_MAX` (padrão `4`). O Firebase Admin SDK segue no servidor somente para validar o ID token do login Google. Não coloque URI PostgreSQL, chave de serviço Firebase ou `APP_SECRET` no repositório nem em variáveis `NEXT_PUBLIC_*`.
+O navegador nunca recebe a URI do banco. O Next.js na VPS conecta ao Supabase com `SUPABASE_DATABASE_URL`; limite o pool com `SUPABASE_POOL_MAX` (padrão `4`). O Firebase Admin SDK segue no servidor somente para validar o ID token do login Google. Nenhuma coleção do Firestore é consultada pelo app. Não coloque URI PostgreSQL, chave de serviço Firebase ou `APP_SECRET` no repositório nem em variáveis `NEXT_PUBLIC_*`.
 
 ## Publicação
 
 O endereço público é `https://digibusca.digiuptech.com.br`. A Cloudflare mantém o Worker de entrada e serve os arquivos de `frontend/public/` e `frontend/.next/static/`. O Worker encaminha páginas, rotas de API e ações do painel para o Next.js na VPS HostGator. O backend e os serviços de busca, WhatsApp e voz rodam pela configuração Docker Compose existente; o PostgreSQL gerenciado fica no Supabase.
 
-O GitHub Actions compila as imagens do backend e os arquivos estáticos. Depois, publica o backend na VPS e atualiza o Worker na Cloudflare. Cada push em `main` inicia o fluxo quando `DIGIBUSCA_DEPLOY_ENABLED=true`. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git. As imagens são compiladas no GitHub Actions para não consumir memória de build na VPS. O deploy também inicia o serviço de WhatsApp e cria um token exclusivo na VPS se estiver ausente; para concluir, vincule o aparelho em Conversas lendo o QR code exibido no DigiBusca. A marca `/opt/digibusca-v2/.firestore-migration-complete` impede que uma publicação futura repita a migração do Firestore e sobrescreva os dados novos.
+O GitHub Actions compila as imagens do backend e os arquivos estáticos. Depois, publica o backend na VPS e atualiza o Worker na Cloudflare. Cada push em `main` inicia o fluxo quando `DIGIBUSCA_DEPLOY_ENABLED=true`. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git. As imagens são compiladas no GitHub Actions para não consumir memória de build na VPS. O deploy também inicia o serviço de WhatsApp e cria um token exclusivo na VPS se estiver ausente; para concluir, vincule o aparelho em Conversas lendo o QR code exibido no DigiBusca. Os dados permanecem no Supabase; o deploy não importa nem sincroniza dados com Firebase.
 
 Antes do primeiro deploy:
 
@@ -123,6 +107,5 @@ servicos/                Busca, WhatsApp e voz
 | `npm run setup` | configura variáveis locais e serviços opcionais |
 | `npm run tudo` | inicia o DigiBusca e os serviços instalados |
 | `npm run senha` | troca a senha de uma conta pelo terminal |
-| `npm run db:migrate:firestore` | confere a migração do Firestore; `-- --apply` copia os dados para o Supabase |
 
 A busca de negócios no Google Maps, o serviço de WhatsApp por Baileys e o serviço de voz local ficam em `servicos/` e podem ser instalados separadamente pelo assistente.

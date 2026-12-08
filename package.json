@@ -14,7 +14,6 @@
     "build": "node scripts/nextRunner.mjs build",
     "start": "node scripts/nextRunner.mjs start",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "db:migrate:firestore": "node scripts/migrateFirestoreToSupabase.mjs",
     "cloudflare:assets": "node scripts/cloudflareAssets.mjs",
     "cloudflare:deploy": "wrangler deploy",
     "tudo": "node scripts/runAll.mjs",

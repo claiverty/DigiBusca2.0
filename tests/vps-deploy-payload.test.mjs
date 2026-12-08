@@ -116,13 +116,11 @@ test("rejeita uma URL inválida sem reescrever o .env", () => {
   }
 });
 
-test("não passa --no-build para docker compose run", () => {
+test("deploy de rotina não executa migração de dados", () => {
   const receiverPath = path.join(raiz, "scripts", "deploy", "vps-receive-images.sh");
   const receiver = readFileSync(receiverPath, "utf8");
-  const migrationCommand = receiver.split("\n").find((line) => line.includes("compose run"));
 
-  assert.ok(migrationCommand, "o receptor deve executar a migração Firestore");
-  assert.doesNotMatch(migrationCommand, /--no-build/);
+  assert.doesNotMatch(receiver, /compose run|firestore|db:migrate|--refresh/i);
 });
 
 test("limpa os pacotes temporários após sucesso ou rollback", () => {

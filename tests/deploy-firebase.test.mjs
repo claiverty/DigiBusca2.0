@@ -2,12 +2,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const deploy = readFileSync(new URL("../scripts/deploy/vps-receive-images.sh", import.meta.url), "utf8");
+const raiz = new URL("../", import.meta.url);
+const ler = (arquivo) => readFileSync(new URL(arquivo, raiz), "utf8");
+const deploy = ler("scripts/deploy/vps-receive-images.sh");
+const packageJson = ler("package.json");
+const authWeb = ler("frontend/src/services/firebaseClient.ts");
+const authServidor = ler("backend/src/application/accessActions.ts");
 
-test("deploy de rotina não substitui o Supabase pelo snapshot antigo do Firestore", () => {
-  assert.match(deploy, /\.firestore-migration-complete/);
-  assert.match(deploy, /--apply-if-empty/);
-  assert.doesNotMatch(deploy, /--refresh/);
+test("deploy e dados do app não usam Firestore nem iniciam migração", () => {
+  assert.doesNotMatch(deploy, /firestore|db:migrate|--refresh/i);
+  assert.doesNotMatch(packageJson, /db:migrate:firestore/);
+});
+
+test("Firebase permanece configurado para autenticação Google", () => {
+  assert.match(authWeb, /from "firebase\/auth"/);
+  assert.match(authServidor, /from "firebase-admin\/auth"/);
+  assert.doesNotMatch(`${authWeb}\n${authServidor}`, /firebase(?:-admin)?\/firestore/);
 });
 
 test("receptor executa a versão recém-baixada antes de processar o pacote", () => {
