@@ -239,16 +239,22 @@ jobs:
           printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ssh/id_ed25519"
           printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
           chmod 600 "$RUNNER_TEMP/ssh/id_ed25519" "$RUNNER_TEMP/ssh/known_hosts"
+          ssh_args=(
+            -i "$RUNNER_TEMP/ssh/id_ed25519"
+            -p "$VPS_PORT"
+            -o BatchMode=yes
+            -o ConnectTimeout=20
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=4
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts"
+          )
+          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" \
+            "sudo -n bash -c 'set -euo pipefail; if [ -d /opt/digibusca-v2/app/.git ]; then git -C /opt/digibusca-v2/app fetch origin main; git -C /opt/digibusca-v2/app checkout main; git -C /opt/digibusca-v2/app reset --hard origin/main; else mkdir -p /opt/digibusca-v2; git clone --branch main --single-branch https://github.com/claiverty/DigiBusca2.0.git /opt/digibusca-v2/app; fi'" \
+            </dev/null
           cat "$RUNNER_TEMP/digibusca-deploy.tar.gz" | ssh \
-            -i "$RUNNER_TEMP/ssh/id_ed25519" \
-            -p "$VPS_PORT" \
-            -o BatchMode=yes \
-            -o ConnectTimeout=20 \
-            -o ServerAliveInterval=15 \
-            -o ServerAliveCountMax=4 \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            "${ssh_args[@]}" \
             "$VPS_USER@$VPS_HOST" \
             "sudo -n bash /opt/digibusca-v2/app/scripts/deploy/vps-receive-images.sh"
 
