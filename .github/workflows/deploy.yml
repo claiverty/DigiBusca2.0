@@ -192,6 +192,7 @@ jobs:
       - name: Empacotar imagens alteradas
         run: |
           set -euo pipefail
+          umask 077
           for arquivo in "$RUNNER_TEMP"/imagens/*.tar; do
             docker load --input "$arquivo"
           done
@@ -205,6 +206,11 @@ jobs:
           fi
           docker save "${imagens[@]}" | gzip -1 > "$RUNNER_TEMP/digibusca-images.tar.gz"
           gzip -t "$RUNNER_TEMP/digibusca-images.tar.gz"
+          mkdir -m 700 "$RUNNER_TEMP/digibusca-deploy-payload"
+          printf '%s' "$SUPABASE_DATABASE_URL" > "$RUNNER_TEMP/digibusca-deploy-payload/supabase-database-url"
+          cp "$RUNNER_TEMP/digibusca-images.tar.gz" "$RUNNER_TEMP/digibusca-deploy-payload/images.tar.gz"
+          tar -czf "$RUNNER_TEMP/digibusca-deploy.tar.gz" -C "$RUNNER_TEMP/digibusca-deploy-payload" supabase-database-url images.tar.gz
+          gzip -t "$RUNNER_TEMP/digibusca-deploy.tar.gz"
 
       - name: Preparar acesso SSH
         env:
@@ -227,10 +233,7 @@ jobs:
           printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ssh/id_ed25519"
           printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
           chmod 600 "$RUNNER_TEMP/ssh/id_ed25519" "$RUNNER_TEMP/ssh/known_hosts"
-          {
-            printf 'DIGIBUSCA_DEPLOY_V2\n%s\n' "$SUPABASE_DATABASE_URL"
-            cat "$RUNNER_TEMP/digibusca-images.tar.gz"
-          } | ssh \
+          cat "$RUNNER_TEMP/digibusca-deploy.tar.gz" | ssh \
             -i "$RUNNER_TEMP/ssh/id_ed25519" \
             -p "$VPS_PORT" \
             -o BatchMode=yes \

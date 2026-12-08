@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -76,6 +76,28 @@ test("ignora quebra de linha extra do segredo antes dos bytes do gzip", () => {
     const formato = execFileSync("python3", [parser, arquivos.payloadPath, arquivos.imagensPath, arquivos.envPath], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
     assert.equal(formato, "v2");
     assert.deepEqual(readFileSync(arquivos.imagensPath), imagens);
+  } finally {
+    rmSync(arquivos.diretorio, { recursive: true, force: true });
+  }
+});
+
+test("lê URL e imagens de um envelope binário gzip", () => {
+  const url = "postgresql://user:example-only@pooler.local:5432/postgres?sslmode=verify-full";
+  const imagens = Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0x00, 0xff]);
+  const arquivos = executar(Buffer.alloc(0));
+  const diretorioPacote = path.join(arquivos.diretorio, "pacote");
+  mkdirSync(diretorioPacote);
+  writeFileSync(path.join(diretorioPacote, "supabase-database-url"), `${url}\n`);
+  writeFileSync(path.join(diretorioPacote, "images.tar.gz"), imagens);
+  execFileSync("tar", ["-czf", arquivos.payloadPath, "-C", diretorioPacote, "supabase-database-url", "images.tar.gz"]);
+  try {
+    const formato = execFileSync("python3", [parser, arquivos.payloadPath, arquivos.imagensPath, arquivos.envPath], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    const env = readFileSync(arquivos.envPath, "utf8");
+    assert.equal(formato, "v2");
+    assert.deepEqual(readFileSync(arquivos.imagensPath), imagens);
+    assert.equal((env.match(/SUPABASE_DATABASE_URL=/g) ?? []).length, 1);
+    assert.ok(env.includes(`SUPABASE_DATABASE_URL=${JSON.stringify(url)}`));
+    assert.equal(statSync(arquivos.envPath).mode & 0o777, 0o600);
   } finally {
     rmSync(arquivos.diretorio, { recursive: true, force: true });
   }
