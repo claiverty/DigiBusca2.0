@@ -269,44 +269,48 @@ function expressaoCampo(campo: string, valores: unknown[], modelo: NomeModelo): 
 
 function compilarCampo(campo: string, filtro: unknown, valores: unknown[], modelo: NomeModelo): string {
   const buscaTexto = isObjeto(filtro) && Object.keys(filtro).some((op) => op === "contains" || op === "startsWith");
-  const expressao = buscaTexto ? expressaoTexto(campo, valores, modelo) : expressaoCampo(campo, valores, modelo);
+  const expressao = () => buscaTexto ? expressaoTexto(campo, valores, modelo) : expressaoCampo(campo, valores, modelo);
   const parametro = (valor: unknown) => adicionarParametro(valores, valor);
   if (isObjeto(filtro) && Object.keys(filtro).some((op) => OPERADORES_WHERE.has(op))) {
     const partes: string[] = [];
     for (const [operador, valor] of Object.entries(filtro)) {
       if (!OPERADORES_WHERE.has(operador)) continue;
       if (operador === "equals") {
+        const campoSql = expressao();
         const p = parametro(valor);
-        partes.push(valor === null ? `(${expressao} IS NULL OR ${expressao} = ${p})` : `${expressao} = ${p}`);
+        partes.push(valor === null ? `(${campoSql} IS NULL OR ${campoSql} = ${p})` : `${campoSql} = ${p}`);
       } else if (operador === "in" || operador === "notIn") {
         if (!Array.isArray(valor) || !valor.length) {
           partes.push(operador === "in" ? "FALSE" : "TRUE");
           continue;
         }
-        const comparacoes = valor.map((item) => `${expressao} IS NOT DISTINCT FROM ${parametro(item)}`);
+        const campoSql = expressao();
+        const comparacoes = valor.map((item) => `${campoSql} IS NOT DISTINCT FROM ${parametro(item)}`);
         partes.push(operador === "in" ? `(${comparacoes.join(" OR ")})` : `NOT (${comparacoes.join(" OR ")})`);
       } else if (operador === "not") {
         partes.push(`NOT (${compilarCampo(campo, valor, valores, modelo)})`);
       } else if (["lt", "lte", "gt", "gte"].includes(operador)) {
         const op = ({ lt: "<", lte: "<=", gt: ">", gte: ">=" } as const)[operador as "lt" | "lte" | "gt" | "gte"];
-        partes.push(`${expressao} ${op} ${parametro(valor)}`);
+        partes.push(`${expressao()} ${op} ${parametro(valor)}`);
       } else if (operador === "contains" || operador === "startsWith") {
+        const campoSql = expressao();
         valores.push(operador === "contains"
           ? `%${String(valor).replace(/[\\%_]/g, "\\$&")}%`
           : `${String(valor).replace(/[\\%_]/g, "\\$&")}%`);
         const p = `$${valores.length}`;
         partes.push(operador === "contains"
-          ? `LOWER(${expressao}) LIKE LOWER(${p}) ESCAPE '\\'`
-          : `${expressao} LIKE ${p} ESCAPE '\\'`);
+          ? `LOWER(${campoSql}) LIKE LOWER(${p}) ESCAPE '\\'`
+          : `${campoSql} LIKE ${p} ESCAPE '\\'`);
       }
     }
     return partes.length ? `(${partes.join(" AND ")})` : "TRUE";
   }
   const p = parametro(filtro);
-  return filtro === null ? `(${expressao} IS NULL OR ${expressao} = ${p})` : `${expressao} = ${p}`;
+  const campoSql = expressao();
+  return filtro === null ? `(${campoSql} IS NULL OR ${campoSql} = ${p})` : `${campoSql} = ${p}`;
 }
 
-function compilarWhere(whereOriginal: Record<string, unknown>, valores: unknown[], modelo: NomeModelo): string {
+export function compilarWhere(whereOriginal: Record<string, unknown>, valores: unknown[], modelo: NomeModelo): string {
   const where = normalizarWhere(whereOriginal);
   const partes: string[] = [];
   for (const [campo, filtro] of Object.entries(where)) {

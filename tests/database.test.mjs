@@ -3,7 +3,34 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 
 try { process.loadEnvFile(); } catch { /* CI injects the test connection directly. */ }
-const { db, nomeDoBanco } = await import("../backend/src/data/database.ts");
+const { db, nomeDoBanco, compilarWhere } = await import("../backend/src/data/database.ts");
+
+function assertPlaceholdersContiguos(sql, valores) {
+  const usados = [...new Set([...sql.matchAll(/\$(\d+)/g)].map(([, numero]) => Number(numero)))].sort((a, b) => a - b);
+  assert.deepEqual(usados, Array.from({ length: valores.length - 1 }, (_, indice) => indice + 2));
+}
+
+test("compilador de filtros não deixa parâmetro órfão em `not: null`", () => {
+  const valores = ["negocio"];
+  const sql = compilarWhere({
+    etapa: "ENCONTRADO",
+    whatsapp: { not: null },
+    semWhatsapp: false,
+    conversaPausada: false,
+  }, valores, "negocio");
+
+  assertPlaceholdersContiguos(sql, valores);
+});
+
+test("compilador de filtros vazios não deixa parâmetro órfão em `in: []`", () => {
+  const valores = ["negocio"];
+  const sql = compilarWhere({
+    etapa: { in: [] },
+    conversaPausada: false,
+  }, valores, "negocio");
+
+  assertPlaceholdersContiguos(sql, valores);
+});
 
 test("adaptador Supabase preserva consultas, relações, agregações e transações", {
   skip: !process.env.SUPABASE_DATABASE_URL,
