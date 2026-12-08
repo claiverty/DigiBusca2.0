@@ -5,6 +5,7 @@ APP_DIR="/opt/digibusca-v2"
 REPO_DIR="$APP_DIR/app"
 TUNNEL_CONFIG="/opt/digibusca/ops/hostgator/cloudflared.config.example.yml"
 TUNNEL_STATE_FILE="$APP_DIR/.cloudflared-config.sha256"
+FIRESTORE_MIGRATION_MARKER="$APP_DIR/.firestore-migration-complete"
 PAYLOAD_FILE="$(mktemp /tmp/digibusca-deploy.XXXXXX)"
 IMAGES_FILE="$(mktemp /tmp/digibusca-images.XXXXXX.tar.gz)"
 cleanup() {
@@ -114,9 +115,15 @@ if [[ "$PAYLOAD_FORMAT" == "v2" ]]; then
   }
   trap restore_previous_services EXIT
 
-  # Interrompe gravações e envios antes do snapshot final da origem.
-  compose stop sistema whatsapp
-  compose run --rm --no-deps sistema npm run db:migrate:firestore -- --refresh
+  if [[ ! -f "$FIRESTORE_MIGRATION_MARKER" ]]; then
+    # Importação inicial, no máximo uma vez e apenas se o Supabase estiver vazio.
+    compose stop sistema whatsapp
+    compose run --rm --no-deps sistema npm run db:migrate:firestore -- --apply-if-empty
+    printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$FIRESTORE_MIGRATION_MARKER"
+  else
+    echo "Migração inicial do Firestore já concluída; mantendo os dados atuais do Supabase."
+  fi
+
   compose up --detach --no-build --wait --remove-orphans
   trap cleanup EXIT
 else

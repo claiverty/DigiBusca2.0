@@ -55,7 +55,9 @@ Revise as quantidades e então rode a importação:
 npm run db:migrate:firestore -- --apply
 ```
 
-A importação só grava em uma tabela Supabase vazia, copia os campos grandes que eram fragmentados no Firestore e mantém o banco original intacto. Depois, configure a mesma `SUPABASE_DATABASE_URL` na VPS e publique o backend. O health check confirma a conexão real com o banco; só reative a operação depois de ele responder `ok`.
+A importação só grava em uma tabela Supabase vazia, copia os campos grandes que eram fragmentados no Firestore e mantém o banco original intacto. Depois, configure a mesma `SUPABASE_DATABASE_URL` na VPS e publique o backend. O health check confirma a conexão real com o banco; só reative a operação depois de ele responder `ok`. O deploy da VPS também faz essa importação inicial uma vez, se ainda não houver registros no Supabase. Depois do corte, o DigiBusca grava apenas no Supabase.
+
+`--refresh` substitui todos os registros do Supabase por um novo snapshot do Firestore. Use apenas durante um corte planejado, antes de começar a gravar no Supabase; nunca em deploys de rotina.
 
 ## Acesso e credenciais
 
@@ -65,7 +67,7 @@ O navegador nunca recebe a URI do banco. O Next.js na VPS conecta ao Supabase co
 
 O endereço público é `https://digibusca.digiuptech.com.br`. A Cloudflare mantém o Worker de entrada e serve os arquivos de `frontend/public/` e `frontend/.next/static/`. O Worker encaminha páginas, rotas de API e ações do painel para o Next.js na VPS HostGator. O backend e os serviços de busca, WhatsApp e voz rodam pela configuração Docker Compose existente; o PostgreSQL gerenciado fica no Supabase.
 
-O GitHub Actions compila as imagens do backend e os arquivos estáticos. Depois, publica o backend na VPS e atualiza o Worker na Cloudflare. Cada push em `main` inicia o fluxo quando `DIGIBUSCA_DEPLOY_ENABLED=true`. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git. As imagens são compiladas no GitHub Actions para não consumir memória de build na VPS. O deploy também inicia o serviço de WhatsApp e cria um token exclusivo na VPS se estiver ausente; para concluir, vincule o aparelho em Conversas lendo o QR code exibido no DigiBusca.
+O GitHub Actions compila as imagens do backend e os arquivos estáticos. Depois, publica o backend na VPS e atualiza o Worker na Cloudflare. Cada push em `main` inicia o fluxo quando `DIGIBUSCA_DEPLOY_ENABLED=true`. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git. As imagens são compiladas no GitHub Actions para não consumir memória de build na VPS. O deploy também inicia o serviço de WhatsApp e cria um token exclusivo na VPS se estiver ausente; para concluir, vincule o aparelho em Conversas lendo o QR code exibido no DigiBusca. A marca `/opt/digibusca-v2/.firestore-migration-complete` impede que uma publicação futura repita a migração do Firestore e sobrescreva os dados novos.
 
 Antes do primeiro deploy:
 

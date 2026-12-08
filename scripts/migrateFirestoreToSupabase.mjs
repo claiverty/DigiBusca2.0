@@ -70,20 +70,19 @@ function lotes(itens, tamanho) {
   return resultado;
 }
 
-const substituir = process.argv.includes("--refresh");
-const aplicar = substituir || process.argv.includes("--apply");
+const argumentos = new Set(process.argv.slice(2));
+const substituir = argumentos.has("--refresh");
+const aplicarSeVazio = argumentos.has("--apply-if-empty");
+const aplicar = substituir || argumentos.has("--apply") || aplicarSeVazio;
 const connectionString = process.env.SUPABASE_DATABASE_URL?.trim();
 if (!connectionString) throw new Error("Defina SUPABASE_DATABASE_URL no .env antes de migrar.");
-if (substituir) console.log("Modo de atualização: sincronizando um snapshot final do Firestore.");
+if (substituir) console.log("Modo destrutivo: substituindo os dados do Supabase por um snapshot final do Firestore.");
+else if (aplicarSeVazio) console.log("Modo de importação inicial: só grava se o Supabase estiver vazio.");
 else if (!aplicar) console.log("Modo de conferência: nenhum dado será gravado. Use --apply para copiar os registros.");
 
-const app = getApps().find((item) => item.name === "[DEFAULT]") ?? initializeApp({
-  credential: applicationDefault(),
-  ...(process.env.FIREBASE_PROJECT_ID?.trim() ? { projectId: process.env.FIREBASE_PROJECT_ID.trim() } : {}),
-});
-const firestore = getFirestore(app);
 const { Pool } = pg;
 const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10_000 });
+let app;
 
 try {
   const schema = await readFile(path.join(raiz, "database", "schema.sql"), "utf8");
@@ -92,45 +91,56 @@ try {
   try {
     await client.query("BEGIN");
     const totalAtual = Number((await client.query("SELECT COUNT(*)::text AS total FROM public.digibusca_records")).rows[0]?.total ?? 0);
-    if (aplicar && totalAtual > 0 && !substituir) {
-      throw new Error(`O Supabase já tem ${totalAtual} registro(s). Para evitar sobrescrever dados, a importação só roda em uma tabela vazia.`);
-    }
-    if (substituir) await client.query("DELETE FROM public.digibusca_records");
-
-    let totalOrigem = 0;
-    let totalCopiado = 0;
-    for (const [colecao, modelo] of Object.entries(colecoes)) {
-      const snapshot = await firestore.collection(colecao).get();
-      const documentos = await Promise.all(snapshot.docs.map((documento) => materializar(documento, modelo)));
-      totalOrigem += documentos.length;
-      let copiados = 0;
-      for (const lote of lotes(documentos, 150)) {
-        const valores = [];
-        const marcadores = lote.map((registro, indice) => {
-          const base = indice * 3;
-          valores.push(registro.modelo, registro.id, JSON.stringify(registro.dados));
-          return `($${base + 1}, $${base + 2}, $${base + 3}::jsonb)`;
-        });
-        if (aplicar && marcadores.length) {
-          const inseridos = await client.query(
-            `INSERT INTO public.digibusca_records (model, id, data) VALUES ${marcadores.join(", ")} ON CONFLICT DO NOTHING RETURNING 1`,
-            valores,
-          );
-          copiados += inseridos.rowCount ?? 0;
-        }
+    if (aplicarSeVazio && totalAtual > 0) {
+      await client.query("ROLLBACK");
+      console.log(`Importação ignorada: o Supabase já tem ${totalAtual} registro(s); os dados atuais foram preservados.`);
+    } else {
+      if (aplicar && totalAtual > 0 && !substituir) {
+        throw new Error(`O Supabase já tem ${totalAtual} registro(s). Para evitar sobrescrever dados, a importação só roda em uma tabela vazia.`);
       }
-      totalCopiado += copiados;
-      console.log(`${modelo}: ${documentos.length} encontrados${aplicar ? `, ${copiados} copiados` : ""}`);
-    }
+      if (substituir) await client.query("DELETE FROM public.digibusca_records");
 
-    if (aplicar && totalCopiado !== totalOrigem) {
-      throw new Error(`Migração incompleta (${totalCopiado}/${totalOrigem}). A transação foi cancelada para preservar todos os dados.`);
+      app = getApps().find((item) => item.name === "[DEFAULT]") ?? initializeApp({
+        credential: applicationDefault(),
+        ...(process.env.FIREBASE_PROJECT_ID?.trim() ? { projectId: process.env.FIREBASE_PROJECT_ID.trim() } : {}),
+      });
+      const firestore = getFirestore(app);
+
+      let totalOrigem = 0;
+      let totalCopiado = 0;
+      for (const [colecao, modelo] of Object.entries(colecoes)) {
+        const snapshot = await firestore.collection(colecao).get();
+        const documentos = await Promise.all(snapshot.docs.map((documento) => materializar(documento, modelo)));
+        totalOrigem += documentos.length;
+        let copiados = 0;
+        for (const lote of lotes(documentos, 150)) {
+          const valores = [];
+          const marcadores = lote.map((registro, indice) => {
+            const base = indice * 3;
+            valores.push(registro.modelo, registro.id, JSON.stringify(registro.dados));
+            return `($${base + 1}, $${base + 2}, $${base + 3}::jsonb)`;
+          });
+          if (aplicar && marcadores.length) {
+            const inseridos = await client.query(
+              `INSERT INTO public.digibusca_records (model, id, data) VALUES ${marcadores.join(", ")} ON CONFLICT DO NOTHING RETURNING 1`,
+              valores,
+            );
+            copiados += inseridos.rowCount ?? 0;
+          }
+        }
+        totalCopiado += copiados;
+        console.log(`${modelo}: ${documentos.length} encontrados${aplicar ? `, ${copiados} copiados` : ""}`);
+      }
+
+      if (aplicar && totalCopiado !== totalOrigem) {
+        throw new Error(`Migração incompleta (${totalCopiado}/${totalOrigem}). A transação foi cancelada para preservar todos os dados.`);
+      }
+      if (aplicar) await client.query("COMMIT");
+      else await client.query("ROLLBACK");
+      console.log(aplicar
+        ? `Migração concluída: ${totalCopiado} de ${totalOrigem} registros copiados. O Firestore original foi mantido.`
+        : `Conferência concluída: ${totalOrigem} registros encontrados no Firestore.`);
     }
-    if (aplicar) await client.query("COMMIT");
-    else await client.query("ROLLBACK");
-    console.log(aplicar
-      ? `Migração concluída: ${totalCopiado} de ${totalOrigem} registros copiados. O Firestore original foi mantido.`
-      : `Conferência concluída: ${totalOrigem} registros encontrados no Firestore.`);
   } catch (falha) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw falha;
@@ -139,5 +149,5 @@ try {
   }
 } finally {
   await pool.end();
-  await app.delete().catch(() => undefined);
+  await app?.delete().catch(() => undefined);
 }
