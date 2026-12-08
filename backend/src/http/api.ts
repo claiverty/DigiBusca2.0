@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 import { aleatorio, sha256 } from "@/backend/config/crypto";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { usuarioAtual } from "@/backend/config/session";
 
 /**

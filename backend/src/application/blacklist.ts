@@ -1,5 +1,5 @@
 
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 export type Violacao = { id: string; termo: string; tipo: string; trecho: string; substituicao: string | null; motivo: string | null };
 

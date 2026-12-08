@@ -1,6 +1,6 @@
 import { configGeral } from "@/backend/config/app";
 import { EnvioBloqueado, enviarAvulsa, enviarMensagem, situacaoEnvio } from "@/backend/application/conversation";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { NOME_ETAPA, type Etapa } from "@/backend/domain/stages";
 import { chamarIa, ErroIa, iaLigada } from "@/backend/integrations/aiModel";
 import { checarTexto } from "@/backend/application/blacklist";

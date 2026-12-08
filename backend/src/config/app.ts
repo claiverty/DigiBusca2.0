@@ -4,11 +4,11 @@ import type { IncomingHttpHeaders } from "node:http";
 
 import { cifrar, decifrar } from "@/backend/config/crypto";
 import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/connections";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { getRequestContext } from "@/backend/config/requestContext";
 
 /**
- * Configurações guardadas na coleção configuracoes do Cloud Firestore.
+ * Configurações guardadas nos registros do Supabase PostgreSQL.
  *   integracao.{grupo}.{provedor} → { campo: valor } (secretos cifrados)
  *   ativo.{grupo}                 → "id do provedor ativo"
  *   conversa                      → travas do envio

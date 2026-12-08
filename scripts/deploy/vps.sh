@@ -7,7 +7,7 @@ REPO_DIR="$VPS_APP_DIR/app"
 REPOSITORIO="https://github.com/claiverty/DigiBusca2.0.git"
 
 if [[ ! -f "$VPS_APP_DIR/.env" ]]; then
-  echo "Crie $VPS_APP_DIR/.env com a configuração do Firebase antes do primeiro deploy." >&2
+  echo "Crie $VPS_APP_DIR/.env com a conexão Supabase e o Firebase Authentication antes do primeiro deploy." >&2
   exit 1
 fi
 

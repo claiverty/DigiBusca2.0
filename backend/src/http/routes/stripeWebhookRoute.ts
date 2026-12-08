@@ -1,6 +1,6 @@
 import { assinaturaStripeValida, conferirPagamento } from "@/backend/integrations/checkout";
 import { integracao } from "@/backend/config/app";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 
 export async function POST(req: Request) {

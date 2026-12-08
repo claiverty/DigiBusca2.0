@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { Resultado } from "@/backend/application/result";
 import { pixMercadoPago } from "@/backend/integrations/checkout";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 /** Público: o cliente pede o Pix do Mercado Pago na página /pagar. */
 export async function gerarPixMp(token: string, _: Resultado, f: FormData): Promise<Resultado> {

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { iniciarProspeccao } from "@/backend/application/aiAgent";
 import { EnvioBloqueado } from "@/backend/application/conversation";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 const CHAVE = "reservaFilaProspeccao";
 const INTERVALO = 60_000;

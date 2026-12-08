@@ -1,6 +1,6 @@
 
 import { configConversa, salvarConversa } from "@/backend/config/app";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { lerAgente, salvarAgente } from "@/backend/application/aiConfig";
 
 /**

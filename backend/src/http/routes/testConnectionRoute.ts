@@ -1,6 +1,6 @@
 import { ErroApi, ok, rota } from "@/backend/http/api";
 import { GRUPOS, provedor as achar, type GrupoId } from "@/backend/domain/connections";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { testarIntegracao } from "@/backend/application/connectionTests";
 
 

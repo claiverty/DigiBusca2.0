@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { autorDe, corpo, ok, rota } from "@/backend/http/api";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { ehEtapa } from "@/backend/domain/stages";
 import { criarNegocio, garantirEtapasEsteiraAtualizadas } from "@/backend/application/businesses";
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { corpo, ErroApi, ok, rota } from "@/backend/http/api";
 import { enderecoPublico } from "@/backend/config/app";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { normalizarNumero } from "@/backend/domain/phone";
 
 

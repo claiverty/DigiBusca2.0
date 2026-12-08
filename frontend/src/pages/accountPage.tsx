@@ -78,7 +78,7 @@ export default function ContaPage({ eu, geral, usuarios }: Props) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="display text-[16px]">Banco de dados</p>
-            <p className="text-[13px] text-tinta-3">Cloud Firestore, conectado pelo Firebase Admin SDK no servidor.</p>
+            <p className="text-[13px] text-tinta-3">Supabase PostgreSQL, acessado somente pelo servidor.</p>
           </div>
         </div>
       </div>

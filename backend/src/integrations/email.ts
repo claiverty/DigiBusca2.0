@@ -1,6 +1,6 @@
 
 import { ativo, configGeral, NOME_SISTEMA_PADRAO } from "@/backend/config/app";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 function enderecoDoRemetente(remetente: string) {
   return remetente.match(/<([^<>]+)>/)?.[1]?.trim() || remetente.trim();

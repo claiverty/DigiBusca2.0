@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { db, sincronizarSkillsDoProjeto } from "@/backend/data/firestore";
+import { db, sincronizarSkillsDoProjeto } from "@/backend/data/database";
 
 export type Referencia = { nome: string; conteudo: string };
 

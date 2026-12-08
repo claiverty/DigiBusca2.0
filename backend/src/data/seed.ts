@@ -1,5 +1,5 @@
 
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { LISTA_INICIAL } from "@/backend/application/blacklist";
 import { MODELO_EXEMPLO } from "@/backend/application/previewModels";
 import { MODELOS_PRONTOS } from "@/backend/domain/presetModels";

@@ -1,7 +1,7 @@
 
 import { aleatorio } from "@/backend/config/crypto";
 import { configGeral, enderecoPublico } from "@/backend/config/app";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { aplicarTrocas, normalizarIconesModelo, preencher, valoresDoNegocio, type Troca } from "@/backend/application/previewModels";
 import { registrarEvento, type Autor } from "@/backend/application/businesses";
 

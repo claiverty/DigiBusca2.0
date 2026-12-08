@@ -1,5 +1,5 @@
 # Produção: acesso ao Next.js somente pela rede privada do túnel Cloudflare.
-# Configure o Firebase e os tokens no .env antes do primeiro deploy.
+# Configure Supabase, Firebase Authentication e tokens no .env antes do primeiro deploy.
 services:
   sistema:
     image: digibusca-nextjs-sistema

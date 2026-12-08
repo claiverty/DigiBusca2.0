@@ -55,7 +55,7 @@ export function classificarMudancas({ evento, arquivos = [], commitAnterior = ""
     } else if (arquivo.startsWith("servicos/voz/")) {
       alvos.voz = true;
     } else if (
-      ["README.md", "AGENTS.md", "decisions.md", "firestore.indexes.json"].includes(arquivo) ||
+      ["README.md", "AGENTS.md", "decisions.md"].includes(arquivo) ||
       arquivo.startsWith("docs/") ||
       arquivo.startsWith("skills/") ||
       (arquivo.startsWith(".github/workflows/") && arquivo !== ".github/workflows/deploy.yml")

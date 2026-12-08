@@ -1,5 +1,5 @@
 import { ok, rota } from "@/backend/http/api";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 
 /** Rascunhos que a IA deixou para aprovar. */

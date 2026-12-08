@@ -1,4 +1,4 @@
-/** Document shapes stored in Cloud Firestore. Relation fields are loaded on demand. */
+/** Registros mantidos no banco do DigiBusca. Relações são carregadas quando solicitadas. */
 export interface Usuario {
   id: string;
   nome: string;
@@ -212,7 +212,7 @@ export interface Gasto {
   criadoEm: Date;
 }
 
-export interface ModelosFirestore {
+export interface ModelosDados {
   usuario: Usuario;
   tokenSenha: TokenSenha;
   config: Config;
@@ -229,10 +229,10 @@ export interface ModelosFirestore {
   gasto: Gasto;
 }
 
-export type NomeModeloFirestore = keyof ModelosFirestore;
-export type DocumentoFirestore = ModelosFirestore[NomeModeloFirestore];
+export type NomeModelo = keyof ModelosDados;
+export type DocumentoModelo = ModelosDados[NomeModelo];
 
-export type ConsultaFirestore = {
+export type ConsultaDados = {
   where?: Record<string, unknown>;
   select?: Record<string, unknown>;
   include?: Record<string, unknown>;
@@ -242,8 +242,8 @@ export type ConsultaFirestore = {
   take?: number;
 };
 
-export type ClienteFirestore = {
-  [M in NomeModeloFirestore]: DelegadoFirestore<ModelosFirestore[M]>;
+export type ClienteDados = {
+  [M in NomeModelo]: DelegadoDeDados<ModelosDados[M]>;
 };
 
 type MapaRelacoes<T> = T extends Usuario
@@ -290,15 +290,15 @@ type ResultadoConsulta<T, A> = A extends { select: infer S }
     ? ResultadoIncluido<T, I>
     : T;
 
-export interface DelegadoFirestore<T extends object> {
-  findUnique<A extends ConsultaFirestore & { where: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A> | null>;
-  findUniqueOrThrow<A extends ConsultaFirestore & { where: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
-  findFirst<A extends ConsultaFirestore = ConsultaFirestore>(args?: A): Promise<ResultadoConsulta<T, A> | null>;
-  findMany<A extends ConsultaFirestore = ConsultaFirestore>(args?: A): Promise<ResultadoConsulta<T, A>[]>;
-  create<A extends ConsultaFirestore & { data: Partial<T> & Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
-  update<A extends ConsultaFirestore & { where: Record<string, unknown>; data: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
+export interface DelegadoDeDados<T extends object> {
+  findUnique<A extends ConsultaDados & { where: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A> | null>;
+  findUniqueOrThrow<A extends ConsultaDados & { where: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
+  findFirst<A extends ConsultaDados = ConsultaDados>(args?: A): Promise<ResultadoConsulta<T, A> | null>;
+  findMany<A extends ConsultaDados = ConsultaDados>(args?: A): Promise<ResultadoConsulta<T, A>[]>;
+  create<A extends ConsultaDados & { data: Partial<T> & Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
+  update<A extends ConsultaDados & { where: Record<string, unknown>; data: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
   updateMany(args: { where?: Record<string, unknown>; data: Record<string, unknown> }): Promise<{ count: number }>;
-  upsert<A extends ConsultaFirestore & { where: Record<string, unknown>; create: Partial<T> & Record<string, unknown>; update: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
+  upsert<A extends ConsultaDados & { where: Record<string, unknown>; create: Partial<T> & Record<string, unknown>; update: Record<string, unknown> }>(args: A): Promise<ResultadoConsulta<T, A>>;
   delete(args: { where: Record<string, unknown> }): Promise<T>;
   deleteMany(args: { where?: Record<string, unknown> }): Promise<{ count: number }>;
   count(args?: { where?: Record<string, unknown> }): Promise<number>;
@@ -306,6 +306,6 @@ export interface DelegadoFirestore<T extends object> {
   groupBy<K extends string>(args: { by: K[]; where?: Record<string, unknown>; _sum?: Record<string, boolean>; _avg?: Record<string, boolean>; _min?: Record<string, boolean>; _max?: Record<string, boolean>; _count?: { _all?: boolean }; orderBy?: Record<string, unknown> | Record<string, unknown>[]; take?: number }): Promise<Array<Record<K, any> & Record<string, any>>>;
 };
 
-export type ClienteDeDados = ClienteFirestore & {
-  $transaction<T>(work: (tx: ClienteFirestore) => Promise<T>): Promise<T>;
+export type ClienteAplicacao = ClienteDados & {
+  $transaction<T>(work: (tx: ClienteDados) => Promise<T>): Promise<T>;
 };

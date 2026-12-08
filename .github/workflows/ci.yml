@@ -45,6 +45,22 @@ jobs:
     if: needs.detectar.outputs.estaticos == 'true' || needs.detectar.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      SUPABASE_DATABASE_URL: postgresql://postgres:digibusca_test@localhost:5432/digibusca_test
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: digibusca_test
+          POSTGRES_DB: digibusca_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d digibusca_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v7
@@ -60,6 +76,9 @@ jobs:
 
       - name: Testes automatizados
         run: npm test
+
+      - name: Verificar tipos
+        run: npm run typecheck
 
       - name: Criar build de produção
         if: needs.detectar.outputs.estaticos == 'true'

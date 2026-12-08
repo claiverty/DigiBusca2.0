@@ -3,7 +3,7 @@ import { cache } from "react";
 import { assinar, iguais } from "@/backend/config/crypto";
 import { instalado } from "@/backend/config/app";
 import { getRequestContext } from "@/backend/config/requestContext";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 const COOKIE = "digibusca_sessao";
 const DURACAO_S = 60 * 60 * 24 * 30;

@@ -1,4 +1,4 @@
-# Aplicação DigiBusca (Next.js + Firebase Admin SDK).
+# Aplicação DigiBusca (Next.js + Supabase PostgreSQL + Firebase Authentication).
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

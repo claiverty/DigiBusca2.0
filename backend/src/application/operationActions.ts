@@ -4,7 +4,7 @@ import type { Resultado } from "@/backend/application/result";
 import { confirmarPagamento, criarCobranca, enviarLinkCobrancaPorEmail } from "@/backend/integrations/checkout";
 import { salvarConversa } from "@/backend/config/app";
 import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { ehEtapa, ehMotivo } from "@/backend/domain/stages";
 import { criarNegocio, moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { gerarPrevia } from "@/backend/application/previews";
@@ -158,7 +158,7 @@ export async function moverCartao(id: string, etapa: string) {
   return mudou ? { ok: true } : { ok: false, mensagem: "Não foi possível mover o negócio nesta etapa." };
 }
 
-/** Aprova o contato e registra a entrada na fila no Firestore. */
+/** Aprova o contato e registra a entrada na fila no Postgres. */
 export async function iniciarProspeccao(id: string) {
   const autor = await eu();
   try {

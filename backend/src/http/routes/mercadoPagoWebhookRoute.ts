@@ -1,6 +1,6 @@
 import { assinaturaMercadoPagoValida, conferirPagamento } from "@/backend/integrations/checkout";
 import { integracao } from "@/backend/config/app";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 
 /** Mercado Pago avisa: busca o pagamento na API e confirma a cobrança. */

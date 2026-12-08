@@ -1,5 +1,5 @@
 
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 /**
  * Como a IA conversa (Conversas → IA). Guardado em Config "agenteIa".

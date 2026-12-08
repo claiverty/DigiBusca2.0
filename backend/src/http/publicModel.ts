@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { paginaSimples, respostaHtmlIsolada } from "@/backend/http/safeHtml";
 import { aplicarTrocas, normalizarIconesModelo, preencher, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
 import { withRequestContext } from "@/backend/config/requestContext";

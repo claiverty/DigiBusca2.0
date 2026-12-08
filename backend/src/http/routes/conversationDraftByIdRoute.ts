@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { autorDe, corpo, erro, ok, rota } from "@/backend/http/api";
 import { EnvioBloqueado, enviarMensagem } from "@/backend/application/conversation";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 
 /** Aprova (envia, com texto editado ou não) ou descarta um rascunho da IA. */

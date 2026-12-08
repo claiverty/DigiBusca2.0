@@ -1,6 +1,6 @@
 
 import { configConversa, salvarConversa, type ConfigConversa } from "@/backend/config/app";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { checarTexto, type Violacao } from "@/backend/application/blacklist";
 import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/media";

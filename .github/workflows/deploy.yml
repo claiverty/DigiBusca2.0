@@ -3,8 +3,6 @@ name: Publicar DigiBusca
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - firestore.indexes.json
   workflow_dispatch:
     inputs:
       deploy_backend:
@@ -58,6 +56,22 @@ jobs:
     if: needs.detectar.outputs.estaticos == 'true' || needs.detectar.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      SUPABASE_DATABASE_URL: postgresql://postgres:digibusca_test@localhost:5432/digibusca_test
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: digibusca_test
+          POSTGRES_DB: digibusca_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d digibusca_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v7
@@ -73,6 +87,9 @@ jobs:
 
       - name: Testes automatizados
         run: npm test
+
+      - name: Verificar tipos
+        run: npm run typecheck
 
       - name: Criar build de produção
         if: needs.detectar.outputs.estaticos == 'true'
@@ -195,6 +212,7 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
         run: |
           set -euo pipefail
           for nome in VPS_HOST VPS_PORT VPS_USER VPS_SSH_PRIVATE_KEY VPS_KNOWN_HOSTS; do
@@ -208,7 +226,10 @@ jobs:
           printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ssh/id_ed25519"
           printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
           chmod 600 "$RUNNER_TEMP/ssh/id_ed25519" "$RUNNER_TEMP/ssh/known_hosts"
-          ssh \
+          {
+            printf 'DIGIBUSCA_DEPLOY_V2\n%s\n' "$SUPABASE_DATABASE_URL"
+            cat "$RUNNER_TEMP/digibusca-images.tar.gz"
+          } | ssh \
             -i "$RUNNER_TEMP/ssh/id_ed25519" \
             -p "$VPS_PORT" \
             -o BatchMode=yes \
@@ -219,7 +240,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
             "$VPS_USER@$VPS_HOST" \
-            deploy < "$RUNNER_TEMP/digibusca-images.tar.gz"
+            deploy
 
   publicar-cloudflare:
     name: Publicar Worker e frontend estático

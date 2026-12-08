@@ -27,7 +27,7 @@ export default function InstalacaoPage(_props: Props) {
         <Enviar className="btn btn-acao btn-lg mt-2">Criar conta e continuar</Enviar>
         <div className="flex items-center gap-3 text-[12px] text-tinta-3" aria-hidden="true"><span className="h-px flex-1 bg-linha" />ou<span className="h-px flex-1 bg-linha" /></div>
         <EntrarComGoogle texto="Criar conta com Google" />
-        <p className="text-[13px] text-tinta-3">Banco de dados: Cloud Firestore.</p>
+        <p className="text-[13px] text-tinta-3">Banco de dados: Supabase PostgreSQL.</p>
       </Form>
     </TelaAcesso>
   )}</div>;

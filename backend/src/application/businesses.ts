@@ -1,11 +1,11 @@
 
-import { db } from "@/backend/data/firestore";
-import type { ClienteFirestore } from "@/backend/domain/models";
+import { db } from "@/backend/data/database";
+import type { ClienteDados } from "@/backend/domain/models";
 import { NOME_ETAPA, NOME_MOTIVO, ordemEtapa, type Etapa, type Motivo } from "@/backend/domain/stages";
 import { estadoDaProspeccao } from "@/backend/application/prospectingRules.js";
 import { normalizarNumero, variantes } from "@/backend/domain/phone";
 
-type Cliente = ClienteFirestore;
+type Cliente = ClienteDados;
 
 export type Autor = { agente: string; agenteNome?: string | null };
 

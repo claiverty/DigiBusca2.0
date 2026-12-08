@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { whereDaRelacao } from "../backend/src/data/firestoreRelationWhere.js";
+import { whereDaRelacao } from "../backend/src/data/relationWhere.js";
 
 test("relações singulares consultam pelo id estrangeiro salvo no registro", () => {
   assert.deepEqual(whereDaRelacao({ chave: "modeloId" }, { id: "previa-1", modeloId: "modelo-7" }), { id: "modelo-7" });

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { corpo, ok, rota } from "@/backend/http/api";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { salvarSkill } from "@/backend/application/skills";
 
 

@@ -1,5 +1,5 @@
 
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { inicioDoDia } from "@/backend/domain/conversationRules";
 
 /**
@@ -183,8 +183,7 @@ export const NOME_TIPO: Record<string, string> = {
 export async function resumoCustos(periodo: Periodo) {
   const desde = desdeDo(periodo);
   const onde = { criadoEm: { gte: desde } };
-  // Todas as dimensões são agrupadas no período; filtrar null junto com a faixa
-  // de data exige índices compostos extras no Firestore.
+  // Todas as dimensões são agrupadas no período para manter a consulta limitada.
   const [total, porTipo, porModelo, linhas, porNegocio, porChave, chaves, porSemPreco, respostas, fechados, precos] = await Promise.all([
     db.gasto.aggregate({ where: onde, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true, segundos: true, caracteres: true }, _count: { _all: true } }),
     db.gasto.groupBy({ by: ["tipo"], where: onde, _sum: { custoMicro: true, tokensEntrada: true, tokensSaida: true }, _count: { _all: true } }),

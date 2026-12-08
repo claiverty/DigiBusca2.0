@@ -1,7 +1,7 @@
-export type RelacaoFirestore = { chave: string; varios?: boolean };
+export type RelacaoDados = { chave: string; varios?: boolean };
 
 export declare function whereDaRelacao(
-  relacao: RelacaoFirestore,
+  relacao: RelacaoDados,
   registro: Record<string, unknown>,
   filtro?: Record<string, unknown>,
 ): Record<string, unknown> | null;

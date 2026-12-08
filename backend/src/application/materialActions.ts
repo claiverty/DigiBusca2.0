@@ -4,7 +4,7 @@ import type { Resultado } from "@/backend/application/result";
 import { novaChave } from "@/backend/http/api";
 import { invalidarCacheInstalado, NOME_SISTEMA_PADRAO, salvarGeral } from "@/backend/config/app";
 import { conferirSenha, hashSenha } from "@/backend/config/crypto";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { checarTexto, limparTexto } from "@/backend/application/blacklist";
 import type { Troca } from "@/backend/application/previewModels";
 import { abrirSessao, exigirUsuario } from "@/backend/config/session";

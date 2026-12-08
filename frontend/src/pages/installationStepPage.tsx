@@ -83,7 +83,7 @@ function Pronto({ resumo }: { resumo: Props["resumo"] }) {
   return (
     <div>
       <h1 className="text-[28px] font-semibold leading-tight">Tudo pronto.</h1>
-      <p className="mt-2 text-[14px] text-tinta-3">Banco de dados: Cloud Firestore.</p>
+      <p className="mt-2 text-[14px] text-tinta-3">Banco de dados: Supabase PostgreSQL.</p>
       <ul className="caixa mt-7 divide-y divide-linha">
         {itens.map((i) => {
           const ok = !!resumo[i.g]?.ativo;

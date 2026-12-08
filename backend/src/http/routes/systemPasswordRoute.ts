@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { corpo, ErroApi, ok, rota } from "@/backend/http/api";
 import { conferirSenha, hashSenha } from "@/backend/config/crypto";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 
 
 /** Troca a senha de um usuário do painel. Sempre exige a senha atual. */

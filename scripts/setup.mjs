@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * npm run setup — configura credenciais e endereço do aplicativo, além dos serviços opcionais.
- * O Firestore é um banco remoto e começa vazio; as coleções são criadas conforme o uso.
+ * npm run setup — configura Supabase, Firebase Authentication e os serviços opcionais.
  */
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -35,10 +34,13 @@ function escreverEnv(arquivo, valores, cabecalho = "") {
 console.log("\n  DigiBusca · instalação\n");
 const atual = lerEnv(".env");
 
-console.log("  Cloud Firestore:");
+console.log("  Firebase Authentication (validação do login Google no servidor):");
 console.log("   Informe o Project ID do Firebase. Se o Application Default Credentials já identificar o projeto, deixe em branco.");
 const FIREBASE_PROJECT_ID = await perguntar("  FIREBASE_PROJECT_ID", atual.FIREBASE_PROJECT_ID || "");
 const GOOGLE_APPLICATION_CREDENTIALS = await perguntar("  Caminho para chave de serviço JSON (opcional; deixe em branco para usar ADC)", atual.GOOGLE_APPLICATION_CREDENTIALS || "");
+
+console.log("\n  Supabase PostgreSQL (conexão do servidor na VPS):");
+const SUPABASE_DATABASE_URL = await perguntar("  URI PostgreSQL do projeto Supabase", atual.SUPABASE_DATABASE_URL || "");
 
 console.log("\n  Firebase Authentication no navegador (opcional; configure depois de registrar um app Web):");
 const NEXT_PUBLIC_FIREBASE_API_KEY = await perguntar("  API key pública do app Web", atual.NEXT_PUBLIC_FIREBASE_API_KEY || "");
@@ -50,6 +52,8 @@ const APP_URL = await perguntar("\n  Endereço público do DigiBusca", atual.APP
 const env = {
   FIREBASE_PROJECT_ID,
   GOOGLE_APPLICATION_CREDENTIALS,
+  SUPABASE_DATABASE_URL,
+  SUPABASE_POOL_MAX: atual.SUPABASE_POOL_MAX || "4",
   NEXT_PUBLIC_FIREBASE_API_KEY,
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
   NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -68,7 +72,7 @@ const buscaAnterior = lerEnv("servicos/busca/.env");
 escreverEnv("servicos/busca/.env", { BUSCA_PORT: new URL(env.BUSCA_URL).port || "4310", BUSCA_TOKEN: env.BUSCA_TOKEN, BUSCA_LIMITE_HORA: buscaAnterior.BUSCA_LIMITE_HORA || "20", BUSCA_MAX_RESULTADOS: buscaAnterior.BUSCA_MAX_RESULTADOS || "20", GOOGLE_MAPS_HEADLESS: buscaAnterior.GOOGLE_MAPS_HEADLESS ?? "0" });
 escreverEnv("servicos/voz/.env", { VOZ_PORT: new URL(env.VOZ_URL).port || "4330", VOZ_TOKEN: env.VOZ_TOKEN });
 escreverEnv("servicos/whatsapp/.env", { WHATSAPP_PORT: new URL(env.WHATSAPP_URL).port || "4320", WHATSAPP_TOKEN: env.WHATSAPP_TOKEN, APP_URL: "http://127.0.0.1:3000" });
-console.log("\n  ✓ .env escrito; configure uma identidade com acesso ao Firestore no ambiente de execução.");
+console.log("\n  ✓ .env escrito; o servidor usa Supabase PostgreSQL e Firebase apenas para validar o login Google.");
 
 if (await sim("\n  Instalar a Busca no Google Maps (baixa o Chromium ~150 MB)?")) {
   rodar("npm install --no-audit --no-fund", path.join(raiz, "servicos/busca"));

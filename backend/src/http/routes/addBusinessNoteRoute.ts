@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { autorDe, corpo, ErroApi, ok, rota } from "@/backend/http/api";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { registrarEvento } from "@/backend/application/businesses";
 
 

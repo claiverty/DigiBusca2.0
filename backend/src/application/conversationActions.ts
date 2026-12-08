@@ -1,6 +1,6 @@
 import type { Resultado } from "@/backend/application/result";
 import { avulsaParaNegocio, EnvioBloqueado, enviarAvulsa, enviarMensagem, retranscrever } from "@/backend/application/conversation";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { responderAgora } from "@/backend/application/aiAgent";
 import { salvarAgente, type ConfigAgente } from "@/backend/application/aiConfig";
 import { ehOgg, ehWebm, webmParaOgg } from "@/backend/data/ogg";

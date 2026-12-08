@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import { pixCopiaCola } from "@/backend/integrations/pix";
 import { ativo, configGeral, enderecoPublico, integracao, type Valores } from "@/backend/config/app";
 import { aleatorio, iguais } from "@/backend/config/crypto";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { EmailIndisponivel, enviarEmail, enviarEmailAdmin } from "@/backend/integrations/email";
 import { moverEtapa, registrarEvento } from "@/backend/application/businesses";
 import { brl } from "@/backend/domain/stages";

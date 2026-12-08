@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import { ativo, configConversa, configGeral, enderecoPublico, instalado, resumoIntegracoes } from "@/backend/config/app";
 import { getRequestContext } from "@/backend/config/requestContext";
 import { exigirUsuario, usuarioAtual } from "@/backend/config/session";
-import { db } from "@/backend/data/firestore";
+import { db } from "@/backend/data/database";
 import { urlMidia } from "@/backend/data/media";
 import { enderecosWebhook } from "@/backend/application/webhooks";
 import { enviosDeHoje, situacaoEnvio } from "@/backend/application/conversation";
