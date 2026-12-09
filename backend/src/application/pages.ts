@@ -74,11 +74,17 @@ const MENU = [
 export async function carregarPainel() {
   const usuario = await exigirUsuario();
   await garantirEtapasEsteiraAtualizadas();
-  const [geral, resumo, naoLidas] = await Promise.all([
+  const [geral, resumo, respostasNaoLidas, conversasAvulsasNaoLidas] = await Promise.all([
     configGeral(),
     resumoIntegracoes(),
-    db.negocio.count({ where: { etapa: "RESPONDEU", conversaPausada: false } }),
+    db.evento.groupBy({
+      by: ["negocioId"],
+      where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null, negocioId: { not: null } },
+      _count: { _all: true },
+    }),
+    db.conversaAvulsa.count({ where: { naoLidas: { gt: 0 } } }),
   ]);
+  const naoLidas = respostasNaoLidas.length + conversasAvulsasNaoLidas;
   const grupos = MENU.map((grupo) => ({
     ...grupo,
     itens: grupo.itens.map((item) => item.href === "/conversas" ? { ...item, conta: naoLidas } : item),
@@ -485,7 +491,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
       take: 300,
       select: { id: true, negocioId: true, tipo: true, criadoEm: true, texto: true, midia: true, transcricao: true, automatica: true },
     }),
-    db.evento.count({ where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null, automatica: false } }),
+    db.evento.count({ where: { tipo: "RESPOSTA_RECEBIDA", lidaEm: null } }),
     db.evento.aggregate({ where: { porIa: true, criadoEm: { gte: inicioDoDia() } }, _count: { _all: true }, _sum: { tokens: true } }),
     lerAgente(),
     iaLigada(),
@@ -518,7 +524,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
     Promise.all(lotesIds.map((ids) => db.evento.findMany({ where: { negocioId: { in: ids }, porIa: true }, select: { negocioId: true } }))),
   ]);
   const negociosRecentes = negociosAgrupados.flat();
-  const respostasRecentes = respostasAgrupadas.flat().filter((resposta) => !resposta.automatica);
+  const respostasRecentes = respostasAgrupadas.flat();
   const rascunhosRecentes = rascunhosAgrupados.flat();
   const eventosIaRecentes = eventosIaAgrupados.flat();
   const negocioPorId = new Map(negociosRecentes.map((negocio) => [negocio.id, negocio]));
