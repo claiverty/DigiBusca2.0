@@ -212,13 +212,15 @@ jobs:
           for arquivo in "$RUNNER_TEMP"/imagens/*.tar; do
             docker load --input "$arquivo"
           done
-          docker run --rm --network host --read-only \
-            --tmpfs /tmp:size=16m,noexec,nosuid,nodev \
-            --cap-drop ALL --security-opt no-new-privileges:true --user 1000:1000 \
-            --env SUPABASE_MIGRATION_DATABASE_URL \
-            --env SUPABASE_APP_DATABASE_URL \
-            --entrypoint node digibusca-nextjs-sistema \
-            scripts/database/applySchema.mjs
+          if docker image inspect digibusca-nextjs-sistema >/dev/null 2>&1; then
+            docker run --rm --network host --read-only \
+              --tmpfs /tmp:size=16m,noexec,nosuid,nodev \
+              --cap-drop ALL --security-opt no-new-privileges:true --user 1000:1000 \
+              --env SUPABASE_MIGRATION_DATABASE_URL \
+              --env SUPABASE_APP_DATABASE_URL \
+              --entrypoint node digibusca-nextjs-sistema \
+              scripts/database/applySchema.mjs
+          fi
           imagens=()
           for imagem in digibusca-nextjs-sistema digibusca-nextjs-busca digibusca-nextjs-whatsapp digibusca-nextjs-voz; do
             if docker image inspect "$imagem" >/dev/null 2>&1; then imagens+=("$imagem"); fi
