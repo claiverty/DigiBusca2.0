@@ -92,8 +92,10 @@ export function classificarRecusa(corpo: string): "nao_contatar" | "sem_interess
 export function pedidoExplicito(corpo: string): "humano" | "parar" | null {
   const t = normalizar(corpo);
   if (classificarRecusa(corpo) === "nao_contatar") return "parar";
-  const pediuHumano = /\b(quero|preciso|posso|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente)\b|\b(atendimento humano|falar com humano)\b/.test(t);
-  const negouHumano = /\bnao (?:quero|preciso|posso|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente)\b/.test(t);
+  const pediuHumano =
+    /\b(quero|preciso|posso|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente|alguem)\b/.test(t) ||
+    /\b(?:me|pode me|por favor,? me)\s+(?:passe|transfira|encaminhe|conecte|coloque)\b.{0,25}\b(?:com|para)\b.{0,20}\b(humano|pessoa|atendente|alguem)\b/.test(t);
+  const negouHumano = /\bnao (?:quero|preciso|posso|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente|alguem)\b/.test(t);
   if (pediuHumano && !negouHumano) return "humano";
   return null;
 }
