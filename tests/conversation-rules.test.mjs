@@ -7,6 +7,7 @@ import {
   respostaAutomaticaRepetidaJaRespondida,
   saudacaoAutomaticaRespondivel,
   classificarRecusa,
+  mensagemAgradecimentoRecusa,
   pedidoExplicito,
 } from "../backend/src/domain/conversationRules.ts";
 
@@ -15,12 +16,17 @@ test("separa recusa comercial de pedido para não receber mais mensagens", () =>
   assert.equal(classificarRecusa(recusa), "sem_interesse");
   assert.equal(pedidoExplicito(recusa), null);
   assert.equal(classificarRecusa("Não quero contratar agora"), "sem_interesse");
+  assert.equal(classificarRecusa("Obrigada, não estamos precisando desse serviço atualmente!"), "sem_interesse");
   assert.equal(classificarRecusa("Sem interesse, obrigado"), "sem_interesse");
   assert.equal(classificarRecusa("Não quero"), "sem_interesse");
   assert.equal(classificarRecusa("Não quero falar com uma pessoa"), null);
   assert.equal(classificarRecusa("Não temos interesse agora, pode me chamar no mês que vem"), "retomar");
   assert.equal(classificarRecusa("Agora não, talvez mais pra frente"), "retomar");
   assert.equal(classificarRecusa("Talvez mais pra frente"), "retomar");
+  assert.equal(mensagemAgradecimentoRecusa("sem_interesse"), "Tudo bem, obrigado por responder. Agradeço pela atenção e não vou insistir.");
+  assert.equal(mensagemAgradecimentoRecusa("nao_contatar"), null);
+  assert.equal(mensagemAgradecimentoRecusa("retomar"), null);
+  assert.equal(mensagemAgradecimentoRecusa(null), null);
 });
 
 test("pedido explícito para parar fica bloqueado, sem confundir recusa comercial", () => {

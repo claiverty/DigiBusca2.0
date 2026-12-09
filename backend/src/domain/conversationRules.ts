@@ -85,8 +85,16 @@ export function classificarRecusa(corpo: string): "nao_contatar" | "sem_interess
 
   const recusaComercial =
     /\b(?:nao (?:tenho|temos|tem|estou com|estamos com) interesse(?: em)?|sem interesse|nao nos interessa|nao e do nosso interesse|nao precisamos|nao temos necessidade|nao (?:quero|queremos) (?:mais )?(?:contratar|comprar|adquirir|fechar|seguir com|receber (?:uma )?(?:proposta|oferta)))\b/.test(t) ||
+    /\bnao (?:estamos|estou) precisando(?: mais)?\b/.test(t) ||
     /\bnao (?:quero|queremos)(?: agora)?[.!?]*$/.test(t);
   return recusaComercial ? "sem_interesse" : null;
+}
+
+/** Texto de cortesia só para recusa comercial; pedido para não contatar fica sem resposta. */
+export function mensagemAgradecimentoRecusa(recusa: ReturnType<typeof classificarRecusa>): string | null {
+  return recusa === "sem_interesse"
+    ? "Tudo bem, obrigado por responder. Agradeço pela atenção e não vou insistir."
+    : null;
 }
 
 export function pedidoExplicito(corpo: string): "humano" | "parar" | null {
