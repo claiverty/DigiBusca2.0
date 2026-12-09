@@ -1,6 +1,6 @@
 /**
  * Regras puras da conversa: reconhecer resposta automática (menu, ausência,
- * boas-vindas) e pedido explícito (parar / falar com uma pessoa).
+ * boas-vindas), recusa comercial e pedido explícito (parar / falar com uma pessoa).
  */
 
 const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -68,10 +68,33 @@ export function respostaAutomatica(texto: string): boolean {
   return pareceAutomatica(texto);
 }
 
+/** Diferencia uma recusa comercial de um pedido explícito para não contatar. */
+export function classificarRecusa(corpo: string): "nao_contatar" | "sem_interesse" | "retomar" | null {
+  const t = normalizar(corpo).replace(/\s+/g, " ").trim();
+  const optOut =
+    /\b(?:(?:pare|para|parem) de (?:me )?(?:mandar|enviar|chamar|ligar|contatar|procurar)|nao (?:me )?(?:mande|manda|envie|envia|chame|chama|ligue|liga|contate|contata|procure|procura) (?:mais )?(?:mensagens?|contato|ligacoes?)?|nao quero (?:mais )?(?:receber )?(?:mais )?(?:mensagens?|contato|ligacoes?)|nao quero (?:mais )?receber (?:mais )?(?:novas? )?(?:mensagens?|contato|ligacoes?)|nao (?:temos|tenho) interesse em receber (?:mais )?(?:novas? )?(?:mensagens?|contato|ligacoes?)|remova (?:meu numero|meu contato)|apague (?:meu numero|meu contato)|tire (?:meu numero|meu contato)|nao entre em contato(?: comigo)?|nao me contate|nao me procure|nao autorizo (?:mais )?contato)\b/.test(t);
+  if (optOut) return "nao_contatar";
+
+  const retomada =
+    /\b(?:me chama|pode me chamar|me procure|pode me procurar|fale comigo|volta a falar|volte a falar|retoma(?:r)?|retome contato|vamos conversar|podemos conversar|podemos falar|vamos falar)\b.{0,70}\b(?:depois|mais tarde|mais pra frente|amanha|semana que vem|mes que vem|proximo mes|daqui a|em (?:\d+|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))\b|\b(?:agora nao|nao agora|talvez mais pra frente|talvez depois|em outro momento|me chama depois|pode chamar depois|mais tarde|semana que vem|mes que vem|proximo mes|quando puder)\b|\bnao (?:neste momento|agora),? (?:mas )?(?:talvez )?(?:depois|mais tarde|mais pra frente|em outro momento|amanha|semana que vem|mes que vem)\b/.test(t);
+  if (retomada) return "retomar";
+
+  const recusouAtendimentoHumano =
+    /\bnao (?:quero|queremos|preciso|podemos|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente)\b/.test(t);
+  if (recusouAtendimentoHumano) return null;
+
+  const recusaComercial =
+    /\b(?:nao (?:tenho|temos|tem|estou com|estamos com) interesse(?: em)?|sem interesse|nao nos interessa|nao e do nosso interesse|nao precisamos|nao temos necessidade|nao (?:quero|queremos) (?:mais )?(?:contratar|comprar|adquirir|fechar|seguir com|receber (?:uma )?(?:proposta|oferta)))\b/.test(t) ||
+    /\bnao (?:quero|queremos)(?: agora)?[.!?]*$/.test(t);
+  return recusaComercial ? "sem_interesse" : null;
+}
+
 export function pedidoExplicito(corpo: string): "humano" | "parar" | null {
   const t = normalizar(corpo);
-  if (/\b(quero|preciso|posso|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente)\b|\b(atendimento humano|falar com humano)\b/.test(t)) return "humano";
-  if (/\b(nao (tenho|temos) interesse|sem interesse|pare de (me )?(mandar|enviar)|nao (me )?(mande|envie)|remova meu (numero|contato)|nao quero)\b/.test(t)) return "parar";
+  if (classificarRecusa(corpo) === "nao_contatar") return "parar";
+  const pediuHumano = /\b(quero|preciso|posso|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente)\b|\b(atendimento humano|falar com humano)\b/.test(t);
+  const negouHumano = /\bnao (?:quero|preciso|posso|gostaria de)\b.{0,35}\b(falar|conversar)\b.{0,25}\b(humano|pessoa|atendente)\b/.test(t);
+  if (pediuHumano && !negouHumano) return "humano";
   return null;
 }
 

@@ -4,7 +4,7 @@ import { lerPrecos, PRECOS_PADRAO, salvarPrecos, type Precos } from "@/backend/a
 import { exigirUsuario } from "@/backend/config/session";
 import { salvarTrava, type IdTrava, type Travas } from "@/backend/application/guards";
 
-const IDS: IdTrava[] = ["pausa", "modoTeste", "limiteDia", "espacamento", "horario", "iaPorConversa", "iaPorDia", "iaAtraso", "teto"];
+const IDS: IdTrava[] = ["pausa", "modoTeste", "limiteDia", "prospeccoesDia", "espacamento", "horario", "iaPorConversa", "iaPorDia", "iaAtraso", "teto"];
 
 export async function ligarTrava(id: IdTrava, ligado: boolean) {
   await exigirUsuario();
@@ -19,7 +19,7 @@ export async function ajustarTrava(id: IdTrava, _: Resultado, f: FormData): Prom
   const n = (k: string) => Number(String(f.get(k) ?? "").replace(",", "."));
   const dados: Record<string, unknown> = {};
   if (id === "modoTeste") dados.numeros = String(f.get("numeros") ?? "").split(/[\s,;]+/).filter(Boolean);
-  if (id === "limiteDia" || id === "iaPorConversa" || id === "iaPorDia") dados.valor = n("valor");
+  if (id === "limiteDia" || id === "prospeccoesDia" || id === "iaPorConversa" || id === "iaPorDia") dados.valor = n("valor");
   if (id === "espacamento" || id === "iaAtraso") Object.assign(dados, { minSeg: n("minSeg"), maxSeg: n("maxSeg") });
   if (id === "horario") Object.assign(dados, { inicio: String(f.get("inicio")), fim: String(f.get("fim")), dias: f.getAll("dias").map(Number) });
   if (id === "teto") dados.reaisDia = n("reaisDia");

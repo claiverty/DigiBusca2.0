@@ -1,5 +1,5 @@
 import { configGeral } from "@/backend/config/app";
-import { EnvioBloqueado, enviarAvulsa, enviarMensagem, situacaoEnvio } from "@/backend/application/conversation";
+import { EnvioBloqueado, enviarAvulsa, enviarMensagem, prospeccoesIniciadasHoje, situacaoEnvio } from "@/backend/application/conversation";
 import { db } from "@/backend/data/database";
 import { NOME_ETAPA, type Etapa } from "@/backend/domain/stages";
 import { chamarIa, ErroIa, iaLigada } from "@/backend/integrations/aiModel";
@@ -7,6 +7,7 @@ import { checarTexto } from "@/backend/application/blacklist";
 import { registrarEvento } from "@/backend/application/businesses";
 import {
   inicioDoDia,
+  classificarRecusa,
   pareceAutomatica,
   pedidoExplicito,
   respostaAutomaticaInterativa,
@@ -15,6 +16,7 @@ import {
 import { vozLigada } from "@/backend/integrations/voice";
 import { lerAgente, type ConfigAgente } from "@/backend/application/aiConfig";
 import { estadoDaProspeccao, fluxoDaConversa, saudacaoInicial } from "@/backend/application/prospectingRules.js";
+import { limiteProspeccoesAtingido } from "@/backend/domain/prospectingLimits";
 import { whatsapp } from "@/backend/integrations/whatsApp";
 import { lerTravas } from "@/backend/application/guards";
 
@@ -94,7 +96,7 @@ async function responderAvulsa(jid: string, eventoId: string, veioDeAudio: boole
     if (!c?.mensagens?.length) return;
     const ultima = c.mensagens[0];
     // Mensagem duplicada, resposta automática ou conversa que avançou enquanto esperávamos.
-    if (ultima.externoId !== eventoId || ultima.deMim || ultima.automatica || pareceAutomatica(ultima.texto) || pedidoExplicito(ultima.texto)) return;
+    if (ultima.externoId !== eventoId || ultima.deMim || ultima.automatica || pareceAutomatica(ultima.texto) || pedidoExplicito(ultima.texto) || classificarRecusa(ultima.texto)) return;
 
     const { lerTravas } = await import("@/backend/application/guards");
     const tv = await lerTravas();
@@ -170,6 +172,10 @@ export async function responderAgora(negocioId: string, opcoes: { eventoId?: str
 
 /** Envia a primeira mensagem de um lead que o operador aprovou na fila. */
 export async function iniciarProspeccao(negocioId: string, autor: { agente: string; agenteNome?: string | null }) {
+  const travasProspecao = await import("@/backend/application/guards").then((m) => m.lerTravas());
+  if (travasProspecao.prospeccoesDia.ligado && limiteProspeccoesAtingido(await prospeccoesIniciadasHoje(), travasProspecao.prospeccoesDia)) {
+    throw new EnvioBloqueado("limite_prospeccao_diario", `Limite de ${travasProspecao.prospeccoesDia.valor} novas prospecções por dia atingido.`);
+  }
   const preflight = await situacaoEnvio(negocioId);
   if (!preflight.pode) throw new EnvioBloqueado(preflight.motivo ?? "nao_encontrado", preflight.mensagem ?? "Envio bloqueado.", { liberaEm: preflight.liberaEm });
 
@@ -245,6 +251,7 @@ async function responder(negocioId: string, o: { eventoId?: string; veioDeAudio?
   const eventosAntigosPrimeiro = [...n.eventos].reverse();
 
   if (!o.forcarRascunho) {
+    if (n.naoContatar) return { feito: "ignorado", mensagem: "O contato pediu para não receber mensagens." };
     if (n.conversaPausada) return { feito: "ignorado", mensagem: "Conversa parada." };
     if (n.etapa === "DESCARTADO" || n.etapa === "FECHADO") return { feito: "ignorado", mensagem: "Negócio fora da conversa." };
     const ultima = n.eventos.find((e) => e.tipo !== "NOTA");

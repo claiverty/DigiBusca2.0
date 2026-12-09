@@ -224,6 +224,21 @@ export async function pausarConversa(id: string, pausar: boolean) {
   await registrarEvento({ negocioId: id, ...autor, tipo: "NOTA", texto: pausar ? "Conversa parada à mão." : "Conversa liberada." });
 }
 
+/** Remove o bloqueio permanente só por ação consciente do operador. */
+export async function autorizarNovoContato(id: string, _: Resultado, _f: FormData): Promise<Resultado> {
+  const autor = await eu();
+  const alterado = await db.$transaction(async (tx) => {
+    const n = await tx.negocio.findUnique({ where: { id }, select: { naoContatar: true } });
+    if (!n?.naoContatar) return false;
+    await tx.negocio.update({ where: { id }, data: { naoContatar: false, conversaPausada: false } });
+    await registrarEvento({ negocioId: id, ...autor, tipo: "NOTA", texto: "Bloqueio de contato removido manualmente. Confirme novo consentimento antes de enviar mensagens." }, tx);
+    return true;
+  });
+  return alterado
+    ? { ok: true, mensagem: "Bloqueio removido. Confirme novo consentimento antes de enviar mensagens." }
+    : { ok: false, mensagem: "Este contato não está bloqueado." };
+}
+
 export async function apagarNegocio(id: string) {
   await exigirUsuario();
   await db.negocio.delete({ where: { id } });

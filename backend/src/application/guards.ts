@@ -13,6 +13,7 @@ export type Travas = {
   pausa: { ligado: boolean };
   modoTeste: { ligado: boolean; numeros: string[] };
   limiteDia: { ligado: boolean; valor: number };
+  prospeccoesDia: { ligado: boolean; valor: number };
   espacamento: { ligado: boolean; minSeg: number; maxSeg: number };
   horario: { ligado: boolean; inicio: string; fim: string; dias: number[] };
   iaPorConversa: { ligado: boolean; valor: number };
@@ -25,6 +26,7 @@ export type IdTrava = keyof Travas;
 
 type Extras = {
   limiteDia: boolean;
+  prospeccoesDia: Travas["prospeccoesDia"];
   espacamento: boolean;
   horario: Travas["horario"];
   iaPorConversa: boolean;
@@ -35,6 +37,7 @@ type Extras = {
 
 const EXTRAS_PADRAO: Extras = {
   limiteDia: true,
+  prospeccoesDia: { ligado: true, valor: 20 },
   espacamento: true,
   horario: { ligado: false, inicio: "08:00", fim: "20:00", dias: [1, 2, 3, 4, 5, 6] },
   iaPorConversa: true,
@@ -48,7 +51,7 @@ async function lerExtras(): Promise<Extras> {
   if (!v) return EXTRAS_PADRAO;
   try {
     const x = JSON.parse(v) as Partial<Extras>;
-    return { ...EXTRAS_PADRAO, ...x, horario: { ...EXTRAS_PADRAO.horario, ...x.horario }, teto: { ...EXTRAS_PADRAO.teto, ...x.teto } };
+    return { ...EXTRAS_PADRAO, ...x, prospeccoesDia: { ...EXTRAS_PADRAO.prospeccoesDia, ...x.prospeccoesDia }, horario: { ...EXTRAS_PADRAO.horario, ...x.horario }, teto: { ...EXTRAS_PADRAO.teto, ...x.teto } };
   } catch {
     return EXTRAS_PADRAO;
   }
@@ -64,6 +67,7 @@ export async function lerTravas(): Promise<Travas> {
     pausa: { ligado: c.pausado },
     modoTeste: { ligado: c.somenteTeste, numeros: c.numerosTeste },
     limiteDia: { ligado: x.limiteDia, valor: c.limiteDia },
+    prospeccoesDia: x.prospeccoesDia,
     espacamento: { ligado: x.espacamento, minSeg: c.intervaloMinSeg, maxSeg: c.intervaloMaxSeg },
     horario: x.horario,
     iaPorConversa: { ligado: x.iaPorConversa, valor: a.limitePorConversa },
@@ -97,6 +101,11 @@ export async function salvarTrava<K extends IdTrava>(id: K, dados: Partial<Trava
       const m = t as Travas["limiteDia"];
       await salvarConversa({ limiteDia: inteiro(m.valor, 1, 1000, 20) });
       await gravarExtras({ ...x, limiteDia: !!m.ligado });
+      break;
+    }
+    case "prospeccoesDia": {
+      const m = t as Travas["prospeccoesDia"];
+      await gravarExtras({ ...x, prospeccoesDia: { ligado: !!m.ligado, valor: inteiro(m.valor, 1, 1000, 20) } });
       break;
     }
     case "espacamento": {

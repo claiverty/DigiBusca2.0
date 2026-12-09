@@ -6,7 +6,7 @@ import { exigirUsuario, usuarioAtual } from "@/backend/config/session";
 import { db } from "@/backend/data/database";
 import { urlMidia } from "@/backend/data/media";
 import { enderecosWebhook } from "@/backend/application/webhooks";
-import { enviosDeHoje, situacaoEnvio } from "@/backend/application/conversation";
+import { enviosDeHoje, prospeccoesIniciadasHoje, situacaoEnvio } from "@/backend/application/conversation";
 import { gastoDeHojeUsd, lerPrecos, resumoCustos, type Periodo } from "@/backend/application/costs";
 import { garantirEtapasEsteiraAtualizadas, numerosDaSemana } from "@/backend/application/businesses";
 import { candidatos, marcacoes, VARIAVEIS, type Troca } from "@/backend/application/previewModels";
@@ -240,6 +240,7 @@ export async function carregarEsteira(qPedido?: string) {
       motivoDescarte: true,
       semWhatsapp: true,
       conversaPausada: true,
+      naoContatar: true,
       prospeccaoEmAndamento: true,
       prospeccaoAviso: true,
       whatsapp: true,
@@ -261,6 +262,7 @@ export async function carregarEsteira(qPedido?: string) {
     valor: n.valorFechado ? brl(n.valorFechado) : null,
     prospeccaoEmAndamento: !!n.prospeccaoEmAndamento,
     prospeccaoAviso: n.prospeccaoAviso,
+    naoContatar: !!n.naoContatar,
     alerta: n.etapa === "DESCARTADO"
       ? (NOME_MOTIVO[n.motivoDescarte as Motivo] ?? null)
       : !n.whatsapp
@@ -374,6 +376,7 @@ export async function carregarNegocio(id: string) {
       semWhatsapp: true,
       respostaAutomatica: true,
       conversaPausada: true,
+      naoContatar: true,
       prospeccaoEmAndamento: true,
       prospeccaoAviso: true,
       criadoEm: true,
@@ -433,9 +436,10 @@ export async function carregarSkill(slug: string) {
 
 export async function carregarTravas() {
   await exigirUsuario();
-  const [t, hoje, iaHoje, usd, precos] = await Promise.all([
+  const [t, hoje, prospectadosHoje, iaHoje, usd, precos] = await Promise.all([
     lerTravas(),
     enviosDeHoje(),
+    prospeccoesIniciadasHoje(),
     db.evento.count({ where: { porIa: true, tipo: "MENSAGEM_ENVIADA", criadoEm: { gte: inicioDoDia() } } }),
     gastoDeHojeUsd(),
     lerPrecos(),
@@ -443,7 +447,7 @@ export async function carregarTravas() {
   const gastoReais = usd * precos.dolar;
   const ligadas = Object.values(t).filter((trava) => trava.ligado).length;
   const noHorario = dentroDoHorario(t.horario);
-  return { t, hoje, iaHoje, gastoReais, ligadas, noHorario };
+  return { t, hoje, prospectadosHoje, iaHoje, gastoReais, ligadas, noHorario };
 }
 
 type ItemListaConversa = {
@@ -457,6 +461,7 @@ type ItemListaConversa = {
   automatica: boolean;
   naoLidas: number;
   pausada?: boolean;
+  naoContatar?: boolean;
   rascunho?: boolean;
   ia?: boolean;
   avulsa?: boolean;
@@ -514,7 +519,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
     Promise.all(lotesIds.map((ids) => db.negocio.findMany({
       where: { id: { in: ids } },
       take: ids.length,
-      select: { id: true, nome: true, etapa: true, whatsapp: true, conversaPausada: true },
+      select: { id: true, nome: true, etapa: true, whatsapp: true, conversaPausada: true, naoContatar: true },
     }))),
     Promise.all(lotesIds.map((ids) => db.evento.findMany({
       where: { negocioId: { in: ids }, tipo: "RESPOSTA_RECEBIDA", lidaEm: null },
@@ -554,6 +559,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
       automatica: evento.automatica,
       naoLidas: lidasPorNegocio.get(negocio.id) ?? 0,
       pausada: negocio.conversaPausada,
+      naoContatar: negocio.naoContatar,
       rascunho: comRascunho.has(negocio.id),
       ia: comIa.has(negocio.id),
       etapa: negocio.etapa,
@@ -591,6 +597,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
           etapa: true,
           respostaAutomatica: true,
           conversaPausada: true,
+          naoContatar: true,
           eventos: {
             where: { tipo: { in: [...tipos, "NOTA", "RASCUNHO_IA"] } },
             orderBy: { criadoEm: "desc" },

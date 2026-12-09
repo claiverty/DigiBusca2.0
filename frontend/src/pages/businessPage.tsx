@@ -2,7 +2,7 @@ import { CampoCidade } from "@/components/cityField";
 import { AtSign, ExternalLink, Globe, MapPin, Mic, Phone, Sparkles, Star } from "lucide-react";
 import Link from "next/link";
 
-import { anotar, apagarNegocio, criarPrevia, editarNegocio, mudarEtapa, novaCobranca, statusPrevia } from "@/services/operations";
+import { anotar, apagarNegocio, autorizarNovoContato, criarPrevia, editarNegocio, mudarEtapa, novaCobranca, statusPrevia } from "@/services/operations";
 import { Confirmar, Copiar, Enviar, Form } from "@/components/client";
 import { Expansivel, Gaveta } from "@/components/drawer";
 import { CamposPrevia } from "@/components/previewGenerator";
@@ -36,12 +36,12 @@ export default function NegocioPage({ n, base, checkout, listaModelos, etapas, m
         <div className="flex flex-wrap items-start gap-5 p-6">
           <Avatar nome={n.nome} tamanho={68} />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2.5"><h1 className="text-[28px] leading-tight sm:text-[32px]">{n.nome}</h1><SeloEtapa etapa={n.etapa} nome={etapas.find((etapa) => etapa.id === n.etapa)?.nome ?? n.etapa} /></div>
+            <div className="flex flex-wrap items-center gap-2.5"><h1 className="text-[28px] leading-tight sm:text-[32px]">{n.nome}</h1><SeloEtapa etapa={n.etapa} nome={etapas.find((etapa) => etapa.id === n.etapa)?.nome ?? n.etapa} />{n.naoContatar && <span className="selo selo-erro">Não contatar</span>}</div>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-tinta-3">
               {n.categoria && <span>{n.categoria}</span>}
               {n.cidade && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{n.cidade}</span>}
               {n.nota !== null && <span className="num inline-flex items-center gap-1 text-tinta-2"><Star className="h-3.5 w-3.5 fill-current" />{n.nota.toLocaleString("pt-BR")}{n.avaliacoes ? <span className="text-tinta-3">({n.avaliacoes})</span> : null}</span>}
-              {n.etapa === "DESCARTADO" && n.motivoDescarte && <span className="text-erro">{motivos.find((motivo) => motivo.id === n.motivoDescarte)?.nome ?? n.motivoDescarte}</span>}
+              {n.etapa === "DESCARTADO" && n.motivoDescarte && n.motivoDescarte !== "nao_contatar" && <span className="text-erro">{motivos.find((motivo) => motivo.id === n.motivoDescarte)?.nome ?? n.motivoDescarte}</span>}
               {n.valorFechado ? <span className="num font-semibold">{brl(n.valorFechado)}</span> : null}
             </p>
           </div>
@@ -68,6 +68,11 @@ export default function NegocioPage({ n, base, checkout, listaModelos, etapas, m
           return <li key={etapa.id} className={`relative px-3 py-3 text-center text-[12px] font-semibold sm:text-[13px] ${feita ? "text-acao" : "text-tinta-3"}`}><span className={`absolute inset-x-0 top-0 h-[3px] ${feita ? "bg-acao" : "bg-transparent"}`} /><span className="hidden sm:inline">{etapa.nome}</span><span className="sm:hidden">{i + 1}</span></li>;
         })}</ol>
       </section>
+
+      {n.naoContatar && <section className="caixa mb-6 flex flex-wrap items-center gap-4 p-4" role="alert">
+        <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-erro">Este contato pediu para não receber mensagens.</p><p className="mt-1 text-[13px] text-tinta-3">Todos os envios estão bloqueados. Só remova o bloqueio se houver novo consentimento.</p></div>
+        <Form acao={autorizarNovoContato.bind(null, n.id)} className="shrink-0"><Confirmar className="btn btn-linha btn-sm" texto="Confirmar autorização? Clique de novo">Autorizar novo contato</Confirmar></Form>
+      </section>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
