@@ -3,7 +3,57 @@
 import type { Resultado } from "@/backend/application/result";
 import type { ResultadoBusca } from "@/backend/application/operationActions";
 import type { Lugar } from "@/backend/integrations/search";
+import { lerNdjson } from "@/backend/integrations/ndjson";
 import { chamarAcao, chamarAcaoSemRetorno, chamarAcaoSemRetornoLocal } from "@/services/actionTransport";
+
+export type BuscaProgressivaEvento =
+  | { tipo: "status"; mensagem: string }
+  | { tipo: "lead"; lugar: Lugar & { jaTem: boolean; negocioId: string | null }; encontrados: number; alvo: number; candidatosVerificados: number }
+  | { tipo: "progresso"; encontrados: number; alvo: number; candidatosVerificados: number }
+  | { tipo: "fim"; lugaresEncontrados: number; parcial: boolean; candidatosVerificados: number; motivoParcial?: string };
+
+export async function buscarNoGoogleMapsProgressivo(
+  formulario: FormData,
+  aoEvento: (evento: BuscaProgressivaEvento) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const modo = String(formulario.get("modo") ?? "tipo");
+  const termo = String(formulario.get("termo") ?? "").trim();
+  const cidade = String(formulario.get("cidade") ?? "").trim();
+  const corpo = {
+    ...(modo === "nome" ? { nome: termo } : { tipo: termo }),
+    cidade,
+    limite: Math.min(20, Math.max(1, Number(formulario.get("limite")) || 5)),
+    semSite: modo !== "nome" && formulario.get("semSite") === "1",
+  };
+  const resposta = await fetch("/api/v1/busca", {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { accept: "application/x-ndjson", "content-type": "application/json" },
+    body: JSON.stringify(corpo),
+    signal,
+  });
+
+  if (!resposta.ok) {
+    const dados = await resposta.json().catch(() => null) as { mensagem?: string } | null;
+    throw new Error(dados?.mensagem ?? "Não foi possível iniciar a busca. Tente novamente.");
+  }
+  if (!resposta.body) throw new Error("A busca terminou sem enviar os resultados.");
+
+  let terminou = false;
+  try {
+    await lerNdjson<Record<string, unknown>>(resposta.body, (evento) => {
+    if (evento.tipo === "erro") throw new Error(typeof evento.mensagem === "string" ? evento.mensagem : "A busca foi interrompida. Tente novamente.");
+    if (evento.tipo === "fim") terminou = true;
+    aoEvento(evento as BuscaProgressivaEvento);
+    });
+  } catch (erro) {
+    if (erro instanceof SyntaxError) throw new Error("A busca enviou um resultado inválido.");
+    throw erro;
+  }
+  if (!terminou) throw new Error("A conexão foi encerrada antes da busca terminar. Os leads que já chegaram continuam na tela.");
+}
 
 export function buscarNoGoogleMaps(estado: ResultadoBusca, formulario: FormData): Promise<ResultadoBusca> {
   return chamarAcao<ResultadoBusca>("buscarNoGoogleMaps", estado, formulario);

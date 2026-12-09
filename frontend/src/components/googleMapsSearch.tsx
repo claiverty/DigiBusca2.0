@@ -2,18 +2,16 @@
 
 import { Check, Globe, MapPin, Phone, Search, Star } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
+import { useState, useTransition, type FormEvent } from "react";
 
-import { adicionarLugar, buscarNoGoogleMaps } from "@/services/operations";
+import { adicionarLugar, buscarNoGoogleMapsProgressivo, type BuscaProgressivaEvento } from "@/services/operations";
 import { CampoCidade } from "@/components/cityField";
 import { Mascote } from "@/components/mascot";
 import type { Lugar } from "@/backend/integrations/search";
 
 const SUGESTOES = ["barbearia", "clínica de estética", "pet shop", "dentista", "advogado", "nutricionista", "academia", "restaurante"];
 
-function Buscar() {
-  const { pending } = useFormStatus();
+function Buscar({ pending }: { pending: boolean }) {
   return (
     <button type="submit" disabled={pending} className="btn btn-acao btn-lg h-12 shrink-0 px-6">
       <Search className="h-4 w-4" />
@@ -22,36 +20,109 @@ function Buscar() {
   );
 }
 
-function Carregando({ alvo, semSite }: { alvo: number; semSite: boolean }) {
-  const { pending } = useFormStatus();
-  if (!pending) return null;
+function Carregando({
+  rodando,
+  alvo,
+  semSite,
+  encontrados,
+  candidatosVerificados,
+}: {
+  rodando: boolean;
+  alvo: number;
+  semSite: boolean;
+  encontrados: number;
+  candidatosVerificados: number;
+}) {
+  if (!rodando) return null;
   return (
     <div className="entra mt-8" aria-live="polite">
       <div className="caixa flex items-center gap-5 p-5">
-        <Mascote tamanho={88} />
+        <Mascote tamanho={encontrados ? 56 : 88} />
         <div>
-          <p className="display text-[18px]">Buscando no Google Maps…</p>
-          <p className="mt-1 text-[14px] text-tinta-3">Vou conferir os resultados carregados, um por um, e continuar rolando o Maps até encontrar {alvo} {semSite ? "leads sem site" : alvo === 1 ? "lead" : "leads"}. Se a lista acabar antes, mostro quantos encontrei e o motivo.</p>
+          <p className="display text-[18px]">Buscando no Google Maps… {encontrados > 0 && `${encontrados}/${alvo} encontrados`}</p>
+          <p className="mt-1 text-[14px] text-tinta-3">
+            {candidatosVerificados > 0 ? `Já conferi ${candidatosVerificados} lugares. ` : ""}
+            {encontrados > 0 ? "Os leads aparecem aqui conforme são encontrados." : `Vou conferir os resultados um por um até encontrar ${alvo} ${semSite ? "leads sem site" : alvo === 1 ? "lead" : "leads"}.`}
+          </p>
         </div>
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {encontrados === 0 && <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <div key={i} className="caixa h-[200px] animate-pulse bg-rebaixo/60" style={{ animationDelay: `${i * 150}ms` }} />
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
 
 export function BuscaGoogleMaps() {
-  const [estado, buscar] = useActionState(buscarNoGoogleMaps, null);
   const [modo, setModo] = useState<"tipo" | "nome">("tipo");
   const [cidade, setCidade] = useState("");
   const [termo, setTermo] = useState("");
   const [limite, setLimite] = useState("5");
   const [semSite, setSemSite] = useState(false);
+  const [rodando, setRodando] = useState(false);
+  const [lugares, setLugares] = useState<(Lugar & { jaTem: boolean; negocioId: string | null })[]>([]);
+  const [mensagem, setMensagem] = useState("");
+  const [alvoAtual, setAlvoAtual] = useState(5);
+  const [semSiteAtual, setSemSiteAtual] = useState(false);
+  const [cidadeDosResultados, setCidadeDosResultados] = useState("");
+  const [candidatosVerificados, setCandidatosVerificados] = useState(0);
+
+  async function executarBusca(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (rodando) return;
+    const formulario = new FormData(event.currentTarget);
+    const alvo = modo === "nome" ? 1 : Number(limite);
+    const somenteSemSite = semSite && modo === "tipo";
+    setLugares([]);
+    setMensagem("");
+    setCandidatosVerificados(0);
+    setAlvoAtual(alvo);
+    setSemSiteAtual(somenteSemSite);
+    setCidadeDosResultados(cidade);
+    setRodando(true);
+
+    const receber = (evento: BuscaProgressivaEvento) => {
+      if (evento.tipo === "lead") {
+        setLugares((atuais) => {
+          const chave = evento.lugar.placeId ?? evento.lugar.nome;
+          const indice = atuais.findIndex((lugar) => (lugar.placeId ?? lugar.nome) === chave);
+          if (indice < 0) return [...atuais, evento.lugar];
+          return atuais.map((lugar, i) => i === indice ? evento.lugar : lugar);
+        });
+        setCandidatosVerificados(evento.candidatosVerificados);
+      } else if (evento.tipo === "progresso") {
+        setCandidatosVerificados(evento.candidatosVerificados);
+      } else if (evento.tipo === "fim") {
+        setCandidatosVerificados(evento.candidatosVerificados);
+        if (evento.parcial) {
+          const razao = evento.motivoParcial === "fim_da_lista"
+            ? "A lista do Maps terminou."
+            : evento.motivoParcial === "lista_sem_novos"
+              ? "O Maps parou de carregar lugares novos."
+              : evento.motivoParcial === "limite_tempo"
+                ? "A busca atingiu o limite de tempo."
+                : "A lista não trouxe candidatos suficientes.";
+          setMensagem(`Encontrei ${evento.lugaresEncontrados} de ${alvo} pedidos após conferir ${evento.candidatosVerificados} lugares. ${razao}`);
+        } else if (evento.lugaresEncontrados === 0) {
+          setMensagem("Não apareceram resultados para esse termo e cidade. Tente um termo mais amplo.");
+        }
+      }
+    };
+
+    try {
+      await buscarNoGoogleMapsProgressivo(formulario, receber);
+    } catch (erro) {
+      setMensagem(erro instanceof Error ? erro.message : "A busca foi interrompida. Tente novamente.");
+    } finally {
+      setRodando(false);
+    }
+  }
+
   return (
-    <form action={buscar}>
+    <form onSubmit={executarBusca}>
+      <fieldset disabled={rodando} className="m-0 min-w-0 border-0 p-0">
       <div className="caixa p-2">
         <input type="hidden" name="modo" value={modo} />
         <input type="hidden" name="limite" value={limite} />
@@ -66,7 +137,7 @@ export function BuscaGoogleMaps() {
             <MapPin className="h-5 w-5 shrink-0 text-tinta-3" />
             <CampoCidade valor={cidade} aoMudar={setCidade} required placeholder="Cidade (todas do Brasil)" className="h-12 w-full bg-transparent text-[16px] outline-none placeholder:text-tinta-3" />
           </label>
-          <Buscar />
+          <Buscar pending={rodando} />
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -108,7 +179,7 @@ export function BuscaGoogleMaps() {
           </div>
         )}
       </div>
-      {!estado?.lugares?.length && (
+      {!lugares.length && !rodando && (
         <div className="mt-6 flex flex-wrap gap-2">
           {SUGESTOES.map((s) => (
             <button key={s} type="button" onClick={() => setTermo(s)} className="rounded-full border border-dashed border-linha-forte px-3.5 py-1.5 text-[13px] text-tinta-2 hover:border-acao hover:text-acao">
@@ -117,16 +188,17 @@ export function BuscaGoogleMaps() {
           ))}
         </div>
       )}
-      {estado?.mensagem && <p className={`mt-5 text-[14px] ${estado.ok ? "text-tinta-2" : "text-erro"}`}>{estado.mensagem}</p>}
-      <Carregando alvo={modo === "nome" ? 1 : Number(limite)} semSite={semSite && modo === "tipo"} />
-      {estado?.lugares && estado.lugares.length > 0 && (
+      </fieldset>
+      {mensagem && <p className={`mt-5 text-[14px] ${lugares.length ? "text-tinta-2" : "text-erro"}`} role="status">{mensagem}</p>}
+      <Carregando rodando={rodando} alvo={alvoAtual} semSite={semSiteAtual} encontrados={lugares.length} candidatosVerificados={candidatosVerificados} />
+      {lugares.length > 0 && (
         <>
           <p className="mb-4 mt-10 text-[14px] text-tinta-3">
-            <b className="font-semibold text-tinta">{estado.lugares.length}</b> {estado.lugares.length === 1 ? "lugar encontrado" : "lugares encontrados"} · {estado.lugares.filter((l) => !l.site).length} sem site
+            <b className="font-semibold text-tinta">{lugares.length}</b> {lugares.length === 1 ? "lugar encontrado" : "lugares encontrados"} · {lugares.filter((l) => !l.site).length} sem site
           </p>
           <ul className="escalonado grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {estado.lugares.map((l) => (
-              <Cartao key={l.placeId ?? l.nome} lugar={l} cidade={cidade} />
+            {lugares.map((l) => (
+              <Cartao key={l.placeId ?? l.nome} lugar={l} cidade={cidadeDosResultados} />
             ))}
           </ul>
         </>

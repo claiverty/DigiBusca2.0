@@ -29,6 +29,18 @@ function caminho(req: NextApiRequest): string {
   return new URL(req.url ?? "/", "http://localhost").pathname.replace(/\/+$/, "") || "/";
 }
 
+function aguardarEscoamento(res: NextApiResponse): Promise<void> {
+  return new Promise((resolve) => {
+    const limpar = () => {
+      res.off("drain", limpar);
+      res.off("close", limpar);
+      resolve();
+    };
+    res.once("drain", limpar);
+    res.once("close", limpar);
+  });
+}
+
 function criarRequestWeb(req: NextApiRequest): Request {
   const host = primeiro(req.headers["x-forwarded-host"]) ?? primeiro(req.headers.host) ?? "localhost";
   const proto = primeiro(req.headers["x-forwarded-proto"]);
@@ -60,6 +72,25 @@ async function enviarResposta(resposta: Response, res: NextApiResponse, semCorpo
   res.status(resposta.status);
   if (semCorpo || resposta.status === 204 || resposta.status === 304) {
     res.end();
+    return;
+  }
+  if (resposta.headers.get("content-type")?.includes("application/x-ndjson") && resposta.body) {
+    res.status(resposta.status);
+    const leitor = resposta.body.getReader();
+    const aoFechar = () => { void leitor.cancel().catch(() => undefined); };
+    res.on("close", aoFechar);
+    try {
+      while (true) {
+        const { done, value } = await leitor.read();
+        if (done) break;
+        if (!res.write(Buffer.from(value))) await aguardarEscoamento(res);
+        if (res.destroyed) break;
+      }
+    } finally {
+      res.off("close", aoFechar);
+      leitor.releaseLock();
+      if (!res.destroyed && !res.writableEnded) res.end();
+    }
     return;
   }
   res.send(Buffer.from(await resposta.arrayBuffer()));
