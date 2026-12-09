@@ -26,7 +26,7 @@ async function waitForOutcome(page: Page, timeout = 25_000): Promise<"place" | "
   while (Date.now() < deadline) {
     if (page.url().includes("/maps/place/") && await page.locator("h1").first().isVisible().catch(() => false)) return "place";
     const feed = await findResultsFeed(page);
-    if (feed && await getResultCards(page, feed).count()) return "list";
+    if (await getResultCards(page, feed).count()) return "list";
     const text = await page.locator("body").innerText({ timeout: 2_000 }).catch(() => "");
     if (NOT_FOUND.test(text)) return "empty";
     await page.waitForTimeout(500);
@@ -96,7 +96,8 @@ export async function collectPlaces(input: CollectInput): Promise<MapsLead[]> {
     for (const url of links) {
       if (leads.length >= input.target || input.isCancelled()) break;
       await pause(page, 800, 2_000);
-      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => undefined);
+      const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15_000 }).catch(() => null);
+      if (!response) continue;
       if (input.isCancelled()) break;
       await checkBlocked(page);
       const lead = await readPlace(page, input, url);
