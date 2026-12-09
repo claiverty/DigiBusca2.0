@@ -4,7 +4,7 @@ import { db } from "@/backend/data/database";
 import { checarTexto, type Violacao } from "@/backend/application/blacklist";
 import { avancarEtapa, moverEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/media";
-import { classificarRecusa, inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica, respostaAutomaticaInterativa } from "@/backend/domain/conversationRules";
+import { classificarRecusa, inicioDoDia, mensagemAgradecimentoRecusa, pareceAutomatica, pedidoExplicito, respostaAutomatica, respostaAutomaticaInterativa } from "@/backend/domain/conversationRules";
 import { mesmoNumero, variantes } from "@/backend/domain/phone";
 import { ErroVoz, falar, transcrever } from "@/backend/integrations/voice";
 import { whatsapp, type Recebida } from "@/backend/integrations/whatsApp";
@@ -51,7 +51,7 @@ export const prospeccoesIniciadasHoje = () => db.negocio.count({ where: { prospe
 
 type Alvo = { whatsapp: string | null; semWhatsapp: boolean; conversaPausada: boolean; naoContatar: boolean; etapa: string; prospeccaoEmAndamento?: boolean };
 
-async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boolean, respostaEntrante = false): Promise<EnvioBloqueado | null> {
+async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boolean, respostaEntrante = false, respostaRecusa = false): Promise<EnvioBloqueado | null> {
   const { lerTravas, dentroDoHorario } = await import("@/backend/application/guards");
   const t = await lerTravas();
   if (n.naoContatar) return new EnvioBloqueado("nao_contatar", "Este contato pediu para não receber mensagens. O envio está bloqueado até você autorizar novamente na ficha.");
@@ -59,7 +59,7 @@ async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boo
   // ativa. Uma resposta a uma mensagem recebida pode atender a pessoa 24/7.
   if (c.pausado && !manual && !respostaEntrante) return new EnvioBloqueado("pausado", "A conversa automática está pausada. Ligue em Conversas → Travas.");
   if (n.conversaPausada) return new EnvioBloqueado("conversa_parada", "A conversa com este negócio está parada (pediu para parar, pediu uma pessoa ou foi parada à mão).");
-  if (n.etapa === "DESCARTADO") return new EnvioBloqueado("descartado", "Negócio descartado. Volte a etapa para conversar.");
+  if (n.etapa === "DESCARTADO" && !respostaRecusa) return new EnvioBloqueado("descartado", "Negócio descartado. Volte a etapa para conversar.");
   if (!n.whatsapp || n.semWhatsapp) return new EnvioBloqueado("sem_whatsapp", "Este negócio não tem WhatsApp.");
   if (c.somenteTeste && !respostaEntrante && !mesmoNumero(n.whatsapp, c.numerosTeste)) return new EnvioBloqueado("modo_teste", "Modo teste ligado: só envia para os números de teste.");
   if (!manual && !respostaEntrante && !dentroDoHorario(t.horario)) return new EnvioBloqueado("fora_do_horario", `Fora do horário de envio (${t.horario.inicio} às ${t.horario.fim}). Mude em Travas.`);
@@ -96,6 +96,8 @@ export type OpcoesEnvio = {
   manual?: boolean;
   /** Resposta solicitada por mensagem recebida: não usa as travas de prospecção ativa. */
   respostaEntrante?: boolean;
+  /** Permite enviar a cortesia da recusa sem reabrir a conversa descartada. */
+  respostaRecusa?: boolean;
   /** Vira nota de voz com a Voz ligada em Conexões (o texto fica como transcrição). */
   emAudio?: boolean;
   /** Escrita pela IA: aparece marcada e conta os tokens. */
@@ -144,8 +146,8 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   const [c, n] = await Promise.all([configConversa(), carregar(negocioId)]);
   if (!n) throw new EnvioBloqueado("nao_encontrado", "Negócio não encontrado.");
   if (n.prospeccaoEmAndamento && !opcoes.prospeccaoInicial) throw new EnvioBloqueado("prospeccao_em_andamento", "A primeira mensagem está em andamento. Confira a conversa antes de enviar outra.");
-  const primeira = n._count.eventos === 0;
-  const b = await travas(c, n, primeira, manual, !!opcoes.respostaEntrante);
+  const primeira = n._count.eventos === 0 && !opcoes.respostaEntrante;
+  const b = await travas(c, n, primeira, manual, !!opcoes.respostaEntrante, !!opcoes.respostaRecusa);
   if (b) throw b;
 
   const transcricaoAudio = await verificarSaida(texto, opcoes.audioPronto, negocioId);
@@ -280,7 +282,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   const n = await db.negocio.findFirst({
     where: { OR: [{ whatsappJid: m.destino }, ...(vs.length ? [{ whatsapp: { in: vs } }] : [])] },
     orderBy: { criadoEm: "asc" },
-    select: { id: true, whatsappJid: true, etapa: true, naoContatar: true },
+    select: { id: true, whatsappJid: true, etapa: true, naoContatar: true, conversaPausada: true },
   });
   const quando = Number.isFinite(m.em.getTime()) && m.em.getTime() <= Date.now() ? m.em : new Date();
 
@@ -361,6 +363,26 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   if (podeResponder && !pedido) {
     const { agendarResposta } = await import("@/backend/application/aiAgent");
     agendarResposta(n.id, evento.id, !!audio);
+  }
+  const cortesia = mensagemAgradecimentoRecusa(recusa);
+  if (cortesia && !n.naoContatar && !n.conversaPausada) {
+    const jaAgradeceu = await db.evento.findFirst({
+      where: { negocioId: n.id, tipo: "MENSAGEM_ENVIADA", agente: "CONVERSA", texto: cortesia },
+      select: { id: true },
+    });
+    if (!jaAgradeceu) {
+      try {
+        await enviarMensagem(n.id, cortesia, { agente: "CONVERSA" }, { respostaEntrante: true, respostaRecusa: true });
+      } catch (falha) {
+        console.error("[conversa] cortesia da recusa não enviada:", falha instanceof Error ? falha.message : falha);
+        await registrarEvento({
+          negocioId: n.id,
+          agente: "CONVERSA",
+          tipo: "NOTA",
+          texto: "A recusa foi registrada, mas não foi possível enviar a mensagem de cortesia. Confira a conexão do WhatsApp antes de responder manualmente.",
+        });
+      }
+    }
   }
   return "gravada";
 }
