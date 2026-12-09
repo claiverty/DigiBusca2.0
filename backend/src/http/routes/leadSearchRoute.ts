@@ -12,16 +12,22 @@ export const POST = rota(async (req, quem) => {
   if (!d.tipo && !d.nome) throw new ErroApi(400, "parametros_invalidos", "Mande tipo (vários lugares) ou nome (um negócio).");
   let lugares;
   let parcial = false;
+  let candidatosVerificados: number | undefined;
+  let motivoParcial: string | undefined;
   try {
     if (d.nome) {
       const resultado = await buscarPorNome(d.nome, d.cidade);
       lugares = resultado.lugares;
       parcial = resultado.parcial;
+      candidatosVerificados = resultado.candidatosVerificados;
+      motivoParcial = resultado.motivoParcial;
     } else {
-      const ja = await db.negocio.findMany({ where: { placeId: { not: null }, cidade: d.cidade }, select: { placeId: true }, take: 20, orderBy: { criadoEm: "desc" } });
-      const resultado = await buscarPorTipo(d.tipo!, d.cidade, d.semSite ? Math.min(20, d.limite * 3) : d.limite, ja.map((x) => x.placeId!));
+      const ja = await db.negocio.findMany({ where: { placeId: { not: null }, cidade: d.cidade }, select: { placeId: true }, take: 2_000, orderBy: { criadoEm: "desc" } });
+      const resultado = await buscarPorTipo(d.tipo!, d.cidade, d.limite, ja.map((x) => x.placeId!), d.semSite);
       lugares = resultado.lugares;
       parcial = resultado.parcial;
+      candidatosVerificados = resultado.candidatosVerificados;
+      motivoParcial = resultado.motivoParcial;
     }
   } catch (e) {
     if (e instanceof BuscaErro) throw new ErroApi(e.status, e.motivo, e.message);
@@ -39,5 +45,12 @@ export const POST = rota(async (req, quem) => {
     if (r.novo) await registrarEvento({ negocioId: r.negocio.id, ...autor, tipo: "BUSCA", texto: `Achado no Maps buscando "${d.tipo ?? d.nome}" em ${d.cidade}` });
     saida.push({ ...l, negocioId: r.negocio.id, novo: r.novo });
   }
-  return ok({ lugares: saida, parcial, mensagem: parcial ? "Busca parcial: o limite de tempo chegou; estes são os lugares encontrados até agora." : undefined });
+  return ok({
+    lugares: saida,
+    parcial,
+    alvo: d.nome ? 1 : d.limite,
+    candidatosVerificados,
+    motivoParcial,
+    mensagem: parcial ? `Encontrei ${saida.length} de ${d.nome ? 1 : d.limite} pedidos após verificar ${candidatosVerificados ?? 0} candidatos.` : undefined,
+  });
 });

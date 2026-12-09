@@ -14,7 +14,12 @@ export type Lugar = {
   categoria: string | null;
 };
 
-export type RespostaBuscaMaps = { lugares: Lugar[]; parcial: boolean };
+export type RespostaBuscaMaps = {
+  lugares: Lugar[];
+  parcial: boolean;
+  candidatosVerificados?: number;
+  motivoParcial?: "fim_da_lista" | "lista_sem_novos" | "limite_tempo" | "sem_resultados";
+};
 
 export class BuscaErro extends Error {
   constructor(
@@ -31,6 +36,7 @@ const EXPLICA: Record<string, string> = {
   acao_manual: "O Google Maps pediu uma ação manual na janela do serviço Busca.",
   limite_por_hora: "O limite de buscas por hora do serviço Busca foi atingido. Espere um pouco.",
   timeout: "A busca demorou demais. Tente de novo.",
+  resultados_nao_carregaram: "O Google Maps não terminou de carregar os resultados. Tente novamente.",
   nao_autorizado: "Token da Busca incorreto. Confira em Conexões → Busca.",
 };
 
@@ -45,26 +51,38 @@ async function chamar(caminho: string, corpo: unknown): Promise<RespostaBuscaMap
       method: "POST",
       headers: { "content-type": "application/json", "x-busca-token": token },
       body: JSON.stringify(corpo),
-      signal: AbortSignal.timeout(150_000),
+      signal: AbortSignal.timeout(240_000),
       cache: "no-store",
     });
   } catch {
     throw new BuscaErro("fora_do_ar", `O serviço Busca não respondeu em ${base}. Ele está rodando? (npm run tudo, ou npm start em servicos/busca)`, 503);
   }
-  const dados = (await r.json().catch(() => ({}))) as { lugares?: Lugar[]; motivo?: string; detalhe?: string; parcial?: boolean };
+  const dados = (await r.json().catch(() => ({}))) as {
+    lugares?: Lugar[];
+    motivo?: string;
+    detalhe?: string;
+    parcial?: boolean;
+    candidatosVerificados?: number;
+    motivoParcial?: RespostaBuscaMaps["motivoParcial"];
+  };
   if (!r.ok) {
     const motivo = dados.motivo ?? `http_${r.status}`;
     throw new BuscaErro(motivo, EXPLICA[motivo] ?? dados.detalhe ?? `O serviço Busca respondeu ${r.status}.`, r.status === 429 ? 429 : 502);
   }
-  return { lugares: dados.lugares ?? [], parcial: dados.parcial === true };
+  return {
+    lugares: dados.lugares ?? [],
+    parcial: dados.parcial === true,
+    candidatosVerificados: dados.candidatosVerificados,
+    motivoParcial: dados.motivoParcial,
+  };
 }
 
 /** Um negócio pelo nome (ex.: "Marcenaria Tavares", "Campinas"). */
 export const buscarPorNome = (nome: string, cidade: string) => chamar("/buscar", { nome, cidade });
 
 /** Vários negócios de um tipo numa cidade, pulando os que já estão na esteira. */
-export const buscarPorTipo = (tipo: string, cidade: string, limite: number, excluir: string[] = []) =>
-  chamar("/vizinhos", { tipo, cidade, limite, excluir: excluir.slice(0, 20) });
+export const buscarPorTipo = (tipo: string, cidade: string, limite: number, excluir: string[] = [], semSite = false) =>
+  chamar("/vizinhos", { tipo, cidade, limite, semSite, excluir: excluir.slice(0, 2_000) });
 
 export async function testarBusca(url: string, token: string) {
   try {

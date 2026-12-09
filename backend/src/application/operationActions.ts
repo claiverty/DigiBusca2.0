@@ -20,10 +20,18 @@ const eu = async () => {
 };
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const falha = (e: unknown): Resultado => ({ ok: false, mensagem: e instanceof Error ? e.message : String(e) });
+type MotivoParcialBusca = "fim_da_lista" | "lista_sem_novos" | "limite_tempo" | "sem_resultados";
 
 // ------------------------------------------------------------ Busca no Google Maps
 
-export type ResultadoBusca = { ok: boolean; mensagem?: string; lugares?: (Lugar & { jaTem: boolean })[] } | null;
+export type ResultadoBusca = {
+  ok: boolean;
+  mensagem?: string;
+  lugares?: (Lugar & { jaTem: boolean })[];
+  alvo?: number;
+  candidatosVerificados?: number;
+  motivoParcial?: MotivoParcialBusca;
+} | null;
 
 export async function buscarNoGoogleMaps(_: ResultadoBusca, f: FormData): Promise<ResultadoBusca> {
   await exigirUsuario();
@@ -34,34 +42,46 @@ export async function buscarNoGoogleMaps(_: ResultadoBusca, f: FormData): Promis
   try {
     let lugares: Lugar[];
     let parcial = false;
+    let candidatosVerificados: number | undefined;
+    let motivoParcial: MotivoParcialBusca | undefined;
     const semSite = f.get("semSite") === "1";
     const limite = Math.min(20, Math.max(1, Number(texto(f, "limite")) || 5));
     if (modo === "nome") {
       const resultado = await buscarPorNome(termo, cidade);
       lugares = resultado.lugares;
       parcial = resultado.parcial;
+      candidatosVerificados = resultado.candidatosVerificados;
+      motivoParcial = resultado.motivoParcial;
     } else {
-      const ja = await db.negocio.findMany({ where: { placeId: { not: null }, cidade }, select: { placeId: true }, take: 20, orderBy: { criadoEm: "desc" } });
-      // Só sem site: pede mais ao Maps e filtra (a maioria dos negócios tem site).
-      const resultado = await buscarPorTipo(termo, cidade, semSite ? Math.min(20, limite * 3) : limite, ja.map((x) => x.placeId!));
+      const ja = await db.negocio.findMany({ where: { placeId: { not: null }, cidade }, select: { placeId: true }, take: 2_000, orderBy: { criadoEm: "desc" } });
+      const resultado = await buscarPorTipo(termo, cidade, limite, ja.map((x) => x.placeId!), semSite);
       lugares = resultado.lugares;
       parcial = resultado.parcial;
+      candidatosVerificados = resultado.candidatosVerificados;
+      motivoParcial = resultado.motivoParcial;
     }
-    const total = lugares.length;
     if (semSite) lugares = lugares.filter((l) => !l.site).slice(0, limite);
-    if (semSite && !lugares.length) {
-      return {
-        ok: true,
-        mensagem: parcial
-          ? "A busca atingiu o limite de tempo antes de encontrar um lugar sem site. Tente uma cidade menor ou uma busca mais específica."
-          : `Os ${total} lugares encontrados já têm site. Tente outra cidade ou outro termo.`,
-      };
-    }
     const ids = lugares.map((l) => l.placeId).filter(Boolean) as string[];
     const existentes = new Set(ids.length ? (await db.negocio.findMany({ where: { placeId: { in: ids } }, select: { placeId: true } })).map((x) => x.placeId) : []);
+    const motivo = motivoParcial === "fim_da_lista"
+      ? "A lista de resultados terminou."
+      : motivoParcial === "lista_sem_novos"
+        ? "O Maps parou de carregar novos candidatos."
+        : motivoParcial === "limite_tempo"
+          ? "A Busca atingiu o limite de tempo."
+          : motivoParcial === "sem_resultados"
+            ? "O Maps não mostrou resultados para esse termo e cidade."
+            : "A coleta foi interrompida antes de completar a meta.";
+    const alvo = modo === "nome" ? 1 : limite;
+    const mensagem = parcial
+      ? `Encontrei ${lugares.length} de ${alvo} pedidos após verificar ${candidatosVerificados ?? 0} candidatos. ${motivo} Tente outro termo ou uma área maior.`
+      : undefined;
     return {
       ok: true,
-      mensagem: parcial ? "Busca parcial: o limite de tempo chegou; estes são os lugares encontrados até agora." : lugares.length ? undefined : "Nada encontrado. Tente outro termo ou cidade.",
+      mensagem: mensagem ?? (!lugares.length ? "Não apareceram resultados para esse termo e cidade. Tente um termo mais amplo." : undefined),
+      alvo,
+      candidatosVerificados,
+      motivoParcial,
       lugares: lugares.map((l) => ({ ...l, jaTem: !!l.placeId && existentes.has(l.placeId) })),
     };
   } catch (e) {
