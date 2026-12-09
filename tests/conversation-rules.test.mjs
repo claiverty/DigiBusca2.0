@@ -37,7 +37,15 @@ test("pedido explícito para parar fica bloqueado, sem confundir recusa comercia
   assert.equal(classificarRecusa("Não temos interesse em receber novas mensagens"), "nao_contatar");
   assert.equal(pedidoExplicito("Não quero"), null);
   assert.equal(pedidoExplicito("Não quero falar com atendente"), null);
+  assert.equal(pedidoExplicito("Não quero falar com alguém"), null);
   assert.equal(pedidoExplicito("Quero falar com uma pessoa"), "humano");
+  assert.equal(pedidoExplicito("Posso falar com alguém da DigiUP?"), "humano");
+  assert.equal(pedidoExplicito("Me passe para um atendente, por favor"), "humano");
+  const encaminhamentoDoLead = "Olá Christian! Aqui nós focamos na consultoria de treino online do Lucas Rezende, mas agradeço muito pelo contato sobre a DigiUP. Vou te direcionar para o atendimento humano para que possam verificar essa parte de presença digital, um momento por favor!";
+  assert.equal(classificarRecusa(encaminhamentoDoLead), null);
+  assert.equal(pedidoExplicito(encaminhamentoDoLead), null);
+  assert.equal(pedidoExplicito("Vou te direcionar para o atendimento humano para que possam verificar essa parte de presença digital"), null);
+  assert.equal(pedidoExplicito("Vou te encaminhar para falar com a pessoa que cuida dessa parte"), null);
 });
 
 test("uma resposta humana curta não é ignorada só por chegar rápido", () => {
