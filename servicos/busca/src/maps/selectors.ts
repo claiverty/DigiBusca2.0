@@ -1,10 +1,18 @@
 import type { Page, Locator } from "playwright";
 
 export async function findResultsFeed(page: Page): Promise<Locator | null> {
-  const semantic = page.getByRole("feed");
-  if (await semantic.count()) return semantic.first();
-  const labelled = page.locator('[role="feed"][aria-label], div[aria-label*="Resultados" i], div[aria-label*="Results" i]');
-  return await labelled.count() ? labelled.first() : null;
+  const grupos = [
+    page.getByRole("feed"),
+    page.locator('[role="feed"][aria-label], div[aria-label*="Resultados" i], div[aria-label*="Results" i]'),
+  ];
+  for (const grupo of grupos) {
+    const quantidade = await grupo.count();
+    for (let indice = 0; indice < quantidade; indice++) {
+      const candidato = grupo.nth(indice);
+      if (await candidato.isVisible().catch(() => false)) return candidato;
+    }
+  }
+  return null;
 }
 
 export async function waitForResultsFeed(page: Page, timeout = 30000): Promise<Locator | null> {

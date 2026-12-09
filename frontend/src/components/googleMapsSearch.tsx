@@ -22,7 +22,7 @@ function Buscar() {
   );
 }
 
-function Carregando() {
+function Carregando({ alvo, semSite }: { alvo: number; semSite: boolean }) {
   const { pending } = useFormStatus();
   if (!pending) return null;
   return (
@@ -31,7 +31,7 @@ function Carregando() {
         <Mascote tamanho={88} />
         <div>
           <p className="display text-[18px]">Buscando no Google Maps…</p>
-          <p className="mt-1 text-[14px] text-tinta-3">A Busca percorre o Maps lugar por lugar e pode levar até 2 min em buscas maiores. Se atingir o limite, mostra os resultados encontrados até ali.</p>
+          <p className="mt-1 text-[14px] text-tinta-3">Vou conferir os resultados carregados, um por um, e continuar rolando o Maps até encontrar {alvo} {semSite ? "leads sem site" : alvo === 1 ? "lead" : "leads"}. Se a lista acabar antes, mostro quantos encontrei e o motivo.</p>
         </div>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -118,7 +118,7 @@ export function BuscaGoogleMaps() {
         </div>
       )}
       {estado?.mensagem && <p className={`mt-5 text-[14px] ${estado.ok ? "text-tinta-2" : "text-erro"}`}>{estado.mensagem}</p>}
-      <Carregando />
+      <Carregando alvo={modo === "nome" ? 1 : Number(limite)} semSite={semSite && modo === "tipo"} />
       {estado?.lugares && estado.lugares.length > 0 && (
         <>
           <p className="mb-4 mt-10 text-[14px] text-tinta-3">

@@ -6,7 +6,7 @@
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { collectPlaces } from "./collector";
+import { collectPlaces, MapsSearchLoadError } from "./collector";
 import { mapsBrowser } from "./maps/browserManager";
 import { MapsActionRequired, type MapsLead } from "./maps/types";
 
@@ -16,10 +16,10 @@ const HOST = process.env.BUSCA_HOST || "127.0.0.1";
 const PORT = Number(process.env.BUSCA_PORT) || 4310;
 const TOKEN = process.env.BUSCA_TOKEN || "";
 const SESSION_ID = "busca";
-const SEARCH_TIMEOUT_MS = 90_000;
+const SEARCH_TIMEOUT_MS = 180_000;
 const MAX_PER_HOUR = Number(process.env.BUSCA_LIMITE_HORA) || 20;
 const MAX_RESULTS = Math.min(20, Number(process.env.BUSCA_MAX_RESULTADOS) || 20);
-const MAX_BODY_BYTES = 10_000;
+const MAX_BODY_BYTES = 128_000;
 
 type Lugar = { placeId: string | null; nome: string; endereco: string | null; nota: number | null; totalAvaliacoes: number | null; site: string | null; telefone: string | null; linkMaps: string | null; categoria: string | null };
 
@@ -27,8 +27,9 @@ const buscarSchema = z.object({ nome: z.string().trim().min(2).max(150), cidade:
 const vizinhosSchema = z.object({
   tipo: z.string().trim().min(2).max(100),
   cidade: z.string().trim().min(2).max(150),
-  excluir: z.union([z.string().trim().max(500), z.array(z.string().trim().max(500)).max(20)]).optional(),
+  excluir: z.union([z.string().trim().max(500), z.array(z.string().trim().max(500)).max(2_000)]).optional(),
   limite: z.number().int().min(1).max(MAX_RESULTS).default(5),
+  semSite: z.boolean().default(false),
 });
 
 class HttpError extends Error {
@@ -60,7 +61,7 @@ function enqueue<T>(job: (isCancelled: () => boolean) => Promise<T>): Promise<T>
       const wait = lastFinishedAt + pauseMs - Date.now();
       if (wait > 0) await sleep(wait);
       let cancelled = false;
-      // Ao atingir o limite, para de abrir páginas e devolve o que já foi encontrado.
+      // Dá tempo para percorrer lotes de candidatos sem devolver zero por um corte prematuro.
       const timer = setTimeout(() => { cancelled = true; }, SEARCH_TIMEOUT_MS);
       const hardTimer = setTimeout(() => {
         cancelled = true;
@@ -79,13 +80,19 @@ function enqueue<T>(job: (isCancelled: () => boolean) => Promise<T>): Promise<T>
   });
 }
 
-async function runSearch(termo: string, cidade: string, target: number, isCancelled: () => boolean, excludedPlaceIds: readonly string[] = []) {
+async function runSearch(termo: string, cidade: string, target: number, isCancelled: () => boolean, excludedPlaceIds: readonly string[] = [], semSite = false) {
   try {
-    const lugares = await collectPlaces({ sessionId: SESSION_ID, termo, cidade, target, excludedPlaceIds, isCancelled });
-    return { lugares, parcial: isCancelled() };
+    const coleta = await collectPlaces({ sessionId: SESSION_ID, termo, cidade, target, semSite, excludedPlaceIds, isCancelled });
+    return {
+      lugares: coleta.leads,
+      parcial: !coleta.completa,
+      candidatosVerificados: coleta.candidatosVerificados,
+      motivoParcial: coleta.motivoParcial,
+    };
   }
   catch (error) {
     if (error instanceof MapsActionRequired) throw new HttpError(503, { motivo: /verificação humana/i.test(error.reason) ? "captcha" : "acao_manual", detalhe: error.reason });
+    if (error instanceof MapsSearchLoadError) throw new HttpError(504, { motivo: "resultados_nao_carregaram", detalhe: error.message });
     throw error;
   }
 }
@@ -129,18 +136,28 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (req.method === "POST" && url.pathname === "/buscar") {
     const { nome, cidade } = parse(buscarSchema, await readJson(req));
     takeRateSlot();
-    const resultado = await enqueue(isCancelled => runSearch(nome, cidade, Math.min(5, MAX_RESULTS), isCancelled));
-    return send(res, 200, { lugares: resultado.lugares.slice(0, 5).map(toLugar), parcial: resultado.parcial });
+    const resultado = await enqueue(isCancelled => runSearch(nome, cidade, 1, isCancelled));
+    return send(res, 200, {
+      lugares: resultado.lugares.slice(0, 1).map(toLugar),
+      parcial: resultado.parcial,
+      candidatosVerificados: resultado.candidatosVerificados,
+      motivoParcial: resultado.motivoParcial,
+    });
   }
 
   if (req.method === "POST" && url.pathname === "/vizinhos") {
-    const { tipo, cidade, excluir, limite } = parse(vizinhosSchema, await readJson(req));
+    const { tipo, cidade, excluir, limite, semSite } = parse(vizinhosSchema, await readJson(req));
     const excluded = new Set((Array.isArray(excluir) ? excluir : excluir ? [excluir] : []).filter(Boolean));
     takeRateSlot();
-    // Pula os placeIds conhecidos antes de abrir cada página de detalhes do Maps.
-    const resultado = await enqueue(isCancelled => runSearch(tipo, cidade, limite, isCancelled, [...excluded]));
+    // Busca mais candidatos até atingir o número de leads que passaram pelo filtro.
+    const resultado = await enqueue(isCancelled => runSearch(tipo, cidade, limite, isCancelled, [...excluded], semSite));
     const lugares = resultado.lugares.map(toLugar).filter(l => !(l.placeId && excluded.has(l.placeId)) && !(l.linkMaps && excluded.has(l.linkMaps))).slice(0, limite);
-    return send(res, 200, { lugares, parcial: resultado.parcial });
+    return send(res, 200, {
+      lugares,
+      parcial: resultado.parcial,
+      candidatosVerificados: resultado.candidatosVerificados,
+      motivoParcial: resultado.motivoParcial,
+    });
   }
 
   return send(res, 404, { motivo: "rota_inexistente" });
