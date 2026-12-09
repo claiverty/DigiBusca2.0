@@ -99,7 +99,13 @@ function cabecalho(valor: string | string[] | undefined): string | undefined {
 
 function origemDaRequisicao(req: NextApiRequest): string | null {
   try {
-    // O Host é o destino real desta requisição. X-Forwarded-Host pode vir do
+    // Atrás do Worker, Host identifica o backend, enquanto Origin identifica o painel.
+    const urlPublica = process.env.APP_URL?.trim();
+    if (urlPublica) {
+      const { origin, protocol } = new URL(urlPublica);
+      return protocol === "https:" || protocol === "http:" ? origin : null;
+    }
+    // Sem URL pública configurada, use o destino direto da requisição. X-Forwarded-Host pode vir do
     // cliente e não deve decidir qual Origin será aceita para ações com sessão.
     const host = cabecalho(req.headers.host);
     if (!host) return null;
