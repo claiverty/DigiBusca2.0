@@ -54,6 +54,36 @@ test("adaptador Supabase preserva consultas, relações, agregações e transaç
       texto: "mensagem do teste", porAgente: true, criadoEm: new Date(),
     } });
 
+    await db.evento.create({ data: {
+      id: `${prefixo}-resposta-a1`, negocioId: primeiro.id, agente: "teste", tipo: "RESPOSTA_RECEBIDA",
+      texto: "resposta humana", lidaEm: null,
+    } });
+    await db.evento.create({ data: {
+      id: `${prefixo}-resposta-a2`, negocioId: primeiro.id, agente: "teste", tipo: "RESPOSTA_RECEBIDA",
+      texto: "saudação automática", automatica: true, lidaEm: null,
+    } });
+    await db.evento.create({ data: {
+      id: `${prefixo}-resposta-b`, negocioId: segundo.id, agente: "teste", tipo: "RESPOSTA_RECEBIDA",
+      texto: "resposta já lida", lidaEm: new Date(),
+    } });
+
+    const contatosComRespostaNova = await db.evento.groupBy({
+      by: ["negocioId"],
+      where: { negocioId: { in: [primeiro.id, segundo.id] }, tipo: "RESPOSTA_RECEBIDA", lidaEm: null },
+      _count: { _all: true },
+    });
+    assert.equal(contatosComRespostaNova.length, 1);
+    assert.equal(contatosComRespostaNova[0].negocioId, primeiro.id);
+    assert.equal(contatosComRespostaNova[0]._count._all, 2);
+
+    await db.conversaAvulsa.create({ data: {
+      id: `${prefixo}-avulsa-nova`, jid: `${prefixo}-nova@s.whatsapp.net`, naoLidas: 2,
+    } });
+    await db.conversaAvulsa.create({ data: {
+      id: `${prefixo}-avulsa-lida`, jid: `${prefixo}-lida@s.whatsapp.net`, naoLidas: 0,
+    } });
+    assert.equal(await db.conversaAvulsa.count({ where: { id: { startsWith: prefixo }, naoLidas: { gt: 0 } } }), 1);
+
     const relacionados = await db.negocio.findUnique({
       where: { id: primeiro.id },
       include: { eventos: { where: { tipo: "TESTE" } }, _count: { select: { eventos: { where: { tipo: "TESTE" } } } } },
@@ -121,7 +151,7 @@ test("adaptador Supabase preserva consultas, relações, agregações e transaç
     await db.negocio.delete({ where: { id: primeiro.id } });
     assert.equal(await db.evento.findUnique({ where: { id: evento.id } }), null);
   } finally {
-    for (const modelo of ["evento", "previa", "cobranca", "mensagemAvulsa", "gasto", "negocio", "config"]) {
+    for (const modelo of ["evento", "previa", "cobranca", "mensagemAvulsa", "conversaAvulsa", "gasto", "negocio", "config"]) {
       if (modelo === "config") await db.config.deleteMany({ where: { chave: `${prefixo}-config` } });
       else await db[modelo].deleteMany({ where: { id: { startsWith: prefixo } } });
     }
