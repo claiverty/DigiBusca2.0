@@ -16,6 +16,7 @@ export const ordemEtapa = (e: string) => ETAPAS.findIndex((x) => x.id === e);
 export const MOTIVOS = [
   { id: "nao_respondeu", nome: "Não respondeu" },
   { id: "sem_interesse", nome: "Sem interesse" },
+  { id: "nao_contatar", nome: "Pediu para não receber mensagens" },
   { id: "sem_whatsapp", nome: "Sem WhatsApp" },
   { id: "fora_do_perfil", nome: "Fora do perfil" },
   { id: "outro", nome: "Outro" },

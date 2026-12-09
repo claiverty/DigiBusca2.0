@@ -2,16 +2,16 @@
 import { configConversa, salvarConversa, type ConfigConversa } from "@/backend/config/app";
 import { db } from "@/backend/data/database";
 import { checarTexto, type Violacao } from "@/backend/application/blacklist";
-import { avancarEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
+import { avancarEtapa, moverEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/media";
-import { inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica, respostaAutomaticaInterativa } from "@/backend/domain/conversationRules";
+import { classificarRecusa, inicioDoDia, pareceAutomatica, pedidoExplicito, respostaAutomatica, respostaAutomaticaInterativa } from "@/backend/domain/conversationRules";
 import { mesmoNumero, variantes } from "@/backend/domain/phone";
 import { ErroVoz, falar, transcrever } from "@/backend/integrations/voice";
 import { whatsapp, type Recebida } from "@/backend/integrations/whatsApp";
 
 /**
  * Conversa: o único caminho de envio. Toda mensagem passa pelas travas, na
- * ordem: pausado, conversa parada, descartado, sem WhatsApp, modo teste,
+ * ordem: não contatar, pausado, conversa parada, descartado, sem WhatsApp, modo teste,
  * limite diário, espaçamento entre primeiras mensagens, lista negra e conexão.
  */
 
@@ -19,12 +19,14 @@ export type Bloqueio =
   | "nao_encontrado"
   | "pausado"
   | "conversa_parada"
+  | "nao_contatar"
   | "descartado"
   | "sem_whatsapp"
   | "prospeccao_em_andamento"
   | "modo_teste"
   | "ia_indisponivel"
   | "limite_diario"
+  | "limite_prospeccao_diario"
   | "espacamento"
   | "lista_negra"
   | "sem_provedor"
@@ -44,12 +46,15 @@ export class EnvioBloqueado extends Error {
 }
 
 export const enviosDeHoje = () => db.evento.count({ where: { tipo: "MENSAGEM_ENVIADA", porAgente: true, criadoEm: { gte: inicioDoDia() } } });
+/** Contatos únicos que já receberam a primeira abordagem hoje. */
+export const prospeccoesIniciadasHoje = () => db.negocio.count({ where: { prospeccaoIniciadaEm: { gte: inicioDoDia() } } });
 
-type Alvo = { whatsapp: string | null; semWhatsapp: boolean; conversaPausada: boolean; etapa: string; prospeccaoEmAndamento?: boolean };
+type Alvo = { whatsapp: string | null; semWhatsapp: boolean; conversaPausada: boolean; naoContatar: boolean; etapa: string; prospeccaoEmAndamento?: boolean };
 
 async function travas(c: ConfigConversa, n: Alvo, primeira: boolean, manual: boolean, respostaEntrante = false): Promise<EnvioBloqueado | null> {
   const { lerTravas, dentroDoHorario } = await import("@/backend/application/guards");
   const t = await lerTravas();
+  if (n.naoContatar) return new EnvioBloqueado("nao_contatar", "Este contato pediu para não receber mensagens. O envio está bloqueado até você autorizar novamente na ficha.");
   // A pausa, o modo teste, o horário e o espaçamento controlam prospecção
   // ativa. Uma resposta a uma mensagem recebida pode atender a pessoa 24/7.
   if (c.pausado && !manual && !respostaEntrante) return new EnvioBloqueado("pausado", "A conversa automática está pausada. Ligue em Conversas → Travas.");
@@ -79,7 +84,7 @@ export async function situacaoEnvio(negocioId: string): Promise<SituacaoEnvio> {
 const carregar = (id: string) =>
   db.negocio.findUnique({
     where: { id },
-    select: { id: true, whatsapp: true, whatsappJid: true, semWhatsapp: true, conversaPausada: true, prospeccaoEmAndamento: true, etapa: true, _count: { select: { eventos: { where: { tipo: "MENSAGEM_ENVIADA" } } } } },
+    select: { id: true, whatsapp: true, whatsappJid: true, semWhatsapp: true, conversaPausada: true, naoContatar: true, prospeccaoEmAndamento: true, etapa: true, _count: { select: { eventos: { where: { tipo: "MENSAGEM_ENVIADA" } } } } },
   });
 
 /**
@@ -275,7 +280,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   const n = await db.negocio.findFirst({
     where: { OR: [{ whatsappJid: m.destino }, ...(vs.length ? [{ whatsapp: { in: vs } }] : [])] },
     orderBy: { criadoEm: "asc" },
-    select: { id: true, whatsappJid: true },
+    select: { id: true, whatsappJid: true, etapa: true, naoContatar: true },
   });
   const quando = Number.isFinite(m.em.getTime()) && m.em.getTime() <= Date.now() ? m.em : new Date();
 
@@ -305,18 +310,49 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   }
 
   const automatica = !audio && respostaAutomatica(texto);
-  const podeResponder = !automatica || (!audio && respostaAutomaticaInterativa(texto));
+  const recusa = automatica ? null : classificarRecusa(texto);
+  const podeResponder = (!automatica || (!audio && respostaAutomaticaInterativa(texto))) && !recusa && !n.naoContatar;
   const pedido = automatica ? null : pedidoExplicito(texto);
 
   const evento = await db.$transaction(async (tx) => {
     const e = await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA", texto: audio ? (audio.transcricao ?? "[áudio]") : m.texto, externoId: m.id, automatica, criadoEm: quando, ...midia }, tx);
     await tx.negocio.update({
       where: { id: n.id },
-      data: { ...jid, ...(automatica ? { respostaAutomatica: true } : {}), ...(pedido ? { conversaPausada: true } : {}) },
+      data: {
+        ...jid,
+        ...(automatica ? { respostaAutomatica: true } : {}),
+        ...(pedido === "humano" ? { conversaPausada: true } : {}),
+        ...(recusa === "nao_contatar" ? { naoContatar: true, conversaPausada: true } : {}),
+        ...(recusa === "retomar" ? { conversaPausada: true } : {}),
+      },
     });
-    if (podeResponder) await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
-    if (pedido) {
-      await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: pedido === "parar" ? "Pediu para não receber mais mensagens. Conversa parada." : "Pediu para falar com uma pessoa. Conversa parada." }, tx);
+    if (recusa === "nao_contatar" && !n.naoContatar && n.etapa !== "FECHADO") {
+      const motivo = "nao_contatar";
+      if (n.etapa === "DESCARTADO") {
+        await tx.negocio.update({ where: { id: n.id }, data: { motivoDescarte: motivo } });
+      } else {
+        await moverEtapa(n.id, "DESCARTADO", { agente: "CONVERSA" }, { motivo }, tx);
+      }
+    } else if (recusa === "sem_interesse" && !n.naoContatar && n.etapa !== "FECHADO") {
+      if (n.etapa === "DESCARTADO") {
+        await tx.negocio.update({ where: { id: n.id }, data: { motivoDescarte: "sem_interesse" } });
+      } else {
+        await moverEtapa(n.id, "DESCARTADO", { agente: "CONVERSA" }, { motivo: "sem_interesse" }, tx);
+      }
+    } else if (recusa === "retomar" && !n.naoContatar && n.etapa !== "FECHADO") {
+      await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
+    } else if (podeResponder) {
+      await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
+    }
+    if (recusa && !n.naoContatar) {
+      const textoNota = recusa === "nao_contatar"
+        ? "Pediu para não receber mensagens. Envios bloqueados até autorização manual."
+        : recusa === "sem_interesse"
+          ? n.etapa === "FECHADO" ? "Recusou uma nova oferta. Nenhuma nova abordagem será feita." : "Recusou a abordagem. Negócio descartado por falta de interesse."
+          : "Pediu para retomar a conversa depois. Mensagens automáticas pausadas; confirme quando retomar.";
+      await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: textoNota }, tx);
+    } else if (pedido === "humano") {
+      await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: "Pediu para falar com uma pessoa. Conversa parada." }, tx);
     }
     return e;
   });

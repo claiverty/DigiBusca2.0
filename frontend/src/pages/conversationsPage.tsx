@@ -249,15 +249,16 @@ export default function ConversasPage(props: Props) {
                   <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-tinta-3">
                     <span className="num">{numeroLegivel(conversa.whatsapp)}</span>
                     <SeloEtapa etapa={conversa.etapa} nome={NOME_ETAPA[conversa.etapa] ?? conversa.etapa} />
+                    {conversa.naoContatar && <span className="selo selo-erro">Não contatar</span>}
                     {conversa.respostaAutomatica && <span className="text-[var(--wa-auto)]">tem robô de atendimento</span>}
                   </p>
                 </div>
-                <form action={pausarConversa.bind(null, conversa.id, !conversa.conversaPausada)}>
+                {!conversa.naoContatar && <form action={pausarConversa.bind(null, conversa.id, !conversa.conversaPausada)}>
                   <button className="btn btn-linha btn-sm" title={conversa.conversaPausada ? "Liberar conversa" : "Parar conversa"}>
                     {conversa.conversaPausada ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                     <span className="hidden sm:inline">{conversa.conversaPausada ? "Liberar" : "Parar"}</span>
                   </button>
-                </form>
+                </form>}
                 <Link href={`/negocios/${conversa.id}`} className="btn btn-linha btn-sm" title="Abrir a ficha">
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Ficha</span>
@@ -277,7 +278,7 @@ export default function ConversasPage(props: Props) {
                 temIa={!!ia}
                 temVoz={!!voz}
                 sugestao={conversa.previas[0] ? `Ex.: Fiz uma prévia do site de vocês: ${base}/p/${conversa.previas[0].slug}` : undefined}
-                bloqueio={envio && !envio.pode && ["conversa_parada", "prospeccao_em_andamento", "descartado", "sem_whatsapp", "modo_teste"].includes(envio.motivo ?? "") ? envio.mensagem : null}
+                bloqueio={envio && !envio.pode && ["conversa_parada", "nao_contatar", "prospeccao_em_andamento", "descartado", "sem_whatsapp", "modo_teste"].includes(envio.motivo ?? "") ? envio.mensagem : null}
               />
             </>
           ) : avulsa ? (

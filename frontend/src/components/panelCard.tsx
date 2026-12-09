@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui";
 import { IniciarProspeccao } from "@/components/startProspecting";
 import { ETAPAS } from "@/backend/domain/stages";
 
-export type Cartao = { id: string; nome: string; cidade: string | null; etapa: string; ultimo: string | null; quando: string; valor: string | null; alerta: string | null; prospeccaoEmAndamento: boolean; prospeccaoAviso: string | null };
+export type Cartao = { id: string; nome: string; cidade: string | null; etapa: string; ultimo: string | null; quando: string; valor: string | null; alerta: string | null; prospeccaoEmAndamento: boolean; prospeccaoAviso: string | null; naoContatar?: boolean };
 
 /** Esteira: arrasta o cartão entre colunas (no celular, troca pela lista de etapas). */
 export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
@@ -93,6 +93,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                       </div>
                     </div>
                     {c.valor && <p className="num mt-1 text-[13px]">{c.valor}</p>}
+                    {c.naoContatar && c.etapa !== "DESCARTADO" && <p className="mt-1 text-[12px] text-erro">Não contatar</p>}
                     {c.alerta && <p className="mt-1 text-[12px] text-alerta">{c.alerta}</p>}
                     {c.ultimo && <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-tinta-2">{c.ultimo}</p>}
                     {c.etapa === "ENCONTRADO" && c.prospeccaoEmAndamento && <div className="mt-2"><IniciarProspeccao id={c.id} emAndamento /></div>}

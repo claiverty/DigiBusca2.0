@@ -11,7 +11,7 @@ export const ROTAS: RotaApi[] = [
   { area: "negocios", metodo: "GET", caminho: "/api/v1/negocios/{id}", faz: "Ficha completa: dados, histórico, conversa, prévias e cobranças." },
   { area: "negocios", metodo: "PATCH", caminho: "/api/v1/negocios/{id}", faz: "Atualiza dados do negócio.", corpo: { whatsapp: "19998765432", observacoes: "…", conversaPausada: false } },
   { area: "negocios", metodo: "DELETE", caminho: "/api/v1/negocios/{id}", faz: "Apaga o negócio e tudo dele." },
-  { area: "negocios", metodo: "POST", caminho: "/api/v1/negocios/{id}/etapa", faz: "Move de etapa. FECHADO aceita valorFechado em centavos; DESCARTADO aceita motivo.", corpo: { etapa: "DESCARTADO", motivo: "sem_interesse|nao_respondeu|sem_whatsapp|fora_do_perfil|outro", valorFechado: 49700 } },
+  { area: "negocios", metodo: "POST", caminho: "/api/v1/negocios/{id}/etapa", faz: "Move de etapa. FECHADO aceita valorFechado em centavos; DESCARTADO aceita motivo.", corpo: { etapa: "DESCARTADO", motivo: "sem_interesse|nao_contatar|nao_respondeu|sem_whatsapp|fora_do_perfil|outro", valorFechado: 49700 } },
   { area: "negocios", metodo: "POST", caminho: "/api/v1/negocios/{id}/notas", faz: "Anota algo no histórico.", corpo: { texto: "Dono só atende depois das 18h." } },
   // Busca
   { area: "busca", metodo: "POST", caminho: "/api/v1/busca", faz: "Busca negócios no Google Maps pelo serviço Busca. Com tipo: vários lugares; com nome: um negócio. Accept: application/x-ndjson envia cada lead enquanto é encontrado; sem isso devolve JSON final. adicionar=true já põe na esteira (sem duplicar). semSite=true continua rolando até preencher a meta ou esgotar a lista; a resposta informa parciais.", corpo: { tipo: "barbearia", cidade: "Campinas", limite: 5, semSite: true, adicionar: true } },
@@ -44,8 +44,8 @@ export const ROTAS: RotaApi[] = [
   { area: "conversas", metodo: "GET", caminho: "/api/v1/conversas/travas", faz: "Travas de envio (pausa, modo teste, limite por dia, intervalo)." },
   { area: "conversas", metodo: "PUT", caminho: "/api/v1/conversas/travas", faz: "Muda as travas.", corpo: { pausado: false, somenteTeste: true, numerosTeste: ["11999990000"], limiteDia: 20, intervaloMinSeg: 180, intervaloMaxSeg: 480 } },
   // Travas
-  { area: "travas", metodo: "GET", caminho: "/api/v1/travas", faz: "Todas as travas, cada uma com ligado e os valores dela (pausa, modoTeste, limiteDia, espacamento, horario, iaPorConversa, iaPorDia, iaAtraso, teto)." },
-  { area: "travas", metodo: "PUT", caminho: "/api/v1/travas", faz: "Muda uma trava só.", corpo: { id: "horario", ligado: true, inicio: "08:00", fim: "19:00", dias: [1, 2, 3, 4, 5] } },
+  { area: "travas", metodo: "GET", caminho: "/api/v1/travas", faz: "Todas as travas, cada uma com ligado e os valores dela (pausa, modoTeste, limiteDia, prospeccoesDia, espacamento, horario, iaPorConversa, iaPorDia, iaAtraso, teto)." },
+  { area: "travas", metodo: "PUT", caminho: "/api/v1/travas", faz: "Muda uma trava só.", corpo: { id: "prospeccoesDia", ligado: true, valor: 20 } },
   // Custos
   { area: "custos", metodo: "GET", caminho: "/api/v1/custos", faz: "Quanto a IA, a transcrição e a voz gastaram: por modelo, função, conversa, agente externo e dia.", consulta: { periodo: "hoje|7d|30d|mes" } },
   { area: "custos", metodo: "POST", caminho: "/api/v1/custos", faz: "O agente externo reporta o que gastou (soma na chave dele).", corpo: { modelo: "claude-sonnet-5-5", tokensEntrada: 12000, tokensSaida: 900, custoUsd: null, negocioId: "opcional", descricao: "respondi 3 leads" } },

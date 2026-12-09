@@ -59,8 +59,9 @@ async function aplicar(c: Cliente, id: string, de: string, para: Etapa, autor: A
 
 /** Avança sozinho (contato, resposta); nunca volta. Descartado só volta quando responde. */
 export async function avancarEtapa(id: string, para: Etapa, autor: Autor, c: Cliente = db): Promise<boolean> {
-  const n = await c.negocio.findUnique({ where: { id }, select: { etapa: true } });
+  const n = await c.negocio.findUnique({ where: { id }, select: { etapa: true, naoContatar: true } });
   if (!n) return false;
+  if (n.naoContatar) return false;
   const voltou = n.etapa === "DESCARTADO" && para === "RESPONDEU";
   if (!voltou && (para === "DESCARTADO" || ordemEtapa(para) <= ordemEtapa(n.etapa))) return false;
   await aplicar(c, id, n.etapa, para, autor);
@@ -69,10 +70,11 @@ export async function avancarEtapa(id: string, para: Etapa, autor: Autor, c: Cli
 
 /** Mover à mão (arrastar na esteira, API): vai para qualquer etapa. */
 export async function moverEtapa(id: string, para: Etapa, autor: Autor, opcoes: { valorFechado?: number | null; motivo?: Motivo | null } = {}, c: Cliente = db): Promise<boolean> {
-  const n = await c.negocio.findUnique({ where: { id }, select: { etapa: true, contatadoEm: true, prospeccaoEmAndamento: true } });
+  const n = await c.negocio.findUnique({ where: { id }, select: { etapa: true, contatadoEm: true, prospeccaoEmAndamento: true, naoContatar: true } });
   if (!n) return false;
+  if (n.naoContatar && para !== "DESCARTADO" && para !== n.etapa) return false;
   if (n.etapa === para && para !== "FECHADO") return false;
-  if (n.prospeccaoEmAndamento && (n.etapa === "VALIDADO" || para === "VALIDADO")) return false;
+  if (n.prospeccaoEmAndamento && (n.etapa === "VALIDADO" || para === "VALIDADO") && para !== "DESCARTADO") return false;
   if (n.etapa === "VALIDADO" && para === "CONTATADO") return false;
   if (para === "VALIDADO") {
     if (c === db) return db.$transaction((tx) => moverEtapa(id, para, autor, opcoes, tx));
@@ -87,6 +89,14 @@ export async function moverEtapa(id: string, para: Etapa, autor: Autor, opcoes: 
   if (n.etapa === "VALIDADO" && c === db) return db.$transaction((tx) => moverEtapa(id, para, autor, opcoes, tx));
   const extra: Record<string, unknown> = {};
   if (para === "FECHADO" && opcoes.valorFechado !== undefined) extra.valorFechado = opcoes.valorFechado;
+  if (para === "DESCARTADO") {
+    extra.prospeccaoEmAndamento = false;
+    extra.prospeccaoEmAndamentoEm = null;
+  }
+  if (para === "DESCARTADO" && opcoes.motivo === "nao_contatar") {
+    extra.naoContatar = true;
+    extra.conversaPausada = true;
+  }
   if (para !== "DESCARTADO" && ordemEtapa(para) >= ordemEtapa("CONTATADO") && !n.contatadoEm) extra.contatadoEm = new Date();
   await aplicar(c, id, n.etapa, para, autor, extra, opcoes.motivo);
   return true;

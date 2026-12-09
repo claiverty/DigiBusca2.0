@@ -6,7 +6,39 @@ import {
   respostaAutomaticaInterativa,
   respostaAutomaticaRepetidaJaRespondida,
   saudacaoAutomaticaRespondivel,
+  classificarRecusa,
+  pedidoExplicito,
 } from "../backend/src/domain/conversationRules.ts";
+
+test("separa recusa comercial de pedido para não receber mais mensagens", () => {
+  const recusa = "Olá Christian, obrigado pelo contato. No momento não temos interesse em serviços de construção de site.";
+  assert.equal(classificarRecusa(recusa), "sem_interesse");
+  assert.equal(pedidoExplicito(recusa), null);
+  assert.equal(classificarRecusa("Não quero contratar agora"), "sem_interesse");
+  assert.equal(classificarRecusa("Sem interesse, obrigado"), "sem_interesse");
+  assert.equal(classificarRecusa("Não quero"), "sem_interesse");
+  assert.equal(classificarRecusa("Não quero falar com uma pessoa"), null);
+  assert.equal(classificarRecusa("Não temos interesse agora, pode me chamar no mês que vem"), "retomar");
+  assert.equal(classificarRecusa("Agora não, talvez mais pra frente"), "retomar");
+  assert.equal(classificarRecusa("Talvez mais pra frente"), "retomar");
+});
+
+test("pedido explícito para parar fica bloqueado, sem confundir recusa comercial", () => {
+  for (const frase of [
+    "Não me mande mais mensagens",
+    "Por favor, pare de me enviar mensagens",
+    "Remova meu número da lista",
+    "Não quero receber mais contato",
+  ]) {
+    assert.equal(classificarRecusa(frase), "nao_contatar", frase);
+    assert.equal(pedidoExplicito(frase), "parar", frase);
+  }
+  assert.equal(classificarRecusa("Não quero mais contato"), "nao_contatar");
+  assert.equal(classificarRecusa("Não temos interesse em receber novas mensagens"), "nao_contatar");
+  assert.equal(pedidoExplicito("Não quero"), null);
+  assert.equal(pedidoExplicito("Não quero falar com atendente"), null);
+  assert.equal(pedidoExplicito("Quero falar com uma pessoa"), "humano");
+});
 
 test("uma resposta humana curta não é ignorada só por chegar rápido", () => {
   assert.equal(respostaAutomatica("Oi, consigo falar agora"), false);

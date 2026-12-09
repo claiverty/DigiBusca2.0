@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { iniciarProspeccao } from "@/backend/application/aiAgent";
-import { EnvioBloqueado } from "@/backend/application/conversation";
+import { EnvioBloqueado, prospeccoesIniciadasHoje } from "@/backend/application/conversation";
 import { db } from "@/backend/data/database";
+import { limiteProspeccoesAtingido } from "@/backend/domain/prospectingLimits";
 
 const CHAVE = "reservaFilaProspeccao";
 const INTERVALO = 60_000;
@@ -10,6 +11,9 @@ const RESERVA_MS = 3 * 60_000;
 let iniciada = false;
 
 async function processarFila() {
+  const travas = await import("@/backend/application/guards").then((m) => m.lerTravas());
+  if (travas.prospeccoesDia.ligado && limiteProspeccoesAtingido(await prospeccoesIniciadasHoje(), travas.prospeccoesDia)) return;
+
   const fila = await db.negocio.findMany({
     where: { etapa: "VALIDADO" },
     orderBy: [{ etapaEm: "asc" }, { id: "asc" }],
@@ -33,6 +37,7 @@ async function processarFila() {
     try {
       await iniciarProspeccao(lead.id, { agente: "IA" });
     } catch (erro) {
+      if (erro instanceof EnvioBloqueado && erro.motivo === "limite_prospeccao_diario") return;
       const conhecido = erro instanceof EnvioBloqueado;
       const mensagem = erro instanceof Error ? erro.message : "Aguardando nova tentativa.";
       const liberaEm = conhecido ? erro.extra.liberaEm : null;

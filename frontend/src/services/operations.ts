@@ -95,6 +95,10 @@ export function pausarConversa(id: string, pausar: boolean): Promise<void> {
   return chamarAcaoSemRetorno("pausarConversa", id, pausar);
 }
 
+export function autorizarNovoContato(id: string, estado: Resultado, formulario: FormData): Promise<Resultado> {
+  return chamarAcao("autorizarNovoContato", id, estado, formulario);
+}
+
 export function apagarNegocio(id: string): Promise<void> {
   return chamarAcaoSemRetorno("apagarNegocio", id);
 }

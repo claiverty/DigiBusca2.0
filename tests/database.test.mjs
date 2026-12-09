@@ -48,6 +48,12 @@ test("adaptador Supabase preserva consultas, relações, agregações e transaç
       id: `${prefixo}-lead-b`, nome: `${prefixo}-Beta`, etapa: "ENCONTRADO", valorFechado: 0,
     } });
     assert.ok(primeiro.criadoEm instanceof Date);
+    assert.equal(segundo.naoContatar, false);
+    assert.equal(segundo.prospeccaoIniciadaEm, null);
+    const bloqueado = await db.negocio.create({ data: {
+      id: `${prefixo}-lead-optout`, nome: `${prefixo}-Optout`, etapa: "DESCARTADO", motivoDescarte: "nao_contatar", naoContatar: true,
+    } });
+    assert.equal((await db.negocio.findUnique({ where: { id: bloqueado.id }, select: { naoContatar: true } })).naoContatar, true);
 
     const evento = await db.evento.create({ data: {
       id: `${prefixo}-evento`, negocioId: primeiro.id, agente: "teste", tipo: "TESTE",
