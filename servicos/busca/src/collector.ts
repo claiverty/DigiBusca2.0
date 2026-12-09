@@ -14,7 +14,11 @@ export type CollectInput = {
   semSite?: boolean;
   excludedPlaceIds?: readonly string[];
   isCancelled: () => boolean;
+  onLead?: (lead: MapsLead, progresso: ProgressoColeta) => void | Promise<void>;
+  onProgress?: (progresso: ProgressoColeta) => void | Promise<void>;
 };
+
+export type ProgressoColeta = { encontrados: number; alvo: number; candidatosVerificados: number };
 
 export type CollectResult = {
   leads: MapsLead[];
@@ -150,6 +154,9 @@ export async function collectPlaces(input: CollectInput): Promise<CollectResult>
     if (outcome === "place") {
       const lead = await readPlace(page, input, page.url());
       const leads = lead && (!input.semSite || !lead.website) ? [lead] : [];
+      const progresso = { encontrados: leads.length, alvo: input.target, candidatosVerificados: 1 };
+      if (leads[0]) await input.onLead?.(leads[0], progresso);
+      await input.onProgress?.(progresso);
       return {
         leads,
         completa: leads.length >= input.target,
@@ -183,10 +190,15 @@ export async function collectPlaces(input: CollectInput): Promise<CollectResult>
         const response = await detailPage.goto(url, { waitUntil: "domcontentloaded", timeout: 15_000 }).catch(() => null);
         await checkBlocked(detailPage);
         candidatosVerificados++;
+        let lead: MapsLead | null = null;
         if (response) {
-          const lead = await readPlace(detailPage, input, url);
-          if (lead && (!input.semSite || !lead.website)) leads.push(lead);
+          lead = await readPlace(detailPage, input, url);
+          if (lead && (!input.semSite || !lead.website)) {
+            leads.push(lead);
+            await input.onLead?.(lead, { encontrados: leads.length, alvo: input.target, candidatosVerificados });
+          }
         }
+        await input.onProgress?.({ encontrados: leads.length, alvo: input.target, candidatosVerificados });
         log(`progresso: ${leads.length}/${input.target} leads · ${candidatosVerificados} candidatos verificados`);
       }
 

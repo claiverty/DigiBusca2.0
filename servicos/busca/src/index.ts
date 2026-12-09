@@ -6,7 +6,7 @@
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { collectPlaces, MapsSearchLoadError } from "./collector";
+import { collectPlaces, MapsSearchLoadError, type ProgressoColeta } from "./collector";
 import { mapsBrowser } from "./maps/browserManager";
 import { MapsActionRequired, type MapsLead } from "./maps/types";
 
@@ -80,9 +80,18 @@ function enqueue<T>(job: (isCancelled: () => boolean) => Promise<T>): Promise<T>
   });
 }
 
-async function runSearch(termo: string, cidade: string, target: number, isCancelled: () => boolean, excludedPlaceIds: readonly string[] = [], semSite = false) {
+async function runSearch(
+  termo: string,
+  cidade: string,
+  target: number,
+  isCancelled: () => boolean,
+  excludedPlaceIds: readonly string[] = [],
+  semSite = false,
+  onLead?: (lead: MapsLead, progresso: ProgressoColeta) => void | Promise<void>,
+  onProgress?: (progresso: ProgressoColeta) => void | Promise<void>,
+) {
   try {
-    const coleta = await collectPlaces({ sessionId: SESSION_ID, termo, cidade, target, semSite, excludedPlaceIds, isCancelled });
+    const coleta = await collectPlaces({ sessionId: SESSION_ID, termo, cidade, target, semSite, excludedPlaceIds, isCancelled, onLead, onProgress });
     return {
       lugares: coleta.leads,
       parcial: !coleta.completa,
@@ -102,6 +111,28 @@ function send(res: http.ServerResponse, status: number, body: unknown) {
   const payload = JSON.stringify(body);
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(payload), "cache-control": "no-store" });
   res.end(payload);
+}
+
+function aceitaFluxo(req: http.IncomingMessage) {
+  return String(req.headers.accept ?? "").includes("application/x-ndjson");
+}
+
+function iniciarFluxo(res: http.ServerResponse) {
+  res.writeHead(200, {
+    "content-type": "application/x-ndjson; charset=utf-8",
+    "cache-control": "no-store, no-transform",
+    "x-accel-buffering": "no",
+  });
+  res.flushHeaders();
+}
+
+function enviarEvento(res: http.ServerResponse, evento: Record<string, unknown>) {
+  if (!res.destroyed && !res.writableEnded) res.write(`${JSON.stringify(evento)}\n`);
+}
+
+function erroDeFluxo(error: unknown) {
+  if (error instanceof HttpError) return { tipo: "erro", motivo: error.body.motivo, detalhe: error.body.detalhe ?? error.body.mensagem };
+  return { tipo: "erro", motivo: "erro_interno", detalhe: "A busca foi interrompida. Tente novamente." };
 }
 
 function authorized(req: http.IncomingMessage) {
@@ -136,6 +167,32 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (req.method === "POST" && url.pathname === "/buscar") {
     const { nome, cidade } = parse(buscarSchema, await readJson(req));
     takeRateSlot();
+    if (aceitaFluxo(req)) {
+      iniciarFluxo(res);
+      enviarEvento(res, { tipo: "status", mensagem: "Buscando no Google Maps…" });
+      try {
+        const resultado = await enqueue(isCancelled => runSearch(
+          nome,
+          cidade,
+          1,
+          () => isCancelled() || res.destroyed,
+          [],
+          false,
+          async (lead, progresso) => enviarEvento(res, { tipo: "lead", lugar: toLugar(lead), ...progresso }),
+          progresso => enviarEvento(res, { tipo: "progresso", ...progresso }),
+        ));
+        enviarEvento(res, {
+          tipo: "fim",
+          lugaresEncontrados: resultado.lugares.length,
+          parcial: resultado.parcial,
+          candidatosVerificados: resultado.candidatosVerificados,
+          motivoParcial: resultado.motivoParcial,
+        });
+      } catch (error) {
+        enviarEvento(res, erroDeFluxo(error));
+      }
+      return res.end();
+    }
     const resultado = await enqueue(isCancelled => runSearch(nome, cidade, 1, isCancelled));
     return send(res, 200, {
       lugares: resultado.lugares.slice(0, 1).map(toLugar),
@@ -149,6 +206,32 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const { tipo, cidade, excluir, limite, semSite } = parse(vizinhosSchema, await readJson(req));
     const excluded = new Set((Array.isArray(excluir) ? excluir : excluir ? [excluir] : []).filter(Boolean));
     takeRateSlot();
+    if (aceitaFluxo(req)) {
+      iniciarFluxo(res);
+      enviarEvento(res, { tipo: "status", mensagem: "Buscando no Google Maps…" });
+      try {
+        const resultado = await enqueue(isCancelled => runSearch(
+          tipo,
+          cidade,
+          limite,
+          () => isCancelled() || res.destroyed,
+          [...excluded],
+          semSite,
+          async (lead, progresso) => enviarEvento(res, { tipo: "lead", lugar: toLugar(lead), ...progresso }),
+          progresso => enviarEvento(res, { tipo: "progresso", ...progresso }),
+        ));
+        enviarEvento(res, {
+          tipo: "fim",
+          lugaresEncontrados: resultado.lugares.length,
+          parcial: resultado.parcial,
+          candidatosVerificados: resultado.candidatosVerificados,
+          motivoParcial: resultado.motivoParcial,
+        });
+      } catch (error) {
+        enviarEvento(res, erroDeFluxo(error));
+      }
+      return res.end();
+    }
     // Busca mais candidatos até atingir o número de leads que passaram pelo filtro.
     const resultado = await enqueue(isCancelled => runSearch(tipo, cidade, limite, isCancelled, [...excluded], semSite));
     const lugares = resultado.lugares.map(toLugar).filter(l => !(l.placeId && excluded.has(l.placeId)) && !(l.linkMaps && excluded.has(l.linkMaps))).slice(0, limite);
@@ -165,6 +248,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
 
 const server = http.createServer((req, res) => {
   handle(req, res).catch(error => {
+    if (res.headersSent) {
+      enviarEvento(res, erroDeFluxo(error));
+      return res.end();
+    }
     if (error instanceof HttpError) return send(res, error.status, error.body);
     console.error("[busca] erro na busca:", error);
     if (!res.headersSent) send(res, 500, { motivo: "erro_interno" });
