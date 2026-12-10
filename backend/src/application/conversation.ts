@@ -4,7 +4,7 @@ import { db } from "@/backend/data/database";
 import { checarTexto, type Violacao } from "@/backend/application/blacklist";
 import { avancarEtapa, descartarNumeroSemWhatsapp, moverEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/media";
-import { classificarRecusa, inicioDoDia, mensagemAgradecimentoRecusa, pareceAutomatica, pedidoExplicito, respostaAutomatica, respostaAutomaticaInterativa } from "@/backend/domain/conversationRules";
+import { classificarRecusa, inicioDoDia, mensagemAgradecimentoRecusa, pareceAutomatica, pedidoExplicito, respostaAutomatica } from "@/backend/domain/conversationRules";
 import { mesmoNumero, variantes } from "@/backend/domain/phone";
 import { ErroVoz, falar, transcrever } from "@/backend/integrations/voice";
 import { whatsapp, type Recebida } from "@/backend/integrations/whatsApp";
@@ -293,7 +293,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
 
   if (!n) {
     const resultado = await gravarAvulsa(m, { texto: audio ? "[áudio]" : m.texto, midia: audio ? "audio" : null, arquivo: audio?.arquivo ?? null, transcricao: audio?.transcricao ?? null }, quando);
-    if (resultado === "avulsa" && !m.deMim && !pareceAutomatica(texto) && !pedidoExplicito(texto)) {
+    if (resultado === "avulsa" && !m.deMim && !pedidoExplicito(texto) && !classificarRecusa(texto)) {
       const { agendarRespostaAvulsa } = await import("@/backend/application/aiAgent");
       agendarRespostaAvulsa(m.destino, m.id, !!audio);
     }
@@ -312,8 +312,8 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   }
 
   const automatica = !audio && respostaAutomatica(texto);
-  const recusa = automatica ? null : classificarRecusa(texto);
-  const podeResponder = (!automatica || (!audio && respostaAutomaticaInterativa(texto))) && !recusa && !n.naoContatar;
+  const recusa = classificarRecusa(texto);
+  const podeResponder = !recusa && !n.naoContatar;
   const pedido = automatica ? null : pedidoExplicito(texto);
 
   const evento = await db.$transaction(async (tx) => {
@@ -359,7 +359,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
     return e;
   });
 
-  // Resposta humana: a IA (se ligada) responde depois de um atraso, sem segurar o webhook.
+  // Resposta recebida: a IA responde depois de um atraso, sem segurar o webhook.
   if (podeResponder && !pedido) {
     const { agendarResposta } = await import("@/backend/application/aiAgent");
     agendarResposta(n.id, evento.id, !!audio);
