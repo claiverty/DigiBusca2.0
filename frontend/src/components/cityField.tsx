@@ -145,9 +145,7 @@ export function CampoCidade({
                 {!semIcone && <MapPin className="h-4 w-4 shrink-0 text-tinta-3" />}
                 <span className="min-w-0 flex-1 truncate text-tinta">{nome}</span>
                 <span className="num rounded-md bg-rebaixo px-1.5 text-[12px] text-tinta-3">{uf}</span>
-                {REGIOES_ADMINISTRATIVAS_DF.has(c) ? (
-                  <span className="text-[11px] text-tinta-3">região do DF</span>
-                ) : CAPITAIS.has(c) ? (
+                {CAPITAIS.has(c) ? (
                   <span className="text-[11px] text-tinta-3">capital</span>
                 ) : null}
               </li>
