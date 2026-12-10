@@ -5,6 +5,16 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 const CAPITAIS = new Set(["Rio Branco|AC", "Maceió|AL", "Macapá|AP", "Manaus|AM", "Salvador|BA", "Fortaleza|CE", "Brasília|DF", "Vitória|ES", "Goiânia|GO", "São Luís|MA", "Cuiabá|MT", "Campo Grande|MS", "Belo Horizonte|MG", "Belém|PA", "João Pessoa|PB", "Curitiba|PR", "Recife|PE", "Teresina|PI", "Rio de Janeiro|RJ", "Natal|RN", "Porto Alegre|RS", "Porto Velho|RO", "Boa Vista|RR", "Florianópolis|SC", "São Paulo|SP", "Aracaju|SE", "Palmas|TO"]);
 
+/** O DF não tem municípios; estas são suas 35 regiões administrativas. */
+const REGIOES_ADMINISTRATIVAS_DF = new Set([
+  "Plano Piloto", "Gama", "Taguatinga", "Brazlândia", "Sobradinho", "Planaltina", "Paranoá",
+  "Núcleo Bandeirante", "Ceilândia", "Guará", "Cruzeiro", "Samambaia", "Santa Maria",
+  "São Sebastião", "Recanto das Emas", "Lago Sul", "Riacho Fundo", "Lago Norte",
+  "Candangolândia", "Águas Claras", "Riacho Fundo II", "Sudoeste/Octogonal", "Varjão",
+  "Park Way", "SCIA/Estrutural", "Sobradinho II", "Jardim Botânico", "Itapoã", "SIA",
+  "Vicente Pires", "Fercal", "Sol Nascente/Pôr do Sol", "Arniqueira", "Arapoanga", "Água Quente",
+].map((nome) => `${nome}|DF`));
+
 /** Cidades grandes (acima de ~300 mil hab.): aparecem primeiro. */
 const GRANDES = new Set(["Guarulhos|SP", "Campinas|SP", "São Gonçalo|RJ", "Duque de Caxias|RJ", "Nova Iguaçu|RJ", "São Bernardo do Campo|SP", "Santo André|SP", "Osasco|SP", "Jaboatão dos Guararapes|PE", "São José dos Campos|SP", "Ribeirão Preto|SP", "Uberlândia|MG", "Sorocaba|SP", "Contagem|MG", "Feira de Santana|BA", "Joinville|SC", "Juiz de Fora|MG", "Londrina|PR", "Aparecida de Goiânia|GO", "Serra|ES", "Niterói|RJ", "Ananindeua|PA", "Belford Roxo|RJ", "Caxias do Sul|RS", "Campos dos Goytacazes|RJ", "São João de Meriti|RJ", "Vila Velha|ES", "Mauá|SP", "São José do Rio Preto|SP", "Mogi das Cruzes|SP", "Santos|SP", "Betim|MG", "Diadema|SP", "Jundiaí|SP", "Campina Grande|PB", "Maringá|PR", "Montes Claros|MG", "Piracicaba|SP", "Carapicuíba|SP", "Olinda|PE", "Cariacica|ES", "Bauru|SP", "Rio Verde|GO", "Anápolis|GO", "Vitória da Conquista|BA", "Caucaia|CE", "Canoas|RS", "Ponta Grossa|PR", "Pelotas|RS", "Blumenau|SC", "Franca|SP", "Paulista|PE", "Uberaba|MG", "Petrolina|PE", "Cascavel|PR", "Guarujá|SP", "Ribeirão das Neves|MG", "Praia Grande|SP", "Taubaté|SP", "Limeira|SP", "Santarém|PA", "Camaçari|BA", "Suzano|SP", "Governador Valadares|MG", "Petrópolis|RJ", "Mossoró|RN", "Taboão da Serra|SP", "Várzea Grande|MT", "São José dos Pinhais|PR", "Gravataí|RS", "Volta Redonda|RJ", "Juazeiro do Norte|CE", "Imperatriz|MA", "Foz do Iguaçu|PR", "São José|SC", "Palhoça|SC", "Itajaí|SC", "Chapecó|SC", "Barueri|SP", "Sumaré|SP", "São Carlos|SP", "Indaiatuba|SP", "Americana|SP", "Marília|SP", "Presidente Prudente|SP", "Araraquara|SP", "Hortolândia|SP", "Valinhos|SP", "Atibaia|SP", "Arapiraca|AL", "Caruaru|PE", "Dourados|MS", "Novo Hamburgo|RS", "Santa Maria|RS", "Passo Fundo|RS", "Ipatinga|MG", "Sete Lagoas|MG", "Divinópolis|MG", "Itaquaquecetuba|SP", "Embu das Artes|SP", "Cotia|SP", "Macaé|RJ", "Cabo Frio|RJ", "Angra dos Reis|RJ", "Nova Friburgo|RJ", "Parnamirim|RN", "Lauro de Freitas|BA", "Itabuna|BA", "Ilhéus|BA", "Juazeiro|BA", "Marabá|PA", "Parauapebas|PA", "Sobral|CE", "Maracanaú|CE", "Rondonópolis|MT", "Sinop|MT", "Balneário Camboriú|SC", "Criciúma|SC", "Lages|SC", "Guarapuava|PR", "Colombo|PR", "Toledo|PR"]);
 
@@ -13,8 +23,8 @@ const carregar = () => (cache ??= fetch("/cidades-br.json").then((r) => r.json()
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 /**
- * Campo de cidade com as 5.570 cidades do Brasil (IBGE): filtra enquanto digita,
- * setas + Enter escolhem. Sai no formato "Campinas, SP". Texto livre também vale.
+ * Campo de localidade com os municípios do Brasil (IBGE) e as regiões administrativas do DF:
+ * filtra enquanto digita, setas + Enter escolhem. Texto livre também vale.
  */
 export function CampoCidade({
   name = "cidade",
@@ -50,7 +60,7 @@ export function CampoCidade({
     if (q.length < 2 || !lista.length) return [];
     const comeca: string[] = [];
     const contem: string[] = [];
-    for (const c of lista) {
+    for (const c of new Set([...lista, ...REGIOES_ADMINISTRATIVAS_DF])) {
       const [nome, sigla] = c.split("|");
       if (uf && !sigla.startsWith(uf)) continue;
       const n = norm(nome);
@@ -135,7 +145,11 @@ export function CampoCidade({
                 {!semIcone && <MapPin className="h-4 w-4 shrink-0 text-tinta-3" />}
                 <span className="min-w-0 flex-1 truncate text-tinta">{nome}</span>
                 <span className="num rounded-md bg-rebaixo px-1.5 text-[12px] text-tinta-3">{uf}</span>
-                {CAPITAIS.has(c) && <span className="text-[11px] text-tinta-3">capital</span>}
+                {REGIOES_ADMINISTRATIVAS_DF.has(c) ? (
+                  <span className="text-[11px] text-tinta-3">região do DF</span>
+                ) : CAPITAIS.has(c) ? (
+                  <span className="text-[11px] text-tinta-3">capital</span>
+                ) : null}
               </li>
             );
           })}
