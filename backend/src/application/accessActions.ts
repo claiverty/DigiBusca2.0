@@ -28,8 +28,10 @@ function freio(chave: string | null, opcoes: { porEmail?: boolean; porIp?: boole
     while (tentativas.size > 10_000) tentativas.delete(tentativas.keys().next().value!);
   }
 
-  const cabecalhoIp = getRequestContext()?.req.headers["cf-connecting-ip"];
-  const ip = Array.isArray(cabecalhoIp) ? cabecalhoIp[0] : cabecalhoIp;
+  const ctx = getRequestContext();
+  const cabecalhoIp = ctx?.req.headers["cf-connecting-ip"] ?? ctx?.req.headers["x-forwarded-for"];
+  const ipBruto = Array.isArray(cabecalhoIp) ? cabecalhoIp[0] : cabecalhoIp;
+  const ip = (ipBruto ? ipBruto.split(",")[0] : ctx?.req.socket?.remoteAddress) ?? "";
   const limites: { id: string; max: number }[] = [];
   if (porEmail && chave) limites.push({ id: `email:${sha256(chave)}`, max: 8 });
   if (porIp && ip && isIP(ip.trim())) limites.push({ id: `ip:${ip.trim()}`, max: 60 });
@@ -152,6 +154,9 @@ export async function pedirNovaSenha(_: Resultado, f: FormData): Promise<Resulta
 export async function redefinirSenha(_: Resultado, f: FormData): Promise<Resultado> {
   const token = String(f.get("token") ?? "");
   if (token.length > 256) return { ok: false, mensagem: "Link vencido ou já usado. Peça outro." };
+  if (!freio(token ? `redefinir:${token.slice(0, 16)}` : null, { porEmail: !!token })) {
+    return { ok: false, mensagem: "Muitas tentativas. Espere 15 minutos." };
+  }
   const r = senhaForte.safeParse(String(f.get("senha") ?? ""));
   if (!r.success) return { ok: false, mensagem: r.error.issues[0].message };
   const agora = new Date();
