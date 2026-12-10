@@ -250,29 +250,41 @@ export async function retranscrever(eventoId: string) {
   return t;
 }
 
+function erroDuplicado(erro: unknown): boolean {
+  const e = erro as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
+
 /** Quem mandou mensagem e não está na esteira: vai para "Todas as conversas". */
 async function gravarAvulsa(m: Recebida, conteudo: { texto: string; midia: string | null; arquivo: string | null; transcricao: string | null }, quando: Date) {
   if (await db.mensagemAvulsa.findUnique({ where: { externoId: m.id }, select: { id: true } })) return "repetida" as const;
   const telefone = m.telefone ?? (m.destino.includes("@s.whatsapp.net") || /^\d+$/.test(m.destino) ? m.destino.split("@")[0] : null);
-  const conversa = await db.conversaAvulsa.upsert({
-    where: { jid: m.destino },
-    update: { ultimaEm: quando, ...(m.nome && !m.deMim ? { nome: m.nome } : {}), ...(telefone ? { telefone } : {}), ...(m.deMim ? { naoLidas: 0 } : { naoLidas: { increment: 1 } }) },
-    create: { jid: m.destino, telefone, nome: m.deMim ? null : (m.nome ?? null), ultimaEm: quando, naoLidas: m.deMim ? 0 : 1 },
-  });
-  await db.mensagemAvulsa.create({
-    data: {
-      conversaId: conversa.id,
-      externoId: m.id,
-      deMim: m.deMim,
-      texto: conteudo.texto.slice(0, 4000),
-      midia: conteudo.midia,
-      midiaArquivo: conteudo.arquivo,
-      transcricao: conteudo.transcricao,
-      automatica: !m.deMim && pareceAutomatica(conteudo.texto),
-      criadoEm: quando,
-    },
-  });
-  return "avulsa" as const;
+  try {
+    return await db.$transaction(async (tx) => {
+      const conversa = await tx.conversaAvulsa.upsert({
+        where: { jid: m.destino },
+        update: { ultimaEm: quando, ...(m.nome && !m.deMim ? { nome: m.nome } : {}), ...(telefone ? { telefone } : {}), ...(m.deMim ? { naoLidas: 0 } : { naoLidas: { increment: 1 } }) },
+        create: { jid: m.destino, telefone, nome: m.deMim ? null : (m.nome ?? null), ultimaEm: quando, naoLidas: m.deMim ? 0 : 1 },
+      });
+      await tx.mensagemAvulsa.create({
+        data: {
+          conversaId: conversa.id,
+          externoId: m.id,
+          deMim: m.deMim,
+          texto: conteudo.texto.slice(0, 4000),
+          midia: conteudo.midia,
+          midiaArquivo: conteudo.arquivo,
+          transcricao: conteudo.transcricao,
+          automatica: !m.deMim && pareceAutomatica(conteudo.texto),
+          criadoEm: quando,
+        },
+      });
+      return "avulsa" as const;
+    });
+  } catch (erro) {
+    if (erroDuplicado(erro)) return "repetida" as const;
+    throw erro;
+  }
 }
 
 /** Grava a mensagem que chegou no negócio certo e move a etapa. Número fora da esteira vira conversa avulsa. */
@@ -302,12 +314,17 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   const jid = n.whatsappJid ? {} : { whatsappJid: m.destino };
 
   if (m.deMim) {
-    await db.$transaction(async (tx) => {
-      await registrarEvento({ negocioId: n.id, agente: "VOCE", tipo: "MENSAGEM_ENVIADA", texto: audio ? "[áudio]" : m.texto, externoId: m.id, criadoEm: quando, ...midia }, tx);
-      if (!n.whatsappJid) await tx.negocio.update({ where: { id: n.id }, data: jid });
-      await tx.negocio.updateMany({ where: { id: n.id, contatadoEm: null }, data: { contatadoEm: quando } });
-      await avancarEtapa(n.id, "CONTATADO", { agente: "CONVERSA" }, tx);
-    });
+    try {
+      await db.$transaction(async (tx) => {
+        await registrarEvento({ negocioId: n.id, agente: "VOCE", tipo: "MENSAGEM_ENVIADA", texto: audio ? "[áudio]" : m.texto, externoId: m.id, criadoEm: quando, ...midia }, tx);
+        if (!n.whatsappJid) await tx.negocio.update({ where: { id: n.id }, data: jid });
+        await tx.negocio.updateMany({ where: { id: n.id, contatadoEm: null }, data: { contatadoEm: quando } });
+        await avancarEtapa(n.id, "CONTATADO", { agente: "CONVERSA" }, tx);
+      });
+    } catch (erro) {
+      if (erroDuplicado(erro)) return "repetida";
+      throw erro;
+    }
     return "gravada";
   }
 
@@ -316,48 +333,54 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   const podeResponder = !recusa && !n.naoContatar;
   const pedido = automatica ? null : pedidoExplicito(texto);
 
-  const evento = await db.$transaction(async (tx) => {
-    const e = await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA", texto: audio ? (audio.transcricao ?? "[áudio]") : m.texto, externoId: m.id, automatica, criadoEm: quando, ...midia }, tx);
-    await tx.negocio.update({
-      where: { id: n.id },
-      data: {
-        ...jid,
-        ...(automatica ? { respostaAutomatica: true } : {}),
-        ...(pedido === "humano" ? { conversaPausada: true } : {}),
-        ...(recusa === "nao_contatar" ? { naoContatar: true, conversaPausada: true } : {}),
-        ...(recusa === "retomar" ? { conversaPausada: true } : {}),
-      },
+  let evento;
+  try {
+    evento = await db.$transaction(async (tx) => {
+      const e = await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA", texto: audio ? (audio.transcricao ?? "[áudio]") : m.texto, externoId: m.id, automatica, criadoEm: quando, ...midia }, tx);
+      await tx.negocio.update({
+        where: { id: n.id },
+        data: {
+          ...jid,
+          ...(automatica ? { respostaAutomatica: true } : {}),
+          ...(pedido === "humano" ? { conversaPausada: true } : {}),
+          ...(recusa === "nao_contatar" ? { naoContatar: true, conversaPausada: true } : {}),
+          ...(recusa === "retomar" ? { conversaPausada: true } : {}),
+        },
+      });
+      if (recusa === "nao_contatar" && !n.naoContatar && n.etapa !== "FECHADO") {
+        const motivo = "nao_contatar";
+        if (n.etapa === "DESCARTADO") {
+          await tx.negocio.update({ where: { id: n.id }, data: { motivoDescarte: motivo } });
+        } else {
+          await moverEtapa(n.id, "DESCARTADO", { agente: "CONVERSA" }, { motivo }, tx);
+        }
+      } else if (recusa === "sem_interesse" && !n.naoContatar && n.etapa !== "FECHADO") {
+        if (n.etapa === "DESCARTADO") {
+          await tx.negocio.update({ where: { id: n.id }, data: { motivoDescarte: "sem_interesse" } });
+        } else {
+          await moverEtapa(n.id, "DESCARTADO", { agente: "CONVERSA" }, { motivo: "sem_interesse" }, tx);
+        }
+      } else if (recusa === "retomar" && !n.naoContatar && n.etapa !== "FECHADO") {
+        await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
+      } else if (podeResponder) {
+        await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
+      }
+      if (recusa && !n.naoContatar) {
+        const textoNota = recusa === "nao_contatar"
+          ? "Pediu para não receber mensagens. Envios bloqueados até autorização manual."
+          : recusa === "sem_interesse"
+            ? n.etapa === "FECHADO" ? "Recusou uma nova oferta. Nenhuma nova abordagem será feita." : "Recusou a abordagem. Negócio descartado por falta de interesse."
+            : "Pediu para retomar a conversa depois. Mensagens automáticas pausadas; confirme quando retomar.";
+        await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: textoNota }, tx);
+      } else if (pedido === "humano") {
+        await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: "Pediu para falar com uma pessoa. Conversa parada." }, tx);
+      }
+      return e;
     });
-    if (recusa === "nao_contatar" && !n.naoContatar && n.etapa !== "FECHADO") {
-      const motivo = "nao_contatar";
-      if (n.etapa === "DESCARTADO") {
-        await tx.negocio.update({ where: { id: n.id }, data: { motivoDescarte: motivo } });
-      } else {
-        await moverEtapa(n.id, "DESCARTADO", { agente: "CONVERSA" }, { motivo }, tx);
-      }
-    } else if (recusa === "sem_interesse" && !n.naoContatar && n.etapa !== "FECHADO") {
-      if (n.etapa === "DESCARTADO") {
-        await tx.negocio.update({ where: { id: n.id }, data: { motivoDescarte: "sem_interesse" } });
-      } else {
-        await moverEtapa(n.id, "DESCARTADO", { agente: "CONVERSA" }, { motivo: "sem_interesse" }, tx);
-      }
-    } else if (recusa === "retomar" && !n.naoContatar && n.etapa !== "FECHADO") {
-      await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
-    } else if (podeResponder) {
-      await avancarEtapa(n.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
-    }
-    if (recusa && !n.naoContatar) {
-      const textoNota = recusa === "nao_contatar"
-        ? "Pediu para não receber mensagens. Envios bloqueados até autorização manual."
-        : recusa === "sem_interesse"
-          ? n.etapa === "FECHADO" ? "Recusou uma nova oferta. Nenhuma nova abordagem será feita." : "Recusou a abordagem. Negócio descartado por falta de interesse."
-          : "Pediu para retomar a conversa depois. Mensagens automáticas pausadas; confirme quando retomar.";
-      await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: textoNota }, tx);
-    } else if (pedido === "humano") {
-      await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "NOTA", texto: "Pediu para falar com uma pessoa. Conversa parada." }, tx);
-    }
-    return e;
-  });
+  } catch (erro) {
+    if (erroDuplicado(erro)) return "repetida";
+    throw erro;
+  }
 
   // Resposta recebida: a IA responde depois de um atraso, sem segurar o webhook.
   if (podeResponder && !pedido) {

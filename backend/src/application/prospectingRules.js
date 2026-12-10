@@ -4,6 +4,7 @@ export function estadoDaProspeccao(lead, etapaEsperada = "ENCONTRADO") {
   if (lead.prospeccaoEmAndamento) return "em_andamento";
   if (lead.prospeccaoIniciadaEm || lead.contatadoEm || lead.mensagemEnviada) return "ja_iniciada";
   if (lead.etapa !== etapaEsperada) return "fora_da_etapa";
+  if (lead.naoContatar) return "nao_contatar";
   if (lead.conversaPausada) return "conversa_pausada";
   if (!lead.whatsapp || lead.semWhatsapp) return "sem_whatsapp";
   return "liberada";

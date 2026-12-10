@@ -52,7 +52,7 @@ async function baixar(id: string) {
     await fs.mkdir(PASTA, { recursive: true });
     const arq = path.join(PASTA, `${VOZES[id].pasta}.tar.bz2`);
     console.log(`[voz] baixando a voz ${VOZES[id].nome} (~37 MB, só na primeira vez)…`);
-    const r = await fetch(`${BASE}/${VOZES[id].pasta}.tar.bz2`);
+    const r = await fetch(`${BASE}/${VOZES[id].pasta}.tar.bz2`, { signal: AbortSignal.timeout(60_000) });
     if (!r.ok || !r.body) throw new Error(`não deu para baixar a voz (${r.status})`);
     await pipeline(Readable.fromWeb(r.body as never), createWriteStream(arq));
     // tar existe no Mac, no Linux e no Windows 10+.
@@ -97,14 +97,17 @@ async function falar(texto: string, id: string, velocidade: number) {
     pcm[i] = Math.max(-1, Math.min(1, s)) * 32767;
   }
   const enc = new OpusScript(48000, 1, OpusScript.Application.VOIP);
-  enc.setBitrate(32000);
   const pacotes: Uint8Array[] = [];
-  for (let i = 0; i < pcm.length; i += 960) {
-    const q = new Int16Array(960);
-    q.set(pcm.subarray(i, i + 960));
-    pacotes.push(new Uint8Array(enc.encode(Buffer.from(q.buffer), 960)));
+  try {
+    enc.setBitrate(32000);
+    for (let i = 0; i < pcm.length; i += 960) {
+      const q = new Int16Array(960);
+      q.set(pcm.subarray(i, i + 960));
+      pacotes.push(new Uint8Array(enc.encode(Buffer.from(q.buffer), 960)));
+    }
+  } finally {
+    enc.delete();
   }
-  enc.delete();
   return { ogg: Buffer.from(montarOgg(pacotes, { canais: 1, preSkip: 312 })), segundos: a.samples.length / a.sampleRate };
 }
 
@@ -127,11 +130,14 @@ function autorizado(req: http.IncomingMessage) {
 }
 
 async function lerJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {
-  let s = "";
+  const partes: Buffer[] = [];
+  let bytes = 0;
   for await (const p of req) {
-    s += p;
-    if (s.length > 20_000) throw new Error("corpo grande demais");
+    bytes += (p as Buffer).length;
+    if (bytes > 20_000) throw new Error("corpo grande demais");
+    partes.push(p as Buffer);
   }
+  const s = Buffer.concat(partes).toString("utf8");
   return s ? JSON.parse(s) : {};
 }
 
@@ -167,6 +173,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.headersTimeout = 30_000;
 server.listen(PORT, HOST, () => {
   console.log(`[voz] ouvindo em http://${HOST}:${PORT} · vozes: ${Object.values(VOZES).map((v) => v.nome).join(", ")}`);
   if (!TOKEN) console.warn("[voz] VOZ_TOKEN não definido: todas as rotas com token responderão 401.");

@@ -17,6 +17,9 @@ export async function segredo(): Promise<Buffer> {
   if (segredoCache) return segredoCache;
   const env = process.env.APP_SECRET?.trim();
   if (env && env.length >= 16) return (segredoCache = createHash("sha256").update(env).digest());
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("APP_SECRET obrigatória em produção (mínimo 16 caracteres).");
+  }
   const linha = await db.config.findUnique({ where: { chave: "_segredo" } });
   let valor = linha?.valor;
   if (!valor) {

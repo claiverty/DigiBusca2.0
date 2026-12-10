@@ -12,6 +12,9 @@ export const GET = rota<{ arquivo: string }>(async (req, _q, { arquivo }) => {
   if (faixa) {
     const ini = faixa[1] ? Number(faixa[1]) : 0;
     const fim = faixa[2] ? Math.min(Number(faixa[2]), total - 1) : total - 1;
+    if (!Number.isInteger(ini) || !Number.isInteger(fim) || ini < 0 || ini >= total || ini > fim) {
+      return new Response(null, { status: 416, headers: { "content-range": `bytes */${total}` } });
+    }
     return new Response(new Uint8Array(m.dados.subarray(ini, fim + 1)), { status: 206, headers: { ...base, "content-range": `bytes ${ini}-${fim}/${total}`, "content-length": String(fim - ini + 1) } });
   }
   return new Response(new Uint8Array(m.dados), { headers: { ...base, "content-length": String(total) } });

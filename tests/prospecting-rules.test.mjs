@@ -22,6 +22,7 @@ test("não permite reiniciar um contato já iniciado ou enviado", () => {
 test("exige etapa Encontrado, conversa liberada e WhatsApp válido", () => {
   assert.equal(estadoDaProspeccao(null), "nao_encontrado");
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, etapa: "CONTATADO" }), "fora_da_etapa");
+  assert.equal(estadoDaProspeccao({ ...leadEncontrado, naoContatar: true }), "nao_contatar");
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, conversaPausada: true }), "conversa_pausada");
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, whatsapp: null }), "sem_whatsapp");
   assert.equal(estadoDaProspeccao({ ...leadEncontrado, semWhatsapp: true }), "sem_whatsapp");

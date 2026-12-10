@@ -5,6 +5,17 @@ export type Violacao = { id: string; termo: string; tipo: string; trecho: string
 
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
+const CLASSES_ACENTOS: Record<string, string> = {
+  a: "[aáàâãä]",
+  e: "[eéèêë]",
+  i: "[iíìîï]",
+  o: "[oóòôõö]",
+  u: "[uúùûü]",
+  c: "[cç]",
+  n: "[nñ]",
+};
+const regexToleranteAcentos = (termo: string) =>
+  escapar(normalizar(termo).toLowerCase()).replace(/[aeioucn]/g, (ch) => CLASSES_ACENTOS[ch] ?? ch);
 
 /**
  * Confere um texto contra a lista negra. PALAVRA e FRASE casam como texto
@@ -17,6 +28,7 @@ export async function checarTexto(texto: string): Promise<{ ok: boolean; violaco
   const alvo = normalizar(texto);
   for (const i of itens) {
     if (i.tipo === "REGRA") continue;
+    if (i.tipo === "REGEX" && i.termo.length > 200) continue;
     let re: RegExp;
     try {
       re = i.tipo === "REGEX" ? new RegExp(i.termo, "iu") : new RegExp(`(?<![\\p{L}\\p{N}])${escapar(normalizar(i.termo))}(?![\\p{L}\\p{N}])`, "iu");
@@ -35,7 +47,7 @@ export async function limparTexto(texto: string) {
   const { violacoes } = await checarTexto(texto);
   for (const v of violacoes) {
     if (v.substituicao === null || v.tipo === "REGEX") continue;
-    saida = saida.replace(new RegExp(escapar(v.trecho), "giu"), v.substituicao);
+    saida = saida.replace(new RegExp(`(?<![\\p{L}\\p{N}])${regexToleranteAcentos(v.termo)}(?![\\p{L}\\p{N}])`, "giu"), v.substituicao);
   }
   return { texto: saida, ...(await checarTexto(saida)) };
 }

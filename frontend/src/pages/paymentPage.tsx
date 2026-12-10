@@ -9,7 +9,18 @@ type Props = Awaited<ReturnType<typeof carregarPagamento>>;
 const brl = (centavos: number | null | undefined) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format((centavos ?? 0) / 100);
 
+function urlPagamentoSegura(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function PagamentoPage({ c, nomeSistema, vencida, aberta, qrManual }: Props) {
+  const urlPagamento = urlPagamentoSegura(c.urlPagamento);
   return <div className={styles.conteudo}>{(
     <div className="flex min-h-[100svh] flex-col items-center px-4 py-10 sm:justify-center">
       {aberta && c.provedor !== "pix_manual" && <Atualizar segundos={30} />}
@@ -32,8 +43,8 @@ export default function PagamentoPage({ c, nomeSistema, vencida, aberta, qrManua
             ) : c.provedor === "mercadopago" ? (
               <div className="flex flex-col gap-3">
                 <PixMercadoPago token={c.token} email={c.email} />
-                {c.urlPagamento && (
-                  <a href={c.urlPagamento} className="btn btn-linha btn-lg w-full">
+                {urlPagamento && (
+                  <a href={urlPagamento} className="btn btn-linha btn-lg w-full">
                     Pagar com cartão
                   </a>
                 )}
@@ -46,8 +57,8 @@ export default function PagamentoPage({ c, nomeSistema, vencida, aberta, qrManua
                 <Copiar texto={c.pixCopiaCola} rotulo="Copiar código Pix" className="btn btn-acao w-full" />
                 <p className="text-[13px] text-tinta-3">Depois de pagar, mande o comprovante para quem enviou o link.</p>
               </div>
-            ) : c.urlPagamento ? (
-              <a href={c.urlPagamento} className="btn btn-acao btn-lg w-full">
+            ) : urlPagamento ? (
+              <a href={urlPagamento} className="btn btn-acao btn-lg w-full">
                 Ir para o pagamento
               </a>
             ) : (

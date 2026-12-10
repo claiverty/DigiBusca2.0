@@ -216,7 +216,7 @@ export async function salvarGeral(c: Partial<ConfigGeral>) {
 
 /** Endereço público configurado. Sem configuração, usa localhost apenas para desenvolvimento. */
 export async function enderecoPublico(_req?: Request): Promise<string> {
-  const salvo = (await configGeral()).appUrl || process.env.APP_URL || "";
+  const salvo = process.env.APP_URL?.trim() || (await configGeral()).appUrl || "";
   if (salvo) {
     const valor = /^(https?):\/\//i.test(salvo) ? salvo : `${/^localhost(?::|$)|^127\./i.test(salvo) ? "http" : "https"}://${salvo}`;
     try {
