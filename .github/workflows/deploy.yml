@@ -33,12 +33,12 @@ jobs:
       imagens: ${{ steps.alvos.outputs.imagens }}
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
 
@@ -74,10 +74,10 @@ jobs:
           --health-retries 10
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -116,7 +116,7 @@ jobs:
 
       - name: Guardar arquivos estáticos
         if: needs.detectar.outputs.estaticos == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: arquivos-cloudflare
           path: cloudflare/assets
@@ -134,14 +134,14 @@ jobs:
       matrix: ${{ fromJSON(needs.detectar.outputs.imagens) }}
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Configurar Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Construir imagem do sistema
         if: matrix.nome == 'sistema'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ${{ matrix.contexto }}
           file: ${{ matrix.arquivo }}
@@ -158,7 +158,7 @@ jobs:
 
       - name: Construir imagem de serviço
         if: matrix.nome != 'sistema'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: ${{ matrix.contexto }}
           file: ${{ matrix.arquivo }}
@@ -168,7 +168,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.cache }}
 
       - name: Guardar imagem
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: imagem-${{ matrix.nome }}
           path: ${{ runner.temp }}/${{ matrix.nome }}.tar
@@ -189,10 +189,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Baixar imagens construídas
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: imagem-*
           path: ${{ runner.temp }}/imagens
@@ -253,6 +253,7 @@ jobs:
             fi
           done
           mkdir -p "$RUNNER_TEMP/ssh"
+          trap 'rm -rf "$RUNNER_TEMP/ssh"' EXIT
           chmod 700 "$RUNNER_TEMP/ssh"
           printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ssh/id_ed25519"
           printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
@@ -287,10 +288,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
@@ -299,7 +300,7 @@ jobs:
         run: npm ci
 
       - name: Baixar arquivos estáticos
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: arquivos-cloudflare
           path: cloudflare/assets
@@ -368,6 +369,10 @@ jobs:
                 "https://digibusca.digiuptech.com.br/_digibusca/version?run=$GITHUB_RUN_ID" \
               | node -e 'let body = ""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { const version = JSON.parse(body).version; if (typeof version !== "string" || !version.trim()) process.exitCode = 1; else console.log(version); });'
             )"
+          fi
+          if [[ ! "$RELEASE_VERSION" =~ ^[a-zA-Z0-9._-]{1,64}$ ]]; then
+            echo "RELEASE_VERSION inválida: $RELEASE_VERSION" >&2
+            exit 1
           fi
           echo "release_version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
           UPLOAD_OUTPUT="$(npx wrangler versions upload \

@@ -178,11 +178,25 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
     }
   }
 
-  // Reserva a vaga da primeira mensagem antes de enviar.
+  // Reserva atômica da vaga da primeira mensagem antes de enviar.
   if (primeira && !manual && !opcoes.respostaEntrante && (await import("@/backend/application/guards").then((m) => m.lerTravas())).espacamento.ligado) {
     const min = Math.max(30, c.intervaloMinSeg);
     const max = Math.max(min, c.intervaloMaxSeg);
-    await salvarConversa({ proximoEnvioEm: new Date(Date.now() + (min + Math.random() * (max - min)) * 1000).toISOString() });
+    const proximo = new Date(Date.now() + (min + Math.random() * (max - min)) * 1000).toISOString();
+    await db.$transaction(async (tx) => {
+      const linha = await tx.config.findUnique({ where: { chave: "conversa" } });
+      const atual = linha ? (JSON.parse(linha.valor) as Partial<typeof c>) : {};
+      const prox = atual.proximoEnvioEm ? new Date(atual.proximoEnvioEm) : null;
+      if (prox && prox.getTime() > Date.now()) {
+        const espera = Math.ceil((prox.getTime() - Date.now()) / 1000);
+        throw new EnvioBloqueado("espacamento", `Aguardando intervalo entre envios (${espera} s).`, { liberaEm: prox.toISOString() });
+      }
+      await tx.config.upsert({
+        where: { chave: "conversa" },
+        create: { chave: "conversa", valor: JSON.stringify({ ...c, proximoEnvioEm: proximo }) },
+        update: { valor: JSON.stringify({ ...atual, proximoEnvioEm: proximo }) },
+      });
+    });
   }
 
   if (opcoes.prospeccaoInicial) {

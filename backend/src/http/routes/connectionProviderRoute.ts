@@ -16,9 +16,9 @@ export const PUT = rota<{ grupo: string; provedor: string }>(async (req, _, { gr
   await salvarIntegracao(g, provedor, d.valores);
   if (d.ativar) await definirAtivo(g, provedor);
   return ok({ salvo: true, ligado: d.ativar });
-});
+}, { apenasPainel: true });
 
 export const DELETE = rota<{ grupo: string; provedor: string }>(async (_, __, { grupo, provedor }) => {
   await apagarIntegracao(validar(grupo, provedor), provedor);
   return ok();
-});
+}, { apenasPainel: true });
