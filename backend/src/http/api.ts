@@ -5,6 +5,7 @@ import { aleatorio, sha256 } from "@/backend/config/crypto";
 import { db } from "@/backend/data/database";
 import { usuarioAtual } from "@/backend/config/session";
 import { lerTextoLimitado } from "@/backend/http/body";
+import { origemDaRequisicaoValida } from "@/backend/http/requestOrigin";
 
 const LIMITE_CORPO_API = 2 * 1024 * 1024;
 
@@ -42,23 +43,6 @@ async function identificar(req: Request): Promise<Quem | null> {
 /** Autor dos eventos: a chave aparece com o nome dela (ex.: "Claude Code"). */
 export const autorDe = (q: Quem) => (q.tipo === "chave" ? { agente: "AGENTE", agenteNome: q.nome } : { agente: "VOCE", agenteNome: q.nome });
 
-function origemValida(req: Request): boolean {
-  const host = req.headers.get("host");
-  const origemInformada = req.headers.get("origin") ?? req.headers.get("referer");
-  if (!host || !origemInformada) return false;
-
-  try {
-    const encaminhado = req.headers.get("x-forwarded-proto")?.split(",", 1)[0]?.trim();
-    const protocolo = encaminhado === "http" || encaminhado === "https"
-      ? encaminhado
-      : new URL(req.url).protocol.slice(0, -1);
-    if (protocolo !== "http" && protocolo !== "https") return false;
-    return new URL(origemInformada).origin === new URL(`${protocolo}://${host}`).origin;
-  } catch {
-    return false;
-  }
-}
-
 const METODOS_SEM_ESCRITA = new Set(["GET", "HEAD", "OPTIONS"]);
 
 type Ctx<P> = { params: Promise<P> };
@@ -67,7 +51,7 @@ export function rota<P = Record<string, string>>(fn: (req: Request, quem: Quem, 
   return async (req: Request, ctx: Ctx<P>) => {
     const quem = await identificar(req);
     if (!quem) return erro(401, "nao_autorizado", "Mande Authorization: Bearer dgb_… (crie a chave no painel em API).", {});
-    if (quem.tipo === "painel" && !METODOS_SEM_ESCRITA.has(req.method.toUpperCase()) && !origemValida(req)) {
+    if (quem.tipo === "painel" && !METODOS_SEM_ESCRITA.has(req.method.toUpperCase()) && !origemDaRequisicaoValida(req)) {
       return erro(403, "origem_invalida", "A origem da solicitação não foi validada.");
     }
     try {
