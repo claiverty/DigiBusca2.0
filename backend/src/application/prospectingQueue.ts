@@ -17,9 +17,9 @@ async function processarFila() {
   const fila = await db.negocio.findMany({
     where: { etapa: "VALIDADO" },
     orderBy: [{ etapaEm: "asc" }, { id: "asc" }],
-    select: { id: true, etapaEm: true, prospeccaoEmAndamento: true, prospeccaoRetomarEm: true, conversaPausada: true, semWhatsapp: true, whatsapp: true },
+    select: { id: true, etapaEm: true, prospeccaoEmAndamento: true, prospeccaoRetomarEm: true, naoContatar: true, conversaPausada: true, semWhatsapp: true, whatsapp: true },
   });
-  const lead = fila.find((n) => n.whatsapp && !n.semWhatsapp && !n.conversaPausada && !n.prospeccaoEmAndamento && !(n.prospeccaoRetomarEm && n.prospeccaoRetomarEm.getTime() > Date.now()));
+  const lead = fila.find((n) => n.whatsapp && !n.semWhatsapp && !n.naoContatar && !n.conversaPausada && !n.prospeccaoEmAndamento && !(n.prospeccaoRetomarEm && n.prospeccaoRetomarEm.getTime() > Date.now()));
   if (!lead) return;
 
   const dono = randomUUID();

@@ -16,10 +16,15 @@ export async function POST(req: Request) {
 
   const v = await integracao("checkout", "mercadopago");
   if (!v) return Response.json({ ok: false }, { status: 404 });
-  if (v.webhookSecret && !assinaturaMercadoPagoValida(String(v.webhookSecret), req.headers.get("x-signature"), req.headers.get("x-request-id"), url.searchParams.get("data.id") ?? id)) {
+  if (!v.webhookSecret) return Response.json({ ok: false, erro: "assinatura_nao_configurada" }, { status: 503 });
+  if (!assinaturaMercadoPagoValida(String(v.webhookSecret), req.headers.get("x-signature"), req.headers.get("x-request-id"), url.searchParams.get("data.id") ?? id)) {
     return Response.json({ ok: false, erro: "assinatura" }, { status: 401 });
   }
-  const r = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${v.accessToken}` }, cache: "no-store" });
+  const r = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(id)}`, {
+    headers: { authorization: `Bearer ${v.accessToken}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!r.ok) return Response.json({ ok: true, aviso: "pagamento não encontrado" });
   const p = (await r.json()) as { external_reference?: string; status?: string };
   if (!p.external_reference) return Response.json({ ok: true });

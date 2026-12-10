@@ -197,8 +197,11 @@ async function repassar(s: WASocket, m: WAMessage) {
     try {
       const c = m.message!;
       const am = (c.ephemeralMessage?.message ?? c.viewOnceMessage?.message ?? c).audioMessage;
-      const buf = (await downloadMediaMessage(m, "buffer", {}, { logger: log, reuploadRequest: s.updateMediaMessage })) as Buffer;
-      if (buf.length <= 10_000_000) audio = { base64: buf.toString("base64"), mimetype: am?.mimetype ?? "audio/ogg; codecs=opus" };
+      const tamanhoDeclarado = Number(am?.fileLength ?? 0);
+      if (tamanhoDeclarado <= 10_000_000) {
+        const buf = (await downloadMediaMessage(m, "buffer", {}, { logger: log, reuploadRequest: s.updateMediaMessage })) as Buffer;
+        if (buf.length <= 10_000_000) audio = { base64: buf.toString("base64"), mimetype: am?.mimetype ?? "audio/ogg; codecs=opus" };
+      }
     } catch (e) {
       console.error("[whatsapp] não consegui baixar o áudio:", e instanceof Error ? e.message : e);
     }
@@ -289,6 +292,7 @@ async function enviarAudio(jid: string, base64: string, mimetype: string) {
   const id = r?.key.id;
   if (!id) throw new HttpError(502, { motivo: "envio_sem_id" });
   enviados.add(id);
+  if (enviados.size > 5_000) enviados.delete(enviados.values().next().value!);
   return { id, jid: r.key.remoteJid ?? jid, em: new Date().toISOString() };
 }
 
@@ -339,8 +343,8 @@ const enviarSchema = z.object({
 });
 const audioSchema = z.object({
   jid: z.string().regex(/^\d+@(s\.whatsapp\.net|lid)$/),
-  base64: z.string().min(100),
-  mimetype: z.string().default("audio/ogg; codecs=opus"),
+  base64: z.string().min(100).max(14_000_000),
+  mimetype: z.enum(["audio/ogg; codecs=opus", "audio/ogg", "audio/mpeg", "audio/mp4", "audio/wav", "audio/webm"]).default("audio/ogg; codecs=opus"),
 });
 
 async function tratar(req: http.IncomingMessage, res: http.ServerResponse) {

@@ -8,7 +8,8 @@ import { lerJsonLimitado } from "@/backend/http/body";
 export async function POST(req: Request) {
   const v = await integracao("checkout", "asaas");
   if (!v) return Response.json({ ok: false }, { status: 404 });
-  if (v.webhookToken && !iguais(req.headers.get("asaas-access-token") ?? "", String(v.webhookToken))) return Response.json({ ok: false }, { status: 401 });
+  if (!v.webhookToken) return Response.json({ ok: false, erro: "assinatura_nao_configurada" }, { status: 503 });
+  if (!iguais(req.headers.get("asaas-access-token") ?? "", String(v.webhookToken))) return Response.json({ ok: false }, { status: 401 });
   const corpo = await lerJsonLimitado<{ event?: string; payment?: { paymentLink?: string | null; externalReference?: string | null } }>(req, 1024 * 1024);
   if (!corpo.ok) return Response.json({ ok: false }, { status: corpo.status });
   const e = corpo.valor;

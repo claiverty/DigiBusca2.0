@@ -40,7 +40,13 @@ async function encaminhar(request: Request, env: Env): Promise<Response> {
 async function encaminharFirebaseAuth(request: Request): Promise<Response> {
   const entrada = new URL(request.url);
   const destino = new URL(entrada.pathname + entrada.search, FIREBASE_AUTH_ORIGIN);
-  return fetch(new Request(destino, request), { redirect: "manual" });
+  const cabecalhos = new Headers(request.headers);
+  cabecalhos.delete("cookie");
+  cabecalhos.delete("authorization");
+  cabecalhos.delete("x-forwarded-host");
+  cabecalhos.delete("x-forwarded-proto");
+  cabecalhos.delete("x-forwarded-for");
+  return fetch(new Request(destino, request, { headers: cabecalhos }), { redirect: "manual" });
 }
 
 const worker = {

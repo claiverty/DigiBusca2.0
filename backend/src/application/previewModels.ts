@@ -89,6 +89,18 @@ export function normalizarIconesModelo(html: string): string {
 
 const escaparHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+function urlSegura(valor: string | null | undefined): string {
+  const bruto = valor?.trim() ?? "";
+  if (!bruto) return "";
+  if (bruto.startsWith("/") && !bruto.startsWith("//")) return bruto;
+  try {
+    const u = new URL(bruto);
+    return u.protocol === "http:" || u.protocol === "https:" ? bruto : "";
+  } catch {
+    return "";
+  }
+}
+
 /** Troca {{x}} pelos valores (escapados); variável sem valor some. */
 export function preencher(html: string, valores: Record<string, string | null | undefined>): string {
   return html.replace(RE_MARCA, (_, chave: string) => escaparHtml(valores[chave] ?? ""));
@@ -130,10 +142,10 @@ export function valoresDoNegocio(n: DadosNegocio): Record<string, string> {
     nota_numero: n.nota ? n.nota.toFixed(1) : "",
     nota: n.nota ? n.nota.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "",
     avaliacoes: n.avaliacoes ? String(n.avaliacoes) : "",
-    maps_link: n.linkMaps ?? "",
-    site: n.site ?? "",
+    maps_link: urlSegura(n.linkMaps),
+    site: urlSegura(n.site),
     instagram: n.instagram ?? "",
-    foto: n.foto ?? "",
+    foto: urlSegura(n.foto),
     iniciais: iniciais || n.nome.slice(0, 2).toUpperCase(),
     ano: String(new Date().getFullYear()),
   };

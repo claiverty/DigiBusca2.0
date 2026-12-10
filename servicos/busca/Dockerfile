@@ -1,7 +1,7 @@
 FROM mcr.microsoft.com/playwright:v1.63.0-noble
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY . .
 ENV BUSCA_HOST=0.0.0.0 GOOGLE_MAPS_HEADLESS=1
 EXPOSE 4310

@@ -247,7 +247,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async (context: Get
     if (problema.name === "LoginNecessario" && (problema.destino === "/entrar" || problema.destino === "/criar")) {
       return { redirect: { destination: problema.destino, permanent: false } };
     }
-    if (problema.name === "RedirecionarPagina" && typeof problema.destino === "string" && problema.destino.startsWith("/")) {
+    if (problema.name === "RedirecionarPagina" && typeof problema.destino === "string" && problema.destino.startsWith("/") && !problema.destino.startsWith("//") && !problema.destino.includes("\\")) {
       return { redirect: { destination: problema.destino, permanent: Boolean(problema.permanente) } };
     }
     if (problema.name === "PaginaNaoEncontrada") return { notFound: true };

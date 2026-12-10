@@ -90,7 +90,7 @@ export async function entrarComGoogle(idToken: unknown, setupToken?: unknown): P
 
   let identidade: DecodedIdToken;
   try {
-    identidade = await getAuth(obterFirebaseAdminApp()).verifyIdToken(idToken);
+    identidade = await getAuth(obterFirebaseAdminApp()).verifyIdToken(idToken, true);
   } catch {
     return { ok: false, mensagem: "Não consegui validar sua conta Google. Tente novamente." };
   }
@@ -137,9 +137,11 @@ export async function pedirNovaSenha(_: Resultado, f: FormData): Promise<Resulta
     await enviarEmail(u.email, "Trocar a senha", `<p>Para criar uma senha nova, abra o link (vale por 1 hora):</p><p><a href="${link}">${link}</a></p><p>Se não foi você, ignore este e-mail.</p>`);
   } catch (e) {
     if (e instanceof EmailIndisponivel) {
-      // Sem e-mail configurado: o link vai para o terminal de quem roda o sistema.
-      console.log(`\n[senha] E-mail não configurado. Link para ${u.email}:\n${link}\n`);
-      return { ok: true, mensagem: "O e-mail ainda não está configurado: o link apareceu no terminal onde o sistema roda. Ou rode npm run senha." };
+      if (process.env.NODE_ENV !== "production") {
+        // Sem e-mail configurado em dev: o link vai para o terminal de quem roda o sistema.
+        console.log(`\n[senha] E-mail não configurado. Link para ${u.email}:\n${link}\n`);
+      }
+      return { ok: true, mensagem: "O e-mail ainda não está configurado. Use npm run senha no servidor para gerar um novo acesso." };
     }
     console.error("[senha]", e);
     return { ok: false, mensagem: "Não consegui enviar o e-mail. Confira o Resend em Conexões." };
@@ -152,10 +154,17 @@ export async function redefinirSenha(_: Resultado, f: FormData): Promise<Resulta
   if (token.length > 256) return { ok: false, mensagem: "Link vencido ou já usado. Peça outro." };
   const r = senhaForte.safeParse(String(f.get("senha") ?? ""));
   if (!r.success) return { ok: false, mensagem: r.error.issues[0].message };
-  const t = await db.tokenSenha.findUnique({ where: { hash: sha256(token) } });
-  if (!t || t.usadoEm || t.expiraEm < new Date()) return { ok: false, mensagem: "Link vencido ou já usado. Peça outro." };
-  const u = await db.usuario.update({ where: { id: t.usuarioId }, data: { senhaHash: await hashSenha(r.data), versaoSessao: { increment: 1 } } });
-  await db.tokenSenha.update({ where: { id: t.id }, data: { usadoEm: new Date() } });
+  const agora = new Date();
+  const hash = sha256(token);
+  const novaSenhaHash = await hashSenha(r.data);
+  const u = await db.$transaction(async (tx) => {
+    const t = await tx.tokenSenha.findUnique({ where: { hash } });
+    if (!t || t.usadoEm || t.expiraEm < agora) return null;
+    const marcado = await tx.tokenSenha.updateMany({ where: { id: t.id, usadoEm: null }, data: { usadoEm: agora } });
+    if (!marcado.count) return null;
+    return tx.usuario.update({ where: { id: t.usuarioId }, data: { senhaHash: novaSenhaHash, versaoSessao: { increment: 1 } } });
+  });
+  if (!u) return { ok: false, mensagem: "Link vencido ou já usado. Peça outro." };
   await abrirSessao(u.id, u.versaoSessao);
   throw new RedirecionarPagina("/");
 }

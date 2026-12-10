@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends bzip2 ca-certif
 WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY .npmrc ./
-RUN npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY . .
 ENV VOZ_HOST=0.0.0.0
 EXPOSE 4330

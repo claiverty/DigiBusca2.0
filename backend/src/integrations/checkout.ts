@@ -30,6 +30,10 @@ type Criado = { externoId: string | null; urlPagamento: string | null; pixCopiaC
 
 export type ResultadoEnvioCobranca = "enviado" | "nao_configurado" | "falhou" | "sem_destinatario";
 
+async function fetchCheckout(url: string, init?: RequestInit): Promise<Response> {
+  return fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(15_000) });
+}
+
 async function json<T>(r: Response, quem: string): Promise<T> {
   const t = await r.text();
   if (!r.ok) throw new Error(`${quem} respondeu ${r.status}: ${t.slice(0, 300)}`);
@@ -39,7 +43,7 @@ async function json<T>(r: Response, quem: string): Promise<T> {
 // ------------------------------------------------------------ Mercado Pago
 
 async function criarMercadoPago(v: Valores, c: NovaCobranca, token: string, base: string): Promise<Criado> {
-  const r = await fetch("https://api.mercadopago.com/checkout/preferences", {
+  const r = await fetchCheckout("https://api.mercadopago.com/checkout/preferences", {
     method: "POST",
     headers: { authorization: `Bearer ${v.accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({
@@ -62,7 +66,7 @@ export async function pixMercadoPago(cobrancaId: string, email: string) {
   const v = await integracao("checkout", "mercadopago");
   if (!v) throw new Error("Mercado Pago não configurado.");
   const base = await enderecoPublico();
-  const r = await fetch("https://api.mercadopago.com/v1/payments", {
+  const r = await fetchCheckout("https://api.mercadopago.com/v1/payments", {
     method: "POST",
     headers: { authorization: `Bearer ${v.accessToken}`, "content-type": "application/json", "x-idempotency-key": `${c.token}-pix-${email}` },
     body: JSON.stringify({
@@ -76,19 +80,19 @@ export async function pixMercadoPago(cobrancaId: string, email: string) {
   });
   const p = await json<{ id: number; point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string } } }>(r, "Mercado Pago");
   const qr = p.point_of_interaction?.transaction_data?.qr_code ?? null;
-  await db.cobranca.update({ where: { id: c.id }, data: { pixCopiaCola: qr, email: c.email ?? email, status: "PENDENTE" } });
+  await db.cobranca.updateMany({ where: { id: c.id, status: { notIn: ["PAGA", "CANCELADA"] } }, data: { pixCopiaCola: qr, email: c.email ?? email, status: "PENDENTE" } });
   return { copiaCola: qr, imagem: p.point_of_interaction?.transaction_data?.qr_code_base64 ?? null, pagamentoId: String(p.id) };
 }
 
 async function conferirMercadoPago(v: Valores, token: string, pagamentoId?: string): Promise<boolean> {
   const h = { authorization: `Bearer ${v.accessToken}` };
   if (pagamentoId) {
-    const r = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(pagamentoId)}`, { headers: h, cache: "no-store" });
+    const r = await fetchCheckout(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(pagamentoId)}`, { headers: h });
     if (!r.ok) return false;
     const p = (await r.json()) as { status?: string; external_reference?: string };
     return p.status === "approved" && p.external_reference === token;
   }
-  const r = await fetch(`https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(token)}&status=approved`, { headers: h, cache: "no-store" });
+  const r = await fetchCheckout(`https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(token)}&status=approved`, { headers: h });
   if (!r.ok) return false;
   const d = (await r.json()) as { results?: unknown[] };
   return (d.results?.length ?? 0) > 0;
@@ -97,8 +101,16 @@ async function conferirMercadoPago(v: Valores, token: string, pagamentoId?: stri
 /** Assinatura do webhook do Mercado Pago (x-signature: ts=..,v1=..). */
 export function assinaturaMercadoPagoValida(segredo: string, cabecalho: string | null, requestId: string | null, dataId: string | null) {
   if (!cabecalho) return false;
-  const partes = Object.fromEntries(cabecalho.split(",").map((p) => p.trim().split("=") as [string, string]));
+  const partes: Record<string, string> = {};
+  for (const item of cabecalho.split(",")) {
+    const i = item.indexOf("=");
+    if (i > 0) partes[item.slice(0, i).trim()] = item.slice(i + 1).trim();
+  }
   if (!partes.ts || !partes.v1) return false;
+  const tsBruto = Number(partes.ts);
+  if (!Number.isFinite(tsBruto)) return false;
+  const tsSeg = tsBruto > 1e12 ? tsBruto / 1000 : tsBruto;
+  if (Math.abs(Date.now() / 1000 - tsSeg) > 600) return false;
   const manifesto = `${dataId ? `id:${dataId.toLowerCase()};` : ""}${requestId ? `request-id:${requestId};` : ""}ts:${partes.ts};`;
   return iguais(createHmac("sha256", segredo).update(manifesto).digest("hex"), partes.v1);
 }
@@ -109,7 +121,7 @@ const formulario = (o: Record<string, string | number | undefined>) =>
   new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
 
 async function criarStripe(v: Valores, c: NovaCobranca, token: string, base: string): Promise<Criado> {
-  const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+  const r = await fetchCheckout("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: { authorization: `Bearer ${v.secretKey}`, "content-type": "application/x-www-form-urlencoded" },
     body: formulario({
@@ -132,7 +144,7 @@ async function criarStripe(v: Valores, c: NovaCobranca, token: string, base: str
 
 async function conferirStripe(v: Valores, sessaoId: string | null): Promise<boolean> {
   if (!sessaoId) return false;
-  const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessaoId)}`, { headers: { authorization: `Bearer ${v.secretKey}` }, cache: "no-store" });
+  const r = await fetchCheckout(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessaoId)}`, { headers: { authorization: `Bearer ${v.secretKey}` } });
   if (!r.ok) return false;
   return ((await r.json()) as { payment_status?: string }).payment_status === "paid";
 }
@@ -152,7 +164,7 @@ export function assinaturaStripeValida(segredo: string, cabecalho: string | null
 const baseAsaas = (v: Valores) => (v.sandbox === true ? "https://api-sandbox.asaas.com/v3" : "https://api.asaas.com/v3");
 
 async function criarAsaas(v: Valores, c: NovaCobranca, token: string, base: string): Promise<Criado> {
-  const r = await fetch(`${baseAsaas(v)}/paymentLinks`, {
+  const r = await fetchCheckout(`${baseAsaas(v)}/paymentLinks`, {
     method: "POST",
     headers: { access_token: String(v.apiKey), "content-type": "application/json", "user-agent": "DigiBusca" },
     body: JSON.stringify({
@@ -172,7 +184,7 @@ async function criarAsaas(v: Valores, c: NovaCobranca, token: string, base: stri
 
 async function conferirAsaas(v: Valores, linkId: string | null): Promise<boolean> {
   if (!linkId) return false;
-  const r = await fetch(`${baseAsaas(v)}/payments?paymentLink=${encodeURIComponent(linkId)}&limit=10`, { headers: { access_token: String(v.apiKey), "user-agent": "DigiBusca" }, cache: "no-store" });
+  const r = await fetchCheckout(`${baseAsaas(v)}/payments?paymentLink=${encodeURIComponent(linkId)}&limit=10`, { headers: { access_token: String(v.apiKey), "user-agent": "DigiBusca" } });
   if (!r.ok) return false;
   const d = (await r.json()) as { data?: { status?: string }[] };
   return (d.data ?? []).some((p) => ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(p.status ?? ""));
@@ -321,10 +333,18 @@ export async function confirmarPagamento(cobrancaId: string, como: "provedor" | 
   if (!r.count) return false;
   const c = await db.cobranca.findUniqueOrThrow({ where: { id: cobrancaId } });
   if (c.negocioId) {
-    const n = await db.negocio.findUnique({ where: { id: c.negocioId }, select: { valorFechado: true } });
+    const novoValor = await db.$transaction(async (tx) => {
+      const n = await tx.negocio.findUnique({ where: { id: c.negocioId! }, select: { valorFechado: true } });
+      const total = (n?.valorFechado ?? 0) + c.valor;
+      await tx.negocio.update({ where: { id: c.negocioId! }, data: { valorFechado: total } });
+      return total;
+    });
     await registrarEvento({ negocioId: c.negocioId, agente: "CHECKOUT", tipo: "PAGAMENTO", texto: `Pagou ${brl(c.valor)} (${c.titulo})${como === "manual" ? " · confirmado à mão" : ""}` });
-    await moverEtapa(c.negocioId, "FECHADO", { agente: "CHECKOUT" }, { valorFechado: (n?.valorFechado ?? 0) + c.valor });
+    await moverEtapa(c.negocioId, "FECHADO", { agente: "CHECKOUT" }, { valorFechado: novoValor });
   }
-  await enviarEmailAdmin(`Pagamento recebido: ${brl(c.valor)}`, `<p><b>${c.titulo}</b> foi pago${c.nomeCliente ? ` por ${c.nomeCliente}` : ""}${c.email ? ` (${c.email})` : ""}.</p>`).catch(() => null);
+  const tituloHtml = escaparHtml(c.titulo);
+  const clienteHtml = c.nomeCliente ? ` por ${escaparHtml(c.nomeCliente)}` : "";
+  const emailHtml = c.email ? ` (${escaparHtml(c.email)})` : "";
+  await enviarEmailAdmin(`Pagamento recebido: ${brl(c.valor)}`, `<p><b>${tituloHtml}</b> foi pago${clienteHtml}${emailHtml}.</p>`).catch(() => null);
   return true;
 }

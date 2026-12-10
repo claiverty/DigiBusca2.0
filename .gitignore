@@ -2,7 +2,8 @@ node_modules
 .next
 out
 .env
-.env.local
+.env.*
+!.env.example
 dados/
 generated/
 *.tsbuildinfo
@@ -11,6 +12,8 @@ servicos/*/node_modules
 servicos/*/.local
 servicos/whatsapp/.sessao
 servicos/*/.env
+servicos/*/.env.*
+!servicos/*/.env.example
 .DS_Store
 frontend/public/uploads/
 .next-*
@@ -22,3 +25,7 @@ firebase-debug.log
 firestore-debug.log
 *-firebase-adminsdk-*.json
 service-account*.json
+firebase-service-account.json
+*.pem
+*.key
+*.p12

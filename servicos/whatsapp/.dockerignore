@@ -1,0 +1,7 @@
+node_modules
+.env
+.env.*
+!.env.example
+.sessao
+*.log
+.DS_Store
