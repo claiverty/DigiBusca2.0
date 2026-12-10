@@ -47,10 +47,16 @@ const METODOS_SEM_ESCRITA = new Set(["GET", "HEAD", "OPTIONS"]);
 
 type Ctx<P> = { params: Promise<P> };
 
-export function rota<P = Record<string, string>>(fn: (req: Request, quem: Quem, params: P) => Promise<Response>) {
+export function rota<P = Record<string, string>>(
+  fn: (req: Request, quem: Quem, params: P) => Promise<Response>,
+  opcoes: { apenasPainel?: boolean } = {},
+) {
   return async (req: Request, ctx: Ctx<P>) => {
     const quem = await identificar(req);
     if (!quem) return erro(401, "nao_autorizado", "Mande Authorization: Bearer dgb_… (crie a chave no painel em API).", {});
+    if (opcoes.apenasPainel && quem.tipo !== "painel") {
+      return erro(403, "permissao_insuficiente", "Esta ação exige sessão autenticada no painel.");
+    }
     if (quem.tipo === "painel" && !METODOS_SEM_ESCRITA.has(req.method.toUpperCase()) && !origemDaRequisicaoValida(req)) {
       return erro(403, "origem_invalida", "A origem da solicitação não foi validada.");
     }

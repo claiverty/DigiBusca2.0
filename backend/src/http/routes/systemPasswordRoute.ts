@@ -12,4 +12,4 @@ export const POST = rota(async (req) => {
   if (!u || !(await conferirSenha(d.senhaAtual, u.senhaHash))) throw new ErroApi(403, "senha_errada", "E-mail ou senha atual não conferem.");
   await db.usuario.update({ where: { id: u.id }, data: { senhaHash: await hashSenha(d.novaSenha), versaoSessao: { increment: 1 } } });
   return ok({ trocada: true });
-});
+}, { apenasPainel: true });

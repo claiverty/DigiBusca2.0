@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
-
+import { isIP } from "node:net";
 
 import { cifrar, decifrar } from "@/backend/config/crypto";
 import { GRUPOS, provedor, type GrupoId } from "@/backend/domain/connections";
 import { db } from "@/backend/data/database";
+import { ipPublico } from "@/backend/http/safeMedia";
 
 /**
  * Configurações guardadas nos registros do Supabase PostgreSQL.
@@ -103,15 +104,42 @@ export async function definirAtivo(g: GrupoId, p: string | null) {
  * Salva os campos de um provedor. Secreto vazio mantém o que já estava
  * (a tela nunca recebe o valor de volta).
  */
+const PROVEDORES_INTERNOS = new Set(["busca", "baileys", "local", "openclaw"]);
+
+function validarUrlIntegracao(valor: string, permitirInterno: boolean) {
+  let u: URL;
+  try {
+    u = new URL(valor);
+  } catch {
+    throw new Error("URL de integração inválida.");
+  }
+  if ((u.protocol !== "http:" && u.protocol !== "https:") || u.username || u.password) {
+    throw new Error("URL de integração precisa usar HTTP/HTTPS sem credenciais embutidas.");
+  }
+  const host = u.hostname.toLowerCase().replace(/\.$/, "");
+  if (!host || host === "metadata.google.internal" || host === "169.254.169.254" || host.startsWith("169.254.") || host === "fd00:ec2::254") {
+    throw new Error("Endereço reservado não permitido.");
+  }
+  if (!permitirInterno) {
+    if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || (isIP(host) !== 0 && !ipPublico(host))) {
+      throw new Error("Provedor externo não aceita endereço local ou privado.");
+    }
+  }
+}
+
 export async function salvarIntegracao(g: GrupoId, p: string, entrada: Valores) {
   const def = provedor(g, p);
   if (!def) throw new Error("Provedor desconhecido");
   const atual = (await integracao(g, p)) ?? {};
   const saida: Valores = {};
+  const permitirInterno = PROVEDORES_INTERNOS.has(p);
   for (const c of def.campos) {
     let v = entrada[c.id];
     if (c.tipo === "booleano") v = v === true || v === "true" || v === "on";
     else if (typeof v === "string") v = v.trim();
+    if ((c.id === "url" || c.id === "baseUrl") && typeof v === "string" && v) {
+      validarUrlIntegracao(v, permitirInterno);
+    }
     if (c.secreto) {
       const valor = typeof v === "string" && v ? v : (atual[c.id] as string | undefined) ?? "";
       saida[c.id] = valor ? await cifrar(valor) : "";
