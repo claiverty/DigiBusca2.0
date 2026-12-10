@@ -342,7 +342,8 @@ async function lerRegistros(modelo: NomeModelo, where: Record<string, unknown> =
     for (const [campo, direcao] of Object.entries(criterio)) {
       if (direcao !== "asc" && direcao !== "desc") continue;
       const expr = expressaoTexto(campo, valores, modelo);
-      ordem.push(`${expr} COLLATE "C" ${direcao.toUpperCase()} NULLS ${direcao === "asc" ? "FIRST" : "LAST"}`);
+      const ordenado = CAMPOS_NUMERICOS[modelo]?.includes(campo) ? `NULLIF(${expr}, '')::numeric` : `${expr} COLLATE "C"`;
+      ordem.push(`${ordenado} ${direcao.toUpperCase()} NULLS ${direcao === "asc" ? "FIRST" : "LAST"}`);
     }
   }
   if (ordem.length) sql += ` ORDER BY ${ordem.join(", ")}`;
