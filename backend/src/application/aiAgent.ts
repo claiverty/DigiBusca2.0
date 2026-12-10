@@ -10,7 +10,6 @@ import {
   classificarRecusa,
   pareceAutomatica,
   pedidoExplicito,
-  respostaAutomaticaInterativa,
   respostaAutomaticaRepetidaJaRespondida,
 } from "@/backend/domain/conversationRules";
 import { vozLigada } from "@/backend/integrations/voice";
@@ -22,13 +21,13 @@ import { lerTravas } from "@/backend/application/guards";
 
 /**
  * A IA que responde as conversas (issue #2). Quando chega uma mensagem humana
- * ou uma etapa interativa de atendimento automático:
+ * ou automática:
  *   espera um atraso humano → confere se ninguém respondeu nesse meio tempo →
  *   monta o contexto (skills ativas, lista negra, ficha, conversa) → pede a
  *   resposta → passa pela lista negra (reescreve até 2 vezes) → envia pelas
  *   mesmas travas da API (modo automático) ou deixa rascunho (modo rascunho).
- * Segue perguntas e etapas automáticas até chegar a uma pessoa, mas ignora
- * confirmações sem ação, avisos de ausência e mensagens repetidas.
+ * Responde mensagens automáticas uma vez, segue as etapas até chegar a uma pessoa
+ * e ignora apenas repetições idênticas e pedidos para parar.
  */
 
 type Decisao = { acao: "responder" | "aguardar" | "humano"; mensagem?: string; nota?: string };
@@ -95,8 +94,16 @@ async function responderAvulsa(jid: string, eventoId: string, veioDeAudio: boole
     });
     if (!c?.mensagens?.length) return;
     const ultima = c.mensagens[0];
-    // Mensagem duplicada, resposta automática ou conversa que avançou enquanto esperávamos.
-    if (ultima.externoId !== eventoId || ultima.deMim || ultima.automatica || pareceAutomatica(ultima.texto) || pedidoExplicito(ultima.texto) || classificarRecusa(ultima.texto)) return;
+    // Só responde à mensagem mais recente. Respostas automáticas também entram no fluxo.
+    if (ultima.externoId !== eventoId || ultima.deMim || pedidoExplicito(ultima.texto) || classificarRecusa(ultima.texto)) return;
+    const ultimaAutomatica = ultima.automatica || pareceAutomatica(ultima.texto);
+    const eventosAntigosPrimeiro = [...c.mensagens].reverse().map((m, i) => ({
+      id: m.externoId ?? `mensagem-${i}`,
+      tipo: m.deMim ? "MENSAGEM_ENVIADA" : "RESPOSTA_RECEBIDA",
+      automatica: m.automatica || (!m.deMim && pareceAutomatica(m.texto)),
+      texto: m.texto,
+    }));
+    if (ultimaAutomatica && respostaAutomaticaRepetidaJaRespondida(eventosAntigosPrimeiro, eventoId)) return;
 
     const { lerTravas } = await import("@/backend/application/guards");
     const tv = await lerTravas();
@@ -115,14 +122,21 @@ async function responderAvulsa(jid: string, eventoId: string, veioDeAudio: boole
       orderBy: { criadoEm: "asc" },
       select: { deMim: true },
     });
-    const sistemas = await montarSistemas(cfg, fluxoDaConversa(primeiraMensagem?.deMim));
+    const fluxo = fluxoDaConversa(primeiraMensagem?.deMim);
+    const sistemas = await montarSistemas(cfg, fluxo);
     const historico = [...c.mensagens].slice(0, 40).reverse().map((m) => {
       const quem = m.deMim ? "NÓS" : "CONTATO";
       const conteudo = m.midia === "audio" ? `(áudio) ${m.transcricao ?? "[sem transcrição]"}` : m.texto;
-      return `${quem}${m.automatica ? " (mensagem automática)" : ""}: ${conteudo}`;
+      const automatica = m.automatica || (!m.deMim && pareceAutomatica(m.texto));
+      return `${quem}${automatica ? " (mensagem automática)" : ""}: ${conteudo}`;
     }).join("\n");
     const nome = c.nome?.trim() || "não informado";
-    let pedido = `CONTATO\nNome: ${nome}\n\nCONTEXTO\nA pessoa ainda não está cadastrada na esteira. Responda ao que ela trouxe, considerando o histórico, sem presumir o que ela procura.${veioDeAudio ? " A última mensagem veio em áudio; responda ao conteúdo transcrito sem comentar que era áudio." : ""}\n\nHISTÓRICO (mais antigo primeiro)\n${historico}\n\nEscreva a próxima resposta nossa. Responda somente com o JSON combinado.`;
+    const orientacaoAutomatica = ultimaAutomatica
+      ? fluxo === "prospeccao"
+        ? " A última mensagem é automática; responda mesmo assim, sem dizer que percebeu isso. Se pedir dados da pessoa ou uma opção de menu, não invente nem escolha por ela. Apresente-se como Christian, diretor da DigiUP, explique brevemente o motivo do contato e peça encaminhamento à pessoa responsável."
+        : " A última mensagem é automática; responda mesmo assim, sem dizer que percebeu isso. Se pedir dados da pessoa ou uma opção de menu, não invente nem escolha por ela. Apresente-se como Christian, diretor da DigiUP, e pergunte como pode ajudar."
+      : "";
+    let pedido = `CONTATO\nNome: ${nome}\n\nCONTEXTO\nA pessoa ainda não está cadastrada na esteira. Responda ao que ela trouxe, considerando o histórico, sem presumir o que ela procura.${veioDeAudio ? " A última mensagem veio em áudio; responda ao conteúdo transcrito sem comentar que era áudio." : ""}${orientacaoAutomatica}\n\nHISTÓRICO (mais antigo primeiro)\n${historico}\n\nEscreva a próxima resposta nossa. Responda somente com o JSON combinado.`;
     for (let tentativa = 0; tentativa < 3; tentativa++) {
       const r = await chamarIa({
         sistema: sistemas.padrao,
@@ -257,9 +271,9 @@ async function responder(negocioId: string, o: { eventoId?: string; veioDeAudio?
     const ultima = n.eventos.find((e) => e.tipo !== "NOTA");
     // Chegou outra mensagem (ou alguém respondeu) durante a espera: a vez é de outro job.
     if (o.eventoId && ultima?.id !== o.eventoId) return { feito: "ignorado", mensagem: "A conversa andou durante a espera." };
-    const automacaoInterativa = !!ultima?.automatica && respostaAutomaticaInterativa(ultima.texto);
-    if (ultima?.tipo !== "RESPOSTA_RECEBIDA" || (ultima.automatica && !automacaoInterativa)) return { feito: "ignorado", mensagem: "Nada para responder." };
-    if (automacaoInterativa && ultima && respostaAutomaticaRepetidaJaRespondida(eventosAntigosPrimeiro, ultima.id)) {
+    const mensagemAutomatica = !!ultima?.automatica || (!!ultima && pareceAutomatica(ultima.texto));
+    if (ultima?.tipo !== "RESPOSTA_RECEBIDA") return { feito: "ignorado", mensagem: "Nada para responder." };
+    if (mensagemAutomatica && ultima && respostaAutomaticaRepetidaJaRespondida(eventosAntigosPrimeiro, ultima.id)) {
       return { feito: "ignorado", mensagem: "O atendimento automático repetiu a mesma mensagem." };
     }
     const [hojeConversa, hojeLeads, mensagensAvulsasDeHoje] = await Promise.all([
@@ -305,13 +319,13 @@ async function responder(negocioId: string, o: { eventoId?: string; veioDeAudio?
     .join("\n");
 
   const ultima = [...n.eventos].find((e) => e.tipo !== "NOTA");
-  const automacaoInterativa = !!ultima?.automatica && respostaAutomaticaInterativa(ultima.texto);
+  const mensagemAutomatica = !!ultima?.automatica || (!!ultima && pareceAutomatica(ultima.texto));
   const ordem = o.instrucao
     ? `O DONO PEDIU: "${o.instrucao.slice(0, 1000)}"\nEscreva a mensagem NOSSA que faz exatamente isso, no tom da conversa${o.veioDeAudio ? ", pensada para ser falada em áudio (frases curtas, sem link, sem lista)" : ""}. Use acao "responder". Responda só o JSON.`
-    : automacaoInterativa
+    : mensagemAutomatica
       ? fluxo === "prospeccao"
-        ? "A última mensagem veio do atendimento automático da empresa e pede uma informação, resposta ou escolha. Siga o roteiro de prospecção deste fluxo para avançar até a pessoa responsável: responda somente à etapa atual, apresente-se como Christian, diretor da DigiUP, e escolha opções ligadas a comercial, divulgação, presença digital, sistemas ou atendimento humano. Se perguntarem seu cargo, não acrescente outro título. Não diga que percebeu a automação, não invente dados e não forneça códigos, senhas, documentos ou informações pessoais. Responda só o JSON."
-        : "A última mensagem veio de um atendimento automático e pede uma informação, resposta ou escolha. Responda somente à etapa atual com dados que você conhece, sem inventar informações nem fornecer códigos, senhas, documentos ou dados pessoais. Não diga que percebeu a automação. Responda só o JSON."
+        ? `A última mensagem veio do atendimento automático da empresa. Responda mesmo se for saudação, menu, confirmação ou aviso de ausência. Siga o roteiro para chegar à pessoa responsável. Se houver pergunta ou opções, nunca responda em nome do contato nem escolha uma opção por ele (por exemplo, não diga “5. Outro lugar”). Se ainda não se apresentou, diga que é Christian, diretor da DigiUP, explique brevemente o motivo comercial e peça encaminhamento à pessoa responsável por presença digital, divulgação ou sistemas. Não invente dados, não forneça dados pessoais e não repita uma apresentação que já foi feita. Responda só o JSON.`
+        : `A última mensagem veio de um atendimento automático. Responda mesmo se for saudação, menu, confirmação ou aviso de ausência. Considere o contexto e responda como Christian, diretor da DigiUP, sem dizer que percebeu a automação. Se pedirem dados da pessoa ou uma opção de menu, não invente nem escolha por ela; apresente-se brevemente e pergunte como pode ajudar ou solicite encaminhamento. Responda só o JSON.`
       : "Escreva a próxima mensagem NOSSA. Responda só o JSON.";
   let pedido = `FICHA\n${ficha}\n\nCONVERSA (mais antiga primeiro)\n${historico || "(vazia)"}\n\n${ordem}`;
   let tokens = 0;
@@ -393,7 +407,7 @@ const SKILLS_DE_PROSPECCAO = new Set([
 
 async function montarSistemas(cfg: ConfigAgente, fluxo: "prospeccao" | "receptivo") {
   const orientacaoDoFluxo = fluxo === "prospeccao"
-    ? "A equipe iniciou a conversa. Quando o contato responder à saudação, apresente a equipe e o motivo comercial conforme o roteiro. Se houver atendimento automático interativo, siga as perguntas e etapas necessárias para chegar à pessoa responsável, mantendo o mesmo roteiro e sem dizer que percebeu a automação. Não repita respostas a uma mensagem automática idêntica. Responda ao que a pessoa disser, sem cobrar retorno nem enviar lembretes."
+    ? "A equipe iniciou a conversa. Quando o contato responder, apresente a equipe e o motivo comercial conforme o roteiro. Responda também às saudações, menus, confirmações e avisos do atendimento automático para chegar à pessoa responsável. Nunca responda em nome do contato nem escolha uma opção por ele. Não repita respostas a uma mensagem automática idêntica. Responda ao que a pessoa disser, sem cobrar retorno nem enviar lembretes."
     : "O contato chamou primeiro. Responda diretamente ao pedido. Se veio só uma saudação, pergunte como pode ajudar. Faça uma pergunta objetiva por vez quando faltar contexto. Não use abordagem de prospecção, não pergunte quem decide a compra e não ofereça prévia sem que o assunto peça isso.";
   const roteiro = fluxo === "prospeccao" ? cfg.instrucoes : cfg.instrucoesReceptivo;
   const instrucoes = `FLUXO DESTA CONVERSA: ${fluxo === "prospeccao" ? "Prospecção ativa" : "Atendimento receptivo"}

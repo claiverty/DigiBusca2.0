@@ -3,9 +3,7 @@ import test from "node:test";
 
 import {
   respostaAutomatica,
-  respostaAutomaticaInterativa,
   respostaAutomaticaRepetidaJaRespondida,
-  saudacaoAutomaticaRespondivel,
   classificarRecusa,
   mensagemAgradecimentoRecusa,
   pedidoExplicito,
@@ -59,32 +57,10 @@ test("uma resposta humana curta não é ignorada só por chegar rápido", () => 
   assert.equal(respostaAutomatica("Oi, tudo bem? Aqui é a recepção"), false);
 });
 
-test("respostas automáticas identificadas pelo conteúdo continuam filtradas", () => {
+test("reconhece saudações, confirmações, menus e avisos automáticos", () => {
   assert.equal(respostaAutomatica("Recebemos sua mensagem. Responderemos em breve."), true);
   assert.equal(respostaAutomatica("Atendimento automático. Digite 1 para continuar."), true);
   assert.equal(respostaAutomatica("Olá! Tudo bem? Como eu posso te ajudar hoje?"), true);
-});
-
-test("saudação automática simples é reconhecida como abertura", () => {
-  assert.equal(saudacaoAutomaticaRespondivel("Olá! Tudo bem? Como eu posso te ajudar hoje?"), true);
-  assert.equal(saudacaoAutomaticaRespondivel("Olá! Eu sou a Marília, nutricionista, como posso te ajudar?"), true);
-  assert.equal(saudacaoAutomaticaRespondivel("Seja bem-vindo!"), true);
-});
-
-test("saudação simples não confunde bot, menu ou aviso com abertura", () => {
-  assert.equal(saudacaoAutomaticaRespondivel("Olá! Sou o assistente virtual. Me informe seu nome para começar."), false);
-  assert.equal(saudacaoAutomaticaRespondivel("Olá! Obrigado por entrar em contato. Sua mensagem foi recebida."), false);
-  assert.equal(saudacaoAutomaticaRespondivel("Olá! Digite 1 para agendar ou 2 para falar com a recepção."), false);
-  assert.equal(saudacaoAutomaticaRespondivel("Olá! Estamos fora do horário e responderemos em breve."), false);
-});
-
-test("a IA segue perguntas e menus automáticos, mas espera em avisos sem ação", () => {
-  assert.equal(respostaAutomaticaInterativa("Olá! Eu sou o assistente virtual. Antes de começarmos, me fale seu nome."), true);
-  assert.equal(respostaAutomaticaInterativa("Olá! Para falar com o comercial, digite 1. Para suporte, digite 2."), true);
-  assert.equal(respostaAutomaticaInterativa("Obrigado por entrar em contato. Para falar com o comercial, digite 1."), true);
-  assert.equal(respostaAutomaticaInterativa("Estamos fora do horário. Digite 1 para deixar uma mensagem."), true);
-  assert.equal(respostaAutomaticaInterativa("Olá! Obrigado por entrar em contato. Sua mensagem foi recebida."), false);
-  assert.equal(respostaAutomaticaInterativa("Olá! Estamos fora do horário e responderemos em breve."), false);
 });
 
 test("as respostas automáticas de hoje caem no fluxo certo", () => {
@@ -94,13 +70,17 @@ test("as respostas automáticas de hoje caem no fluxo certo", () => {
   const marilia = "Olá! Eu sou a Marília Pinheiro, nutricionista, como posso te ajudar?";
 
   assert.equal(respostaAutomatica(dentally), true);
-  assert.equal(respostaAutomaticaInterativa(dentally), true);
   assert.equal(respostaAutomatica(estimulo), true);
-  assert.equal(respostaAutomaticaInterativa(estimulo), false);
   assert.equal(respostaAutomatica(nossoRiso), true);
-  assert.equal(respostaAutomaticaInterativa(nossoRiso), true);
   assert.equal(respostaAutomatica(marilia), true);
-  assert.equal(respostaAutomaticaInterativa(marilia), true);
+});
+
+test("avisos automáticos de ausência também são reconhecidos para resposta", () => {
+  const danny = "Olá! Obrigada por entrar em contato. Nossa agenda está fechada para novos agendamentos. Envie seu nome completo e objetivo da consulta.";
+  const wvb = "Olá. Seja bem-vindo(a)! Deixe sua mensagem, responderemos assim que possível.";
+
+  assert.equal(respostaAutomatica(danny), true);
+  assert.equal(respostaAutomatica(wvb), true);
 });
 
 test("a IA segue novas etapas, mas não responde de novo ao mesmo texto automático", () => {
@@ -114,4 +94,13 @@ test("a IA segue novas etapas, mas não responde de novo ao mesmo texto automát
   eventos.push({ id: "resposta-2", tipo: "MENSAGEM_ENVIADA", automatica: false, texto: "Sou Christian, diretor da DigiUP." });
   eventos.push({ id: "auto-3", tipo: "RESPOSTA_RECEBIDA", automatica: true, texto: "Para direcionar, me fale seu nome!" });
   assert.equal(respostaAutomaticaRepetidaJaRespondida(eventos, "auto-3"), true);
+});
+
+test("evita loop quando o atendimento automático repete um aviso já respondido", () => {
+  const eventos = [
+    { id: "auto-1", tipo: "RESPOSTA_RECEBIDA", automatica: true, texto: "Estamos fora do horário. Responderemos em breve." },
+    { id: "resposta-1", tipo: "MENSAGEM_ENVIADA", automatica: false, texto: "Aqui é Christian, da DigiUP. Pode me encaminhar ao responsável?" },
+    { id: "auto-2", tipo: "RESPOSTA_RECEBIDA", automatica: true, texto: "Estamos fora do horário. Responderemos em breve." },
+  ];
+  assert.equal(respostaAutomaticaRepetidaJaRespondida(eventos, "auto-2"), true);
 });
