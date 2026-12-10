@@ -370,14 +370,21 @@ jobs:
             )"
           fi
           echo "release_version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
-          VERSION_TAG="github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          npx wrangler versions upload \
-            --tag "$VERSION_TAG" \
+          UPLOAD_OUTPUT="$(npx wrangler versions upload \
             --message "GitHub Actions run ${GITHUB_RUN_ID}" \
             --var "BACKEND_ORIGIN:$BACKEND_ORIGIN" \
-            --var "RELEASE_VERSION:$RELEASE_VERSION"
+            --var "RELEASE_VERSION:$RELEASE_VERSION" 2>&1)" || {
+              printf '%s\n' "$UPLOAD_OUTPUT"
+              exit 1
+            }
+          printf '%s\n' "$UPLOAD_OUTPUT"
+          VERSION_ID="$(printf '%s\n' "$UPLOAD_OUTPUT" | sed -nE 's/.*Worker Version ID: ([0-9a-fA-F-]{36}).*/\1/p' | tail -n 1)"
+          if [[ ! "$VERSION_ID" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]]; then
+            echo "Não foi possível identificar o ID da versão enviada para a Cloudflare." >&2
+            exit 1
+          fi
           npx wrangler versions deploy \
-            --version-tag "$VERSION_TAG" \
+            --version-id "$VERSION_ID" \
             --percentage 100 \
             --yes \
             --message "GitHub Actions run ${GITHUB_RUN_ID}"
