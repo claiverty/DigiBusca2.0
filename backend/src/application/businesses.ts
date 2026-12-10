@@ -102,6 +102,19 @@ export async function moverEtapa(id: string, para: Etapa, autor: Autor, opcoes: 
   return true;
 }
 
+/** Descarta o lead quando o provedor confirma que o número não tem WhatsApp. */
+export async function descartarNumeroSemWhatsapp(id: string, numeroVerificado: string, autor: Autor): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    // Evita descartar um número novo se ele foi editado enquanto a consulta ao provedor estava em andamento.
+    const marcado = await tx.negocio.updateMany({
+      where: { id, whatsapp: numeroVerificado },
+      data: { semWhatsapp: true, whatsappJid: null },
+    });
+    if (!marcado.count) return false;
+    return moverEtapa(id, "DESCARTADO", autor, { motivo: "sem_whatsapp" }, tx);
+  });
+}
+
 export type NovoNegocio = {
   nome: string;
   whatsapp?: string | null;

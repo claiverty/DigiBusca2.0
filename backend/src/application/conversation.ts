@@ -2,7 +2,7 @@
 import { configConversa, salvarConversa, type ConfigConversa } from "@/backend/config/app";
 import { db } from "@/backend/data/database";
 import { checarTexto, type Violacao } from "@/backend/application/blacklist";
-import { avancarEtapa, moverEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
+import { avancarEtapa, descartarNumeroSemWhatsapp, moverEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/media";
 import { classificarRecusa, inicioDoDia, mensagemAgradecimentoRecusa, pareceAutomatica, pedidoExplicito, respostaAutomatica, respostaAutomaticaInterativa } from "@/backend/domain/conversationRules";
 import { mesmoNumero, variantes } from "@/backend/domain/phone";
@@ -160,7 +160,7 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
   if (!destino) {
     destino = await cliente.verificar(n.whatsapp!);
     if (!destino) {
-      await db.negocio.update({ where: { id: n.id }, data: { semWhatsapp: true } });
+      await descartarNumeroSemWhatsapp(n.id, n.whatsapp!, autor);
       throw new EnvioBloqueado("sem_whatsapp", "Este número não tem WhatsApp.");
     }
     await db.negocio.update({ where: { id: n.id }, data: { whatsappJid: destino } });
