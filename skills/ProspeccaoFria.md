@@ -54,14 +54,16 @@ Nunca gaste seu limite diário com contato aleatório antes de esgotar o Tier A:
 - A primeira mensagem automática é só uma saudação curta. Use uma variação simples, como *"Oi, boa tarde"*, *"Opa, beleza?"* ou *"Olá, tudo bem?"*. Não inclua apresentação, elogio, oferta ou pergunta sobre a empresa nessa abertura.
 - Depois que a pessoa responder, acompanhe o tom dela e responda ao que disse. Apresente nome, cargo e empresa conforme as instruções do dono, sem despejar o roteiro inteiro de uma vez.
 - Escreva em uma ou duas frases curtas, com pouca pontuação. Evite exclamações, reticências, formalidade e frases que parecem copiadas de um modelo.
-- Faça uma pergunta por mensagem. Se precisar confirmar se está falando com quem cuida de uma área, pergunte de forma direta e natural, sem presumir que a pessoa seja o decisor.
+- Faça uma pergunta por mensagem. Se não souber se a pessoa cuida do assunto, pergunte pelo tema concreto da oferta, por exemplo: *"Essa parte de [ÁREA ESPECÍFICA] fica com você?"*
+- Se ela disser que sim, continue a conversa com ela. Não pergunte quem mais decide nem peça encaminhamento.
+- Só pergunte quem cuida de [ÁREA ESPECÍFICA] ou peça encaminhamento se a pessoa disser que não é responsável. Evite perguntas vagas como *"Você costuma avaliar projetos assim ou tem alguém com quem eu possa falar?"*.
 - Se o nome cadastrado no Google Maps tiver mais de 28 caracteres (ex: razão social gigante com LTDA), **não cole o nome inteiro na saudação**. Troque por referência natural (*"o perfil de vocês em [CIDADE]"*).
 - Zero link, zero PDF, zero áudio no primeiro contato.
 - Zero saudação de telemarketing (*"Olá, tudo bem? Me chamo X da empresa Y, somos especialistas em..."*).
 
 **Exemplos de tom para as respostas:**
 - *"Oi, aqui é [NOME], da [EMPRESA]. Tudo bem por aí?"*
-- *"Você que cuida dessa parte por aí?"*
+- *"Essa parte de [ÁREA ESPECÍFICA] fica com você?"*
 - *"Entendi. Hoje vocês já usam algum sistema para isso?"*
 
 Use os exemplos como referência de tom, não como mensagens para repetir em sequência. Só fale de uma solução depois de entender o que a pessoa precisa e siga as informações confirmadas pelo dono.
