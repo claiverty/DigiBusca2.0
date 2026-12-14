@@ -580,6 +580,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
           audio: mensagem?.midia === "audio",
           automatica: !!mensagem?.automatica,
           naoLidas: c.naoLidas,
+          pausada: c.conversaPausada,
           avulsa: true,
         };
       }),
@@ -616,10 +617,12 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
           nome: true,
           telefone: true,
           jid: true,
-          mensagens: { orderBy: { criadoEm: "desc" }, take: 500, select: { id: true, deMim: true, texto: true, criadoEm: true, midia: true, midiaArquivo: true, transcricao: true, automatica: true } },
+          conversaPausada: true,
+          mensagens: { orderBy: { criadoEm: "desc" }, take: 500, select: { id: true, deMim: true, texto: true, criadoEm: true, midia: true, midiaArquivo: true, transcricao: true, automatica: true, iaRespostaErro: true } },
         },
       })
     : null;
+  const falhaTranscricaoAvulsa = avulsa?.mensagens.find((mensagem) => mensagem.iaRespostaErro?.startsWith("Falha na transcrição:"))?.iaRespostaErro ?? null;
   let envio: Awaited<ReturnType<typeof situacaoEnvio>> | null = null;
   let base = "";
   if (conversa) [envio, base] = await Promise.all([situacaoEnvio(conversa.id), enderecoPublico()]);
@@ -677,6 +680,7 @@ export async function carregarConversas(searchParams: { n?: string | string[]; a
     transcricao,
     conversa,
     avulsa,
+    falhaTranscricaoAvulsa,
     envio,
     base,
     conectado,

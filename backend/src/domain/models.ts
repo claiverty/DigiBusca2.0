@@ -179,6 +179,7 @@ export interface ConversaAvulsa {
   telefone: string | null;
   nome: string | null;
   naoLidas: number;
+  conversaPausada: boolean;
   ultimaEm: Date;
   criadoEm: Date;
   mensagens?: MensagemAvulsa[];

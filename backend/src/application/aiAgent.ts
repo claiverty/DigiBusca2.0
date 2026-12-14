@@ -292,6 +292,10 @@ async function processarRespostaAvulsa(jid: string, eventoId: string, veioDeAudi
     await finalizarRespostaAvulsa(eventoId, "IGNORADA", "A conversa recebeu outra mensagem antes da resposta.");
     return;
   }
+  if (conversa.conversaPausada) {
+    await finalizarRespostaAvulsa(eventoId, "IGNORADA", "Conversa pausada para revisão humana.");
+    return;
+  }
   if ((await lerAgente()).modo !== "automatico") {
     await finalizarRespostaAvulsa(eventoId, "IGNORADA", "A IA automática foi desligada antes do envio.");
     return;

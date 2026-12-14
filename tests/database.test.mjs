@@ -106,6 +106,9 @@ test("adaptador Supabase preserva consultas, relações, agregações e transaç
     const conversaAgendada = await db.conversaAvulsa.create({ data: {
       id: `${prefixo}-avulsa-nova`, jid: `${prefixo}-nova@s.whatsapp.net`, naoLidas: 2,
     } });
+    assert.equal(conversaAgendada.conversaPausada, false);
+    const conversaPausada = await db.conversaAvulsa.update({ where: { id: conversaAgendada.id }, data: { conversaPausada: true } });
+    assert.equal(conversaPausada.conversaPausada, true);
     const mensagemAvulsaAgendada = await db.mensagemAvulsa.create({ data: {
       conversaId: conversaAgendada.id, externoId: `${prefixo}-mensagem-agendada`, deMim: false,
       texto: "resposta avulsa com trabalho persistente", iaRespostaEstado: "PENDENTE",
