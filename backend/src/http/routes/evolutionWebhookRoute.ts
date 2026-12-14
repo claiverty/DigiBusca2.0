@@ -2,6 +2,7 @@ import { integracao } from "@/backend/config/app";
 import { receberMensagem } from "@/backend/application/conversation";
 import { marcaValida } from "@/backend/application/webhooks";
 import { atualizarQrEvolution } from "@/backend/integrations/whatsApp";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 import { lerJsonLimitado } from "@/backend/http/body";
 
 
@@ -13,12 +14,12 @@ function buscarAudio(m: Msg) {
     if (m.message?.base64) return Buffer.from(m.message.base64, "base64");
     const v = await integracao("whatsapp", "evolution");
     if (!v) throw new Error("Evolution sem configuração");
-    const r = await fetch(`${String(v.url).replace(/\/+$/, "")}/chat/getBase64FromMediaMessage/${encodeURIComponent(String(v.instancia))}`, {
+    const r = await fetchIntegracao(`${String(v.url).replace(/\/+$/, "")}/chat/getBase64FromMediaMessage/${encodeURIComponent(String(v.instancia))}`, {
       method: "POST",
       headers: { "content-type": "application/json", apikey: String(v.apiKey) },
       body: JSON.stringify({ message: { key: { id: m.key?.id } }, convertToMp4: false }),
       signal: AbortSignal.timeout(30_000),
-    });
+    }, true);
     const d = (await r.json().catch(() => ({}))) as { base64?: string };
     if (!r.ok || !d.base64) throw new Error(`Evolution não devolveu o áudio (${r.status})`);
     return Buffer.from(d.base64, "base64");

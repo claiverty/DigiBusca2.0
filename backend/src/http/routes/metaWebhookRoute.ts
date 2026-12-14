@@ -4,6 +4,7 @@ import { integracao } from "@/backend/config/app";
 import { receberMensagem } from "@/backend/application/conversation";
 import { iguais } from "@/backend/config/crypto";
 import { lerTextoLimitado } from "@/backend/http/body";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 
 
 /** Verificação do webhook (a Meta chama com hub.challenge). */
@@ -50,9 +51,14 @@ export async function POST(req: Request) {
             ? {
                 mime: m.audio.mime_type ?? "audio/ogg",
                 buscar: async () => {
-                  const info = (await (await fetch(`${GRAPH}/${encodeURIComponent(m.audio!.id)}`, { headers: auth, signal: AbortSignal.timeout(15_000) })).json()) as { url?: string };
+                  const respostaInfo = await fetchIntegracao(`${GRAPH}/${encodeURIComponent(m.audio!.id)}`, { headers: auth, signal: AbortSignal.timeout(15_000) });
+                  const info = (await respostaInfo.json()) as { url?: string };
                   if (!info.url) throw new Error("Meta: áudio sem URL");
-                  const r = await fetch(info.url, { headers: auth, signal: AbortSignal.timeout(30_000) });
+                  const destino = new URL(info.url);
+                  if (destino.protocol !== "https:" || !(destino.hostname === "fbsbx.com" || destino.hostname.endsWith(".fbsbx.com") || destino.hostname === "fbcdn.net" || destino.hostname.endsWith(".fbcdn.net"))) {
+                    throw new Error("Meta: endereço de áudio inesperado");
+                  }
+                  const r = await fetchIntegracao(destino, { headers: auth, signal: AbortSignal.timeout(30_000) });
                   if (!r.ok) throw new Error(`Meta: áudio indisponível (${r.status})`);
                   return Buffer.from(await r.arrayBuffer());
                 },

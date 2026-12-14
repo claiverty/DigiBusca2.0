@@ -1,5 +1,6 @@
 
 import { ativo } from "@/backend/config/app";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 import { lerNdjson } from "@/backend/integrations/ndjson";
 
 /** Lugar devolvido pelo serviço de busca. */
@@ -54,13 +55,13 @@ async function chamar(caminho: string, corpo: unknown): Promise<RespostaBuscaMap
   if (!base) throw new BuscaErro("sem_configuracao", "O serviço Busca não está configurado. Ligue em Conexões → Busca.", 503);
   let r: Response;
   try {
-    r = await fetch(`${base}${caminho}`, {
+    r = await fetchIntegracao(`${base}${caminho}`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-busca-token": token },
       body: JSON.stringify(corpo),
       signal: AbortSignal.timeout(240_000),
       cache: "no-store",
-    });
+    }, true);
   } catch {
     throw new BuscaErro("fora_do_ar", `O serviço Busca não respondeu em ${base}. Ele está rodando? (npm run tudo, ou npm start em servicos/busca)`, 503);
   }
@@ -97,7 +98,7 @@ async function chamarAoVivo(
 
   let r: Response;
   try {
-    r = await fetch(`${base}${caminho}`, {
+    r = await fetchIntegracao(`${base}${caminho}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -107,7 +108,7 @@ async function chamarAoVivo(
       body: JSON.stringify(corpo),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(240_000)]) : AbortSignal.timeout(240_000),
       cache: "no-store",
-    });
+    }, true);
   } catch {
     throw new BuscaErro("fora_do_ar", `O serviço Busca não respondeu em ${base}. Ele está rodando? (npm run tudo, ou npm start em servicos/busca)`, 503);
   }
@@ -183,9 +184,9 @@ export const buscarPorTipoAoVivo = (tipo: string, cidade: string, limite: number
 
 export async function testarBusca(url: string, token: string) {
   try {
-    const saude = await fetch(`${url.replace(/\/+$/, "")}/saude`, { signal: AbortSignal.timeout(4000) });
+    const saude = await fetchIntegracao(`${url.replace(/\/+$/, "")}/saude`, { signal: AbortSignal.timeout(4000) }, true);
     if (!saude.ok) return { ok: false, mensagem: `Respondeu ${saude.status}.` };
-    const auth = await fetch(`${url.replace(/\/+$/, "")}/nada`, { method: "POST", headers: { "x-busca-token": token }, signal: AbortSignal.timeout(4000) });
+    const auth = await fetchIntegracao(`${url.replace(/\/+$/, "")}/nada`, { method: "POST", headers: { "x-busca-token": token }, signal: AbortSignal.timeout(4000) }, true);
     if (auth.status === 401) return { ok: false, mensagem: "Está no ar, mas o token não confere." };
     return { ok: true, mensagem: "Serviço Busca no ar e token correto." };
   } catch {

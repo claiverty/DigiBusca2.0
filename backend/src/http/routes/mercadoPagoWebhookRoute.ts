@@ -1,5 +1,6 @@
 import { assinaturaMercadoPagoValida, conferirPagamento } from "@/backend/integrations/checkout";
 import { integracao } from "@/backend/config/app";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 import { db } from "@/backend/data/database";
 import { lerJsonLimitado } from "@/backend/http/body";
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   if (!assinaturaMercadoPagoValida(String(v.webhookSecret), req.headers.get("x-signature"), req.headers.get("x-request-id"), url.searchParams.get("data.id") ?? id)) {
     return Response.json({ ok: false, erro: "assinatura" }, { status: 401 });
   }
-  const r = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(id)}`, {
+  const r = await fetchIntegracao(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(id)}`, {
     headers: { authorization: `Bearer ${v.accessToken}` },
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),

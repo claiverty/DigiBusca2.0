@@ -1,4 +1,4 @@
-
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 import { ativo, configGeral, NOME_SISTEMA_PADRAO } from "@/backend/config/app";
 import { db } from "@/backend/data/database";
 
@@ -22,7 +22,7 @@ export async function enviarEmail(para: string, assunto: string, html: string, t
   const nome = nomeSeguro(nomeApp || (await configGeral()).nomeSistema);
   const endereco = enderecoDoRemetente(String(r.valores.remetente || "onboarding@resend.dev"));
   const from = `${nome} <${endereco}>`;
-  const resp = await fetch("https://api.resend.com/emails", {
+  const resp = await fetchIntegracao("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${r.valores.apiKey}`, "content-type": "application/json" },
     body: JSON.stringify({

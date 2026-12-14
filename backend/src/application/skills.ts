@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { db, sincronizarSkillsDoProjeto } from "@/backend/data/database";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 
 export type Referencia = { nome: string; conteudo: string };
 
@@ -107,10 +108,10 @@ export async function importarGithub(endereco: string, token?: string): Promise<
   const h: Record<string, string> = { accept: "application/vnd.github+json", "user-agent": "DigiBusca" };
   if (token) h.authorization = `Bearer ${token}`;
   const api = `https://api.github.com/repos/${dono}/${repo}`;
-  const info = await fetch(api, { headers: h });
+  const info = await fetchIntegracao(api, { headers: h });
   if (!info.ok) throw new Error(info.status === 404 ? "Repositório não encontrado (se for privado, informe um token)." : `GitHub respondeu ${info.status}.`);
   const ramo = ramoUrl || ((await info.json()) as { default_branch: string }).default_branch;
-  const arv = await fetch(`${api}/git/trees/${encodeURIComponent(ramo)}?recursive=1`, { headers: h });
+  const arv = await fetchIntegracao(`${api}/git/trees/${encodeURIComponent(ramo)}?recursive=1`, { headers: h });
   if (!arv.ok) throw new Error(`Não consegui ler os arquivos (${arv.status}).`);
   const arquivos = ((await arv.json()) as { tree: { path: string; type: string; size?: number }[] }).tree.filter((t) => t.type === "blob");
   const prefixo = subpasta ? subpasta.replace(/^\/|\/$/g, "") + "/" : "";
@@ -118,7 +119,7 @@ export async function importarGithub(endereco: string, token?: string): Promise<
   if (!skills.length) throw new Error("Nenhum SKILL.md encontrado nesse repositório.");
 
   const cru = async (p: string) => {
-    const r = await fetch(`https://raw.githubusercontent.com/${dono}/${repo}/${encodeURIComponent(ramo)}/${p.split("/").map(encodeURIComponent).join("/")}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    const r = await fetchIntegracao(`https://raw.githubusercontent.com/${dono}/${repo}/${encodeURIComponent(ramo)}/${p.split("/").map(encodeURIComponent).join("/")}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
     if (!r.ok) throw new Error(`Falhou ao baixar ${p} (${r.status}).`);
     return r.text();
   };
