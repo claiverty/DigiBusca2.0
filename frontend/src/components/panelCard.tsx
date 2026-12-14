@@ -46,9 +46,9 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
   };
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8">
+    <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
       {erro && <p role="alert" className="mb-2 text-sm text-erro">{erro}</p>}
-      <div className="escalonado grid min-w-[1260px] grid-cols-6 gap-3">
+      <div className="escalonado grid min-w-[1104px] grid-cols-6 gap-3">
         {ETAPAS.map((e) => {
           const daqui = lista.filter((c) => c.etapa === e.id);
           if (e.id === "VALIDADO") daqui.reverse();
@@ -66,7 +66,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                 setSobre(null);
                 soltar(ev.dataTransfer.getData("text/plain"), e.id);
               }}
-              className={`flex min-h-[64vh] flex-col rounded-[16px] border p-2.5 transition-colors ${sobre === e.id ? "border-acao bg-acao-suave" : "border-transparent bg-rebaixo/60"}`}
+              className={`flex min-w-0 [overflow-wrap:anywhere] min-h-[64vh] flex-col rounded-[16px] border p-2.5 transition-colors ${sobre === e.id ? "border-acao bg-acao-suave" : "border-transparent bg-rebaixo/60"}`}
             >
               <header className="flex items-center justify-between px-1.5 pb-3 pt-1.5">
                 <h2 className="flex items-center gap-2 text-[14px]">
@@ -86,7 +86,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                     <div className="flex items-start gap-2.5">
                       <Avatar nome={c.nome} tamanho={28} />
                       <div className="min-w-0">
-                        <Link href={`/negocios/${c.id}`} className="block text-[14px] font-semibold leading-snug hover:underline">
+                        <Link href={`/negocios/${c.id}`} title={c.nome} className="line-clamp-2 text-[14px] font-semibold leading-snug hover:underline">
                           {c.nome}
                         </Link>
                         {c.cidade && <p className="text-[12px] text-tinta-3">{c.cidade}</p>}
@@ -111,7 +111,7 @@ export function Quadro({ cartoes }: { cartoes: Cartao[] }) {
                         value={c.etapa}
                         disabled={salvando || c.prospeccaoEmAndamento}
                         onChange={(ev) => soltar(c.id, ev.target.value)}
-                        className="max-w-[110px] rounded border border-linha bg-superficie px-1 py-0.5 text-[11px] text-tinta-2 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+                        className="min-w-0 max-w-[110px] rounded border border-linha bg-superficie px-1 py-0.5 text-[11px] text-tinta-2 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
                       >
                         {ETAPAS.map((x) => (
                           <option key={x.id} value={x.id} disabled={(x.id === "VALIDADO" && c.etapa !== "ENCONTRADO" && c.etapa !== "VALIDADO") || (x.id === "CONTATADO" && c.etapa === "VALIDADO")}>

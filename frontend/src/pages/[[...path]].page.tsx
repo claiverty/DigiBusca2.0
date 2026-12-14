@@ -206,7 +206,7 @@ export default function PaginaRoteada({ pagina, dados: serializados, painel: pai
   const Tela = TELAS[pagina];
   const conteudo = <Tela {...dados} />;
   const caminhoTela = router.asPath.split("?", 1)[0];
-  return painel ? <PainelLayout dados={painel}><div key={caminhoTela} className="pagina-entra">{conteudo}</div></PainelLayout> : conteudo;
+  return painel ? <PainelLayout dados={painel} amplo={pagina === "esteira" || pagina === "conversas"}><div key={caminhoTela} className="pagina-entra">{conteudo}</div></PainelLayout> : conteudo;
 }
 
 export const getServerSideProps: GetServerSideProps<Props> = async (context: GetServerSidePropsContext) => {
