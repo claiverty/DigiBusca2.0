@@ -47,7 +47,7 @@ const CAMPOS_DATA: Partial<Record<NomeModelo, string[]>> = {
   tokenSenha: ["expiraEm", "usadoEm"],
   config: ["atualizadoEm"],
   negocio: ["etapaEm", "prospeccaoRetomarEm", "prospeccaoEmAndamentoEm", "prospeccaoIniciadaEm", "contatadoEm", "criadoEm", "atualizadoEm"],
-  evento: ["lidaEm", "criadoEm"],
+  evento: ["lidaEm", "criadoEm", "iaRespostaAgendadaEm", "iaRespostaIniciadaEm"],
   modelo: ["criadoEm", "atualizadoEm"],
   previa: ["vistaEm", "criadoEm", "expiraEm"],
   itemListaNegra: ["criadoEm"],
@@ -55,14 +55,15 @@ const CAMPOS_DATA: Partial<Record<NomeModelo, string[]>> = {
   chaveApi: ["ultimoUsoEm", "criadoEm"],
   cobranca: ["criadoEm", "pagaEm", "expiraEm"],
   conversaAvulsa: ["ultimaEm", "criadoEm"],
-  mensagemAvulsa: ["criadoEm"],
+  mensagemAvulsa: ["criadoEm", "iaRespostaAgendadaEm", "iaRespostaIniciadaEm"],
   gasto: ["criadoEm"],
 };
 
 const CAMPOS_NUMERICOS: Partial<Record<NomeModelo, string[]>> = {
   usuario: ["versaoSessao"],
   negocio: ["nota", "avaliacoes", "valorFechado"],
-  evento: ["tokens"],
+  evento: ["tokens", "iaRespostaTentativas"],
+  mensagemAvulsa: ["iaRespostaTentativas"],
   previa: ["visitas"],
   chaveApi: ["chamadas"],
   cobranca: ["valor"],
@@ -185,7 +186,7 @@ function valoresPadrao(modelo: NomeModelo, dados: Record<string, unknown>, id: s
     tokenSenha: { usadoEm: null },
     config: { atualizadoEm: agora },
     negocio: { whatsapp: null, telefone: null, cidade: null, categoria: null, endereco: null, site: null, instagram: null, nota: null, avaliacoes: null, linkMaps: null, placeId: null, foto: null, origem: "manual", etapa: "ENCONTRADO", etapaEm: null, valorFechado: null, motivoDescarte: null, observacoes: null, whatsappJid: null, semWhatsapp: false, respostaAutomatica: false, conversaPausada: false, naoContatar: false, prospeccaoAviso: null, prospeccaoRetomarEm: null, prospeccaoEmAndamento: false, prospeccaoEmAndamentoEm: null, prospeccaoIniciadaEm: null, contatadoEm: null, criadoEm: agora, atualizadoEm: agora },
-    evento: { externoId: null, porAgente: false, automatica: false, agenteNome: null, midia: null, midiaArquivo: null, transcricao: null, porIa: false, tokens: null, lidaEm: null, criadoEm: agora },
+    evento: { externoId: null, porAgente: false, automatica: false, agenteNome: null, midia: null, midiaArquivo: null, transcricao: null, porIa: false, tokens: null, lidaEm: null, criadoEm: agora, iaRespostaEstado: null, iaRespostaAgendadaEm: null, iaRespostaIniciadaEm: null, iaRespostaTentativas: 0, iaRespostaErro: null },
     modelo: { trocas: "[]", exemplo: "{}", ativo: true, criadoEm: agora, atualizadoEm: agora },
     previa: { valores: "{}", status: "RASCUNHO", visitas: 0, vistaEm: null, criadoEm: agora },
     itemListaNegra: { tipo: "PALAVRA", substituicao: null, motivo: null, ativo: true, criadoEm: agora },
@@ -193,7 +194,7 @@ function valoresPadrao(modelo: NomeModelo, dados: Record<string, unknown>, id: s
     chaveApi: { ativa: true, ultimoUsoEm: null, chamadas: 0, criadoEm: agora },
     cobranca: { descricao: null, email: null, nomeCliente: null, status: "ABERTA", externoId: null, urlPagamento: null, pixCopiaCola: null, negocioId: null, agenteNome: null, criadoEm: agora, pagaEm: null },
     conversaAvulsa: { telefone: null, nome: null, naoLidas: 0, ultimaEm: agora, criadoEm: agora },
-    mensagemAvulsa: { externoId: null, deMim: false, midia: null, midiaArquivo: null, transcricao: null, automatica: false, criadoEm: agora },
+    mensagemAvulsa: { externoId: null, deMim: false, midia: null, midiaArquivo: null, transcricao: null, automatica: false, criadoEm: agora, iaRespostaEstado: null, iaRespostaAgendadaEm: null, iaRespostaIniciadaEm: null, iaRespostaTentativas: 0, iaRespostaErro: null },
     gasto: { modelo: null, tokensEntrada: 0, tokensSaida: 0, segundos: null, caracteres: null, custoMicro: 0, estimado: false, semPreco: false, negocioId: null, chaveId: null, agenteNome: null, descricao: null, criadoEm: agora },
   };
   const resultado = { ...(padroes[modelo] ?? {}), ...dados };

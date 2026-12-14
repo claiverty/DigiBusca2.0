@@ -19,9 +19,9 @@ const config: NextConfig = {
       },
     },
   },
-  // Telas nomeadas como componentes continuam ao lado do roteador sem virar rotas.
+  // Telas usam sufixos próprios; incluir .ts também permite ao Next encontrar instrumentation.ts.
   // APIs Pages Router usam o sufixo .api.ts; páginas visuais usam .page.tsx.
-  pageExtensions: ["page.tsx", "page.ts", "api.ts"],
+  pageExtensions: ["page.tsx", "page.ts", "api.ts", "ts"],
   // Permite rodar uma segunda cópia (testes) sem brigar com a pasta .next da principal.
   distDir: process.env.DIGIBUSCA_DIST || ".next",
   // Prévias rodam isoladas (origem "null"): as fontes dos modelos prontos precisam de CORS.
