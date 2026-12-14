@@ -265,7 +265,7 @@ export default function ConversasPage(props: Props) {
                 </Link>
               </header>
               <div className="rolagem-wa min-h-0 flex-1 overflow-y-auto bg-[var(--wa-fundo)] px-3 py-4 sm:px-8">
-                <div className="mx-auto max-w-[820px]">
+                <div className="w-full min-w-0">
                   {cfg.somenteTeste && <p className="mx-auto mb-3 w-fit rounded-[8px] bg-[var(--wa-aviso)] px-3 py-1.5 text-center text-[12px] font-semibold text-[var(--wa-aviso-texto)]">Modo teste: só sai mensagem para os números de teste</p>}
                   {itensNegocio.length === 0 && <Selo>Nenhuma mensagem ainda. Mande a primeira.</Selo>}
                   <Linha itens={itensNegocio} extra={rascunho ? <div className="mt-3"><Rascunho id={rascunho.id} texto={rascunho.texto} motivo={rascunho.transcricao} tokens={rascunho.tokens} temVoz={!!voz} /></div> : null} />
@@ -315,7 +315,7 @@ export default function ConversasPage(props: Props) {
                 </form>
               </header>
               <div className="rolagem-wa min-h-0 flex-1 overflow-y-auto bg-[var(--wa-fundo)] px-3 py-4 sm:px-8">
-                <div className="mx-auto max-w-[820px]">
+                <div className="w-full min-w-0">
                   {avulsa.conversaPausada ? (
                     <p className="mx-auto mb-3 w-fit max-w-full rounded-lg bg-[var(--wa-aviso)] px-3 py-2 text-center text-[12px] text-[var(--wa-aviso-texto)]">
                       {falhaTranscricaoAvulsa ? `${falhaTranscricaoAvulsa} A IA foi pausada. Confira o áudio recebido e responda manualmente; libere a conversa para retomar respostas automáticas.` : "IA pausada nesta conversa. Libere para retomar respostas automáticas."}
