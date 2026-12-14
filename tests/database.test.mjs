@@ -73,6 +73,27 @@ test("adaptador Supabase preserva consultas, relações, agregações e transaç
       texto: "resposta já lida", lidaEm: new Date(),
     } });
 
+    const agendadaEm = new Date(Date.now() - 1_000);
+    const respostaAgendada = await db.evento.create({ data: {
+      id: prefixo + "-resposta-agendada", negocioId: primeiro.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA",
+      texto: "resposta com trabalho persistente", lidaEm: new Date(), iaRespostaEstado: "PENDENTE", iaRespostaAgendadaEm: agendadaEm, iaRespostaTentativas: 0,
+    } });
+    assert.equal(respostaAgendada.iaRespostaEstado, "PENDENTE");
+    assert.ok(respostaAgendada.iaRespostaAgendadaEm instanceof Date);
+    assert.equal(respostaAgendada.iaRespostaTentativas, 0);
+    const reservarResposta = () => db.$transaction(async (tx) => {
+      const livre = await tx.evento.findFirst({
+        where: { id: respostaAgendada.id, iaRespostaEstado: "PENDENTE", iaRespostaAgendadaEm: { lte: new Date() } },
+      });
+      if (!livre) return false;
+      await tx.evento.update({ where: { id: livre.id }, data: { iaRespostaEstado: "PROCESSANDO", iaRespostaTentativas: { increment: 1 } } });
+      return true;
+    });
+    assert.equal((await Promise.all([reservarResposta(), reservarResposta()])).filter(Boolean).length, 1);
+    const respostaReservada = await db.evento.findUnique({ where: { id: respostaAgendada.id } });
+    assert.equal(respostaReservada.iaRespostaEstado, "PROCESSANDO");
+    assert.equal(respostaReservada.iaRespostaTentativas, 1);
+
     const contatosComRespostaNova = await db.evento.groupBy({
       by: ["negocioId"],
       where: { negocioId: { in: [primeiro.id, segundo.id] }, tipo: "RESPOSTA_RECEBIDA", lidaEm: null },
@@ -82,9 +103,17 @@ test("adaptador Supabase preserva consultas, relações, agregações e transaç
     assert.equal(contatosComRespostaNova[0].negocioId, primeiro.id);
     assert.equal(contatosComRespostaNova[0]._count._all, 2);
 
-    await db.conversaAvulsa.create({ data: {
+    const conversaAgendada = await db.conversaAvulsa.create({ data: {
       id: `${prefixo}-avulsa-nova`, jid: `${prefixo}-nova@s.whatsapp.net`, naoLidas: 2,
     } });
+    const mensagemAvulsaAgendada = await db.mensagemAvulsa.create({ data: {
+      conversaId: conversaAgendada.id, externoId: `${prefixo}-mensagem-agendada`, deMim: false,
+      texto: "resposta avulsa com trabalho persistente", iaRespostaEstado: "PENDENTE",
+      iaRespostaAgendadaEm: agendadaEm, iaRespostaTentativas: 0,
+    } });
+    assert.equal(mensagemAvulsaAgendada.iaRespostaEstado, "PENDENTE");
+    assert.ok(mensagemAvulsaAgendada.iaRespostaAgendadaEm instanceof Date);
+    assert.equal(mensagemAvulsaAgendada.iaRespostaTentativas, 0);
     await db.conversaAvulsa.create({ data: {
       id: `${prefixo}-avulsa-lida`, jid: `${prefixo}-lida@s.whatsapp.net`, naoLidas: 0,
     } });

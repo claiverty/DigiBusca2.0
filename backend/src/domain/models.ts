@@ -80,6 +80,11 @@ export interface Evento {
   tokens: number | null;
   lidaEm: Date | null;
   criadoEm: Date;
+  iaRespostaEstado?: string | null;
+  iaRespostaAgendadaEm?: Date | null;
+  iaRespostaIniciadaEm?: Date | null;
+  iaRespostaTentativas?: number;
+  iaRespostaErro?: string | null;
   negocio?: Negocio | null;
 }
 
@@ -191,6 +196,11 @@ export interface MensagemAvulsa {
   transcricao: string | null;
   automatica: boolean;
   criadoEm: Date;
+  iaRespostaEstado?: string | null;
+  iaRespostaAgendadaEm?: Date | null;
+  iaRespostaIniciadaEm?: Date | null;
+  iaRespostaTentativas?: number;
+  iaRespostaErro?: string | null;
 }
 
 export interface Gasto {

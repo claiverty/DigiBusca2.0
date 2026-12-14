@@ -35,6 +35,30 @@ export type Bloqueio =
   | "audio_nao_verificado"
   | "fora_do_horario";
 
+type AgendamentoRespostaIa = {
+  iaRespostaEstado: "PENDENTE";
+  iaRespostaAgendadaEm: Date;
+  iaRespostaIniciadaEm: null;
+  iaRespostaTentativas: number;
+  iaRespostaErro: null;
+};
+
+async function planejarRespostaIa(soModoAutomatico = false): Promise<AgendamentoRespostaIa | null> {
+  const { lerAgente } = await import("@/backend/application/aiConfig");
+  const agente = await lerAgente();
+  if (agente.modo === "desligado" || (soModoAutomatico && agente.modo !== "automatico")) return null;
+  const { lerTravas } = await import("@/backend/application/guards");
+  const atraso = (await lerTravas()).iaAtraso;
+  const segundos = atraso.ligado ? atraso.minSeg + Math.random() * Math.max(0, atraso.maxSeg - atraso.minSeg) : 3;
+  return {
+    iaRespostaEstado: "PENDENTE",
+    iaRespostaAgendadaEm: new Date(Date.now() + segundos * 1000),
+    iaRespostaIniciadaEm: null,
+    iaRespostaTentativas: 0,
+    iaRespostaErro: null,
+  };
+}
+
 export class EnvioBloqueado extends Error {
   constructor(
     readonly motivo: Bloqueio,
@@ -270,7 +294,7 @@ function erroDuplicado(erro: unknown): boolean {
 }
 
 /** Quem mandou mensagem e não está na esteira: vai para "Todas as conversas". */
-async function gravarAvulsa(m: Recebida, conteudo: { texto: string; midia: string | null; arquivo: string | null; transcricao: string | null }, quando: Date) {
+async function gravarAvulsa(m: Recebida, conteudo: { texto: string; midia: string | null; arquivo: string | null; transcricao: string | null }, quando: Date, agendamento?: AgendamentoRespostaIa | null) {
   if (await db.mensagemAvulsa.findUnique({ where: { externoId: m.id }, select: { id: true } })) return "repetida" as const;
   const telefone = m.telefone ?? (m.destino.includes("@s.whatsapp.net") || /^\d+$/.test(m.destino) ? m.destino.split("@")[0] : null);
   try {
@@ -291,6 +315,7 @@ async function gravarAvulsa(m: Recebida, conteudo: { texto: string; midia: strin
           transcricao: conteudo.transcricao,
           automatica: !m.deMim && pareceAutomatica(conteudo.texto),
           criadoEm: quando,
+          ...(agendamento ?? {}),
         },
       });
       return "avulsa" as const;
@@ -318,8 +343,10 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   const texto = audio?.transcricao ?? m.texto;
 
   if (!n) {
-    const resultado = await gravarAvulsa(m, { texto: audio ? "[áudio]" : m.texto, midia: audio ? "audio" : null, arquivo: audio?.arquivo ?? null, transcricao: audio?.transcricao ?? null }, quando);
-    if (resultado === "avulsa" && !m.deMim && !pedidoExplicito(texto) && !classificarRecusa(texto)) {
+    const podeResponderAvulsa = !m.deMim && !pedidoExplicito(texto) && !classificarRecusa(texto);
+    const agendamento = podeResponderAvulsa ? await planejarRespostaIa(true) : null;
+    const resultado = await gravarAvulsa(m, { texto: audio ? "[áudio]" : m.texto, midia: audio ? "audio" : null, arquivo: audio?.arquivo ?? null, transcricao: audio?.transcricao ?? null }, quando, agendamento);
+    if (resultado === "avulsa" && agendamento) {
       const { agendarRespostaAvulsa } = await import("@/backend/application/aiAgent");
       agendarRespostaAvulsa(m.destino, m.id, !!audio);
     }
@@ -346,11 +373,12 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   const recusa = classificarRecusa(texto);
   const podeResponder = !recusa && !n.naoContatar;
   const pedido = automatica ? null : pedidoExplicito(texto);
+  const agendamento = podeResponder && !pedido ? await planejarRespostaIa() : null;
 
   let evento;
   try {
     evento = await db.$transaction(async (tx) => {
-      const e = await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA", texto: audio ? (audio.transcricao ?? "[áudio]") : m.texto, externoId: m.id, automatica, criadoEm: quando, ...midia }, tx);
+      const e = await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA", texto: audio ? (audio.transcricao ?? "[áudio]") : m.texto, externoId: m.id, automatica, criadoEm: quando, ...midia, ...(agendamento ?? {}) }, tx);
       await tx.negocio.update({
         where: { id: n.id },
         data: {
@@ -397,7 +425,7 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   }
 
   // Resposta recebida: a IA responde depois de um atraso, sem segurar o webhook.
-  if (podeResponder && !pedido) {
+  if (agendamento) {
     const { agendarResposta } = await import("@/backend/application/aiAgent");
     agendarResposta(n.id, evento.id, !!audio);
   }
