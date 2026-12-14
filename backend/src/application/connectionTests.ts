@@ -6,6 +6,7 @@ import { testarBusca } from "@/backend/integrations/search";
 import { testarIa } from "@/backend/integrations/aiModel";
 import { testarVoz } from "@/backend/integrations/voice";
 import { clienteDe } from "@/backend/integrations/whatsApp";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 
 /** Confere se as chaves salvas funcionam, sem cobrar nem enviar nada para cliente. */
 export async function testarIntegracao(g: GrupoId, p: string, emailDoUsuario: string): Promise<{ ok: boolean; mensagem: string }> {
@@ -14,7 +15,7 @@ export async function testarIntegracao(g: GrupoId, p: string, emailDoUsuario: st
   const v = await integracao(g, p);
   if (!v) return { ok: false, mensagem: "Salve as chaves antes de testar." };
   const pedir = async (url: string, headers: Record<string, string>) => {
-    const r = await fetch(url, { headers, signal: AbortSignal.timeout(10_000), cache: "no-store" });
+    const r = await fetchIntegracao(url, { headers, signal: AbortSignal.timeout(10_000), cache: "no-store" });
     return { ok: r.ok, status: r.status, dados: (await r.json().catch(() => ({}))) as Record<string, unknown> };
   };
   try {

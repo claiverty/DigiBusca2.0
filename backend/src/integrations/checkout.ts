@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 
 import { pixCopiaCola } from "@/backend/integrations/pix";
 import { ativo, configGeral, enderecoPublico, integracao, type Valores } from "@/backend/config/app";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 import { aleatorio, iguais } from "@/backend/config/crypto";
 import { db } from "@/backend/data/database";
 import { EmailIndisponivel, enviarEmail, enviarEmailAdmin } from "@/backend/integrations/email";
@@ -31,7 +32,7 @@ type Criado = { externoId: string | null; urlPagamento: string | null; pixCopiaC
 export type ResultadoEnvioCobranca = "enviado" | "nao_configurado" | "falhou" | "sem_destinatario";
 
 async function fetchCheckout(url: string, init?: RequestInit): Promise<Response> {
-  return fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(15_000) });
+  return fetchIntegracao(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(15_000) });
 }
 
 async function json<T>(r: Response, quem: string): Promise<T> {

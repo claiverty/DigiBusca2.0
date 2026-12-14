@@ -1,5 +1,6 @@
 
 import { ativo, integracao, type Valores } from "@/backend/config/app";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 import { conferirTeto, registrarGasto, TetoAtingido, type Uso } from "@/backend/application/costs";
 
 /**
@@ -41,7 +42,7 @@ function erroHttp(p: string, status: number, corpo: string, chave: string): Erro
 
 async function buscar(p: string, url: string, init: RequestInit, timeoutMs: number) {
   try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+    return await fetchIntegracao(url, { ...init, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" }, p === "openclaw" || p === "compativel");
   } catch (e) {
     const nome = e instanceof Error ? e.name : "";
     throw new ErroIa(nome === "TimeoutError" || nome === "AbortError" ? `${NOME[p] ?? p}: demorou demais para responder.` : `${NOME[p] ?? p}: sem conexão.`);
@@ -175,7 +176,7 @@ async function contarModelos(p: string, v: Valores): Promise<string | null> {
     : p === "google" ? ["https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { "x-goog-api-key": chave }]
     : p === "compativel" || p === "openclaw" ? [`${String(v.url ?? "").replace(/\/+$/, "")}/models`, chave ? { authorization: `Bearer ${chave}` } : {}]
     : [`${BASE[p]}/models`, { authorization: `Bearer ${chave}` }];
-  const r = await fetch(url as string, { headers: headers as Record<string, string>, signal: AbortSignal.timeout(10_000), cache: "no-store" });
+  const r = await fetchIntegracao(url as string, { headers: headers as Record<string, string>, signal: AbortSignal.timeout(10_000), cache: "no-store" }, p === "openclaw" || p === "compativel");
   if (!r.ok) return null;
   const d = (await r.json()) as { data?: { id: string }[]; models?: { name: string }[] };
   const ids = (d.data?.map((x) => x.id) ?? d.models?.map((x) => x.name.replace(/^models\//, "")) ?? []).filter(Boolean);

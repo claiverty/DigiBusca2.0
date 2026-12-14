@@ -1,5 +1,6 @@
 
 import { ativo, type Valores } from "@/backend/config/app";
+import { fetchIntegracao } from "@/backend/http/endpointFetch";
 import { variantes } from "@/backend/domain/phone";
 import { enderecosWebhook } from "@/backend/application/webhooks";
 
@@ -29,10 +30,10 @@ export type ClienteWhatsapp = {
 
 export class WhatsappIndisponivel extends Error {}
 
-async function http<T>(url: string, init: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
+async function http<T>(url: string, init: RequestInit & { timeoutMs?: number } = {}, permitirRedePrivada = false): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(url, { ...init, signal: AbortSignal.timeout(init.timeoutMs ?? 20_000), cache: "no-store" });
+    r = await fetchIntegracao(url, { ...init, signal: AbortSignal.timeout(init.timeoutMs ?? 20_000), cache: "no-store" }, permitirRedePrivada);
   } catch (e) {
     throw new WhatsappIndisponivel(`Sem resposta de ${new URL(url).host}: ${e instanceof Error ? e.message : e}`);
   }
@@ -55,23 +56,23 @@ function baileys(v: Valores): ClienteWhatsapp {
     id: "baileys",
     async situacao() {
       try {
-        return situ(await http(`${base}/estado`, { headers: h, timeoutMs: 4000 }));
+        return situ(await http(`${base}/estado`, { headers: h, timeoutMs: 4000 }, true));
       } catch (e) {
         return fora("baileys", `O serviço servicos/whatsapp não respondeu em ${base}. Rode "npm run tudo" ou "npm start" dentro de servicos/whatsapp. (${e instanceof Error ? e.message : e})`);
       }
     },
-    conectar: async () => situ(await http(`${base}/conectar`, { method: "POST", headers: h, body: "{}" })),
-    desconectar: async () => situ(await http(`${base}/desconectar`, { method: "POST", headers: h, body: "{}" })),
+    conectar: async () => situ(await http(`${base}/conectar`, { method: "POST", headers: h, body: "{}" }, true)),
+    desconectar: async () => situ(await http(`${base}/desconectar`, { method: "POST", headers: h, body: "{}" }, true)),
     async verificar(numero) {
-      const r = await http<{ achado: { jid: string } | null }>(`${base}/verificar`, { method: "POST", headers: h, body: JSON.stringify({ telefone: numero }), timeoutMs: 30_000 });
+      const r = await http<{ achado: { jid: string } | null }>(`${base}/verificar`, { method: "POST", headers: h, body: JSON.stringify({ telefone: numero }), timeoutMs: 30_000 }, true);
       return r.achado?.jid ?? null;
     },
     async enviar(destino, texto) {
-      const r = await http<{ id: string; em: string }>(`${base}/enviar`, { method: "POST", headers: h, body: JSON.stringify({ jid: destino, texto }), timeoutMs: 45_000 });
+      const r = await http<{ id: string; em: string }>(`${base}/enviar`, { method: "POST", headers: h, body: JSON.stringify({ jid: destino, texto }), timeoutMs: 45_000 }, true);
       return { id: r.id, em: new Date(r.em) };
     },
     async enviarAudio(destino, audio, mime) {
-      const r = await http<{ id: string; em: string }>(`${base}/enviar-audio`, { method: "POST", headers: h, body: JSON.stringify({ jid: destino, base64: audio.toString("base64"), mimetype: mime }), timeoutMs: 90_000 });
+      const r = await http<{ id: string; em: string }>(`${base}/enviar-audio`, { method: "POST", headers: h, body: JSON.stringify({ jid: destino, base64: audio.toString("base64"), mimetype: mime }), timeoutMs: 90_000 }, true);
       return { id: r.id, em: new Date(r.em) };
     },
   };
@@ -110,7 +111,7 @@ function evolution(v: Valores): ClienteWhatsapp {
     id: "evolution",
     async situacao() {
       try {
-        const r = await http<{ instance?: { state?: string } }>(`${base}/instance/connectionState/${inst}`, { headers: h, timeoutMs: 6000 });
+        const r = await http<{ instance?: { state?: string } }>(`${base}/instance/connectionState/${inst}`, { headers: h, timeoutMs: 6000 }, true);
         const s = r.instance?.state;
         if (s === "open") evolutionQr.delete(cacheKey);
         const qr = s === "open" ? null : qrAtual();
@@ -136,10 +137,10 @@ function evolution(v: Valores): ClienteWhatsapp {
             events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE", "QRCODE_UPDATED"],
           },
         }),
-      });
+      }, true);
     },
     async conectar() {
-      const r = await http<{ base64?: string; qrcode?: { base64?: string } }>(`${base}/instance/connect/${inst}`, { headers: h });
+      const r = await http<{ base64?: string; qrcode?: { base64?: string } }>(`${base}/instance/connect/${inst}`, { headers: h }, true);
       const raw = r.base64 ?? r.qrcode?.base64 ?? null;
       const qr = imagemQr(raw);
       if (qr && raw) atualizarQrEvolution(base, String(v.instancia || ""), raw);
@@ -154,13 +155,13 @@ function evolution(v: Valores): ClienteWhatsapp {
       };
     },
     async desconectar() {
-      await http(`${base}/instance/logout/${inst}`, { method: "DELETE", headers: h }).catch(() => null);
+      await http(`${base}/instance/logout/${inst}`, { method: "DELETE", headers: h }, true).catch(() => null);
       evolutionQr.delete(cacheKey);
       return { provedor: "evolution", estado: "desconectado", qr: null, numero: null };
     },
     async verificar(numero) {
       for (const n of variantes(numero)) {
-        const r = await http<{ exists: boolean; jid: string }[]>(`${base}/chat/whatsappNumbers/${inst}`, { method: "POST", headers: h, body: JSON.stringify({ numbers: [n] }) });
+        const r = await http<{ exists: boolean; jid: string }[]>(`${base}/chat/whatsappNumbers/${inst}`, { method: "POST", headers: h, body: JSON.stringify({ numbers: [n] }) }, true);
         const achado = r.find((x) => x.exists);
         if (achado) return achado.jid;
       }
@@ -172,7 +173,7 @@ function evolution(v: Valores): ClienteWhatsapp {
         headers: h,
         body: JSON.stringify({ number: destino.split("@")[0], text: texto, delay: Math.min(8000, 1500 + texto.length * 35) }),
         timeoutMs: 45_000,
-      });
+      }, true);
       if (!r.key?.id) throw new Error("A Evolution não devolveu o id da mensagem");
       return { id: r.key.id, em: new Date() };
     },
@@ -182,7 +183,7 @@ function evolution(v: Valores): ClienteWhatsapp {
         headers: h,
         body: JSON.stringify({ number: destino.split("@")[0], audio: audio.toString("base64"), encoding: true, delay: 3000 }),
         timeoutMs: 90_000,
-      });
+      }, true);
       if (!r.key?.id) throw new Error("A Evolution não devolveu o id do áudio");
       return { id: r.key.id, em: new Date() };
     },
