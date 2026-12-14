@@ -2,6 +2,7 @@
   "name": "digibusca",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Sistema de prospecção com painel Next.js e Supabase PostgreSQL.",
   "type": "module",
   "engines": {
