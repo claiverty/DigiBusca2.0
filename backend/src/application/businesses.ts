@@ -4,48 +4,17 @@ import type { ClienteDados } from "@/backend/domain/models";
 import { NOME_ETAPA, NOME_MOTIVO, ordemEtapa, type Etapa, type Motivo } from "@/backend/domain/stages";
 import { estadoDaProspeccao } from "@/backend/application/prospectingRules.js";
 import { normalizarNumero, variantes } from "@/backend/domain/phone";
+import { dadosDoEvento, type EntradaEvento } from "@/backend/application/eventRecord.js";
 
 type Cliente = ClienteDados;
 
-export type Autor = { agente: string; agenteNome?: string | null };
+export type Autor = Pick<EntradaEvento, "agente" | "agenteNome">;
 
 export async function registrarEvento(
-  e: {
-    negocioId: string;
-    tipo: string;
-    texto: string;
-    externoId?: string | null;
-    porAgente?: boolean;
-    automatica?: boolean;
-    criadoEm?: Date;
-    midia?: string | null;
-    midiaArquivo?: string | null;
-    transcricao?: string | null;
-    porIa?: boolean;
-    tokens?: number | null;
-    lidaEm?: Date | null;
-  } & Autor,
+  e: EntradaEvento,
   c: Cliente = db,
 ) {
-  return c.evento.create({
-    data: {
-      negocioId: e.negocioId,
-      agente: e.agente,
-      agenteNome: e.agenteNome ?? null,
-      tipo: e.tipo,
-      texto: e.texto.slice(0, 4000),
-      externoId: e.externoId ?? null,
-      porAgente: e.porAgente ?? false,
-      automatica: e.automatica ?? false,
-      midia: e.midia ?? null,
-      midiaArquivo: e.midiaArquivo ?? null,
-      transcricao: e.transcricao?.slice(0, 8000) ?? null,
-      porIa: e.porIa ?? false,
-      tokens: e.tokens ?? null,
-      lidaEm: e.lidaEm ?? null,
-      ...(e.criadoEm ? { criadoEm: e.criadoEm } : {}),
-    },
-  });
+  return c.evento.create({ data: dadosDoEvento(e) });
 }
 
 async function aplicar(c: Cliente, id: string, de: string, para: Etapa, autor: Autor, extra: Record<string, unknown> = {}, motivo?: Motivo | null) {
