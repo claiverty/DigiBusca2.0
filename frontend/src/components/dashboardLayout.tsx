@@ -6,7 +6,7 @@ import type { carregarPainel } from "@/backend/application/pages";
 
 type DadosPainel = Awaited<ReturnType<typeof carregarPainel>>;
 
-export function PainelLayout({ dados, children }: { dados: DadosPainel; children: ReactNode }) {
+export function PainelLayout({ dados, children, amplo = false }: { dados: DadosPainel; children: ReactNode; amplo?: boolean }) {
   const grupos = [
     {
       nome: "Operação",
@@ -53,7 +53,7 @@ export function PainelLayout({ dados, children }: { dados: DadosPainel; children
         sair={sair}
       />
       <div className="conteudo-painel">
-        <main className="mx-auto w-full max-w-[1240px] px-4 pb-24 pt-7 sm:px-10 sm:pt-10">{children}</main>
+        <main className={`mx-auto w-full px-4 pb-24 pt-7 sm:pt-10 ${amplo ? "max-w-[1600px] sm:px-6 2xl:px-10" : "max-w-[1240px] sm:px-10"}`}>{children}</main>
       </div>
     </div>
   );

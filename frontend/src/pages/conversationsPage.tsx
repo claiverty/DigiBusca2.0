@@ -177,7 +177,7 @@ export default function ConversasPage(props: Props) {
         </p>
       )}
 
-      <div className={`caixa grid overflow-hidden lg:min-h-0 lg:flex-1 lg:grid-cols-[360px_minmax(0,1fr)] ${aberta ? "h-[calc(100svh-96px)] lg:h-auto" : "min-h-[70svh]"}`}>
+      <div className={`caixa grid overflow-hidden lg:min-h-0 lg:flex-1 lg:grid-cols-[clamp(320px,25vw,420px)_minmax(0,1fr)] ${aberta ? "h-[calc(100svh-96px)] lg:h-auto" : "min-h-[70svh]"}`}>
         {/* lista */}
         <aside className={`flex min-h-0 flex-col border-linha lg:border-r ${aberta ? "hidden lg:flex" : "flex"}`}>
           <div className="flex items-center gap-1 border-b border-linha p-2">
