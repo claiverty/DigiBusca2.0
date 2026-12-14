@@ -83,6 +83,9 @@ jobs:
           npm --prefix servicos/whatsapp audit --audit-level=high
           npm --prefix servicos/voz audit --audit-level=high
 
+      - name: Validar migração do schema e RLS
+        run: npm run test:database-schema
+
       - name: Testes automatizados
         run: npm test
 

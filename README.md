@@ -47,6 +47,8 @@ O DigiBusca usa o Supabase PostgreSQL para os dados do sistema. O Firebase perma
 
 O navegador nunca recebe a URI do banco. Em produção, o app usa o papel PostgreSQL `digibusca_runtime`, sem `BYPASSRLS` ou permissões para criar papéis, bancos ou tabelas; o CI aplica o schema com a credencial administrativa antes do deploy. `SUPABASE_SCHEMA_AUTO_APPLY=false` impede que o app execute migrações. A política RLS limita o papel de runtime ao espaço desta instalação. O banco admite uma conta proprietária por espaço. Todas as rotinas desta instalação usam o mesmo espaço, inclusive as que rodam sem sessão. Limite o pool com `SUPABASE_POOL_MAX` (padrão `4`). O Firebase Admin SDK segue no servidor somente para validar o ID token do login Google. Nenhuma coleção do Firestore é consultada pelo app. Não coloque URI PostgreSQL, chave de serviço Firebase, `APP_SECRET` ou `APP_SETUP_TOKEN` no repositório nem em variáveis `NEXT_PUBLIC_*`.
 
+Falhas de integrações externas aparecem nos logs do backend como eventos JSON `integracao_http_falha`, com host, categoria, duração e, quando disponível, status HTTP ou código de rede. O log não inclui caminho, query, cabeçalhos nem corpo da chamada e limita repetições do mesmo erro a um registro por minuto.
+
 ## Publicação
 
 O endereço público é `https://digibusca.digiuptech.com.br`. A Cloudflare mantém o Worker de entrada e serve os arquivos de `frontend/public/` e `frontend/.next/static/`. O Worker encaminha páginas, rotas de API e ações do painel para o Next.js na VPS HostGator. O backend e os serviços de busca, WhatsApp e voz rodam pela configuração Docker Compose existente; o PostgreSQL gerenciado fica no Supabase.
@@ -107,5 +109,6 @@ servicos/                Busca, WhatsApp e voz
 | `npm run setup` | configura variáveis locais e serviços opcionais |
 | `npm run tudo` | inicia o DigiBusca e os serviços instalados |
 | `npm run senha` | troca a senha de uma conta pelo terminal |
+| `npm run test:database-schema` | valida a migração, o login do runtime e os privilégios RLS em um Postgres local descartável `digibusca_test` |
 
 A busca de negócios no Google Maps, o serviço de WhatsApp por Baileys e o serviço de voz local ficam em `servicos/` e podem ser instalados separadamente pelo assistente.

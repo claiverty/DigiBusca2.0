@@ -193,16 +193,53 @@ test("papel de runtime não pode ignorar RLS nem administrar o banco", {
     );
     assert.deepEqual(table, { relrowsecurity: true, relforcerowsecurity: true });
 
+    const foreignId = `runtime-policy-other-${randomUUID()}`;
+    await client.query(
+      "INSERT INTO public.digibusca_records (model, id, data, workspace_id) VALUES ('runtime_check', $1, '{}'::jsonb, gen_random_uuid())",
+      [foreignId],
+    );
     await client.query("SET ROLE digibusca_runtime");
     try {
-      const id = `runtime-policy-${randomUUID()}`;
       await client.query("BEGIN");
+      const id = `runtime-policy-${randomUUID()}`;
       await client.query(
         "INSERT INTO public.digibusca_records (model, id, data) VALUES ('runtime_check', $1, '{}'::jsonb)",
         [id],
       );
       await client.query("UPDATE public.digibusca_records SET data = '{\"ok\":true}'::jsonb WHERE model = 'runtime_check' AND id = $1", [id]);
       await client.query("DELETE FROM public.digibusca_records WHERE model = 'runtime_check' AND id = $1", [id]);
+
+      const oculto = await client.query(
+        "SELECT id FROM public.digibusca_records WHERE model = 'runtime_check' AND id = $1",
+        [foreignId],
+      );
+      assert.equal(oculto.rowCount, 0, "RLS não deixa ler linhas de outro espaço");
+      const alterado = await client.query(
+        "UPDATE public.digibusca_records SET data = '{\"vazou\":true}'::jsonb WHERE model = 'runtime_check' AND id = $1 RETURNING id",
+        [foreignId],
+      );
+      assert.equal(alterado.rowCount, 0, "RLS não deixa alterar linhas de outro espaço");
+      const removido = await client.query(
+        "DELETE FROM public.digibusca_records WHERE model = 'runtime_check' AND id = $1 RETURNING id",
+        [foreignId],
+      );
+      assert.equal(removido.rowCount, 0, "RLS não deixa apagar linhas de outro espaço");
+
+      const proprioId = `${id}-proprio`;
+      await client.query(
+        "INSERT INTO public.digibusca_records (model, id, data) VALUES ('runtime_check', $1, '{}'::jsonb)",
+        [proprioId],
+      );
+      await client.query("SAVEPOINT trocar_espaco_probe");
+      await assert.rejects(
+        client.query(
+          "UPDATE public.digibusca_records SET workspace_id = gen_random_uuid() WHERE model = 'runtime_check' AND id = $1",
+          [proprioId],
+        ),
+        /row-level security/i,
+      );
+      await client.query("ROLLBACK TO SAVEPOINT trocar_espaco_probe");
+
       await client.query("SAVEPOINT workspace_probe");
       await assert.rejects(
         client.query(
@@ -235,6 +272,10 @@ test("papel de runtime não pode ignorar RLS nem administrar o banco", {
     } finally {
       await client.query("ROLLBACK").catch(() => undefined);
       await client.query("RESET ROLE");
+      await client.query(
+        "DELETE FROM public.digibusca_records WHERE model = 'runtime_check' AND id = $1",
+        [foreignId],
+      );
     }
   } finally {
     await client.end();

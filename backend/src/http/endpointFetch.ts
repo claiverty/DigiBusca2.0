@@ -5,6 +5,56 @@ import { Agent, fetch as undiciFetch } from "undici";
 import { ipPublico } from "./safeMedia.ts";
 
 type Endereco = { address: string; family: number };
+type FalhaLogada = { liberaEm: number; suprimidas: number };
+
+const JANELA_LOG_MS = 60_000;
+const MAX_CHAVES_LOG = 256;
+const falhasRecentes = new Map<string, FalhaLogada>();
+
+function codigoDoErro(erro: unknown) {
+  if (!erro || typeof erro !== "object") return undefined;
+  const valor = erro as { code?: unknown; cause?: { code?: unknown } };
+  const codigo = valor.code ?? valor.cause?.code;
+  return typeof codigo === "string" && /^[A-Z0-9_]{1,40}$/.test(codigo) ? codigo : undefined;
+}
+
+function classeDaFalha(erro: unknown) {
+  if (erro instanceof Error && erro.name === "TimeoutError") return "timeout";
+  const codigo = codigoDoErro(erro);
+  if (["ENOTFOUND", "EAI_AGAIN", "ENODATA", "EAI_FAIL"].includes(codigo ?? "")) return "dns";
+  if (erro instanceof Error && /URL de integração|Endereço reservado|rede não permitida|precisam usar HTTPS|endereço local ou privado/i.test(erro.message)) return "bloqueio_politica";
+  return "conexao";
+}
+
+/** Registra apenas o host e o tipo da falha; nunca URL completa, cabeçalhos ou corpo. */
+function registrarFalha(url: URL | null, classe: string, inicio: number, detalhes: { status?: number; codigo?: string } = {}) {
+  const host = url?.hostname.replace(/^\[|\]$/g, "").slice(0, 253) || "url_invalida";
+  const chave = `${host}:${classe}:${detalhes.status ?? detalhes.codigo ?? ""}`;
+  const agora = Date.now();
+  const anterior = falhasRecentes.get(chave);
+  if (anterior && agora < anterior.liberaEm) {
+    anterior.suprimidas += 1;
+    return;
+  }
+
+  const suprimidas = anterior?.suprimidas ?? 0;
+  falhasRecentes.delete(chave);
+  falhasRecentes.set(chave, { liberaEm: agora + JANELA_LOG_MS, suprimidas: 0 });
+  if (falhasRecentes.size > MAX_CHAVES_LOG) {
+    const maisAntiga = falhasRecentes.keys().next().value;
+    if (maisAntiga) falhasRecentes.delete(maisAntiga);
+  }
+
+  console.warn(JSON.stringify({
+    evento: "integracao_http_falha",
+    host,
+    classe,
+    duracaoMs: Math.max(0, Date.now() - inicio),
+    ...(detalhes.status ? { status: detalhes.status } : {}),
+    ...(detalhes.codigo ? { codigo: detalhes.codigo } : {}),
+    ...(suprimidas ? { falhasSuprimidas: suprimidas } : {}),
+  }));
+}
 
 function ipPrivadoPermitido(ip: string) {
   const versao = isIP(ip);
@@ -71,9 +121,22 @@ export async function fetchIntegracao(
   init: RequestInit = {},
   permitirRedePrivada = false,
 ): Promise<Response> {
-  const url = new URL(valor);
+  const inicio = Date.now();
+  let url: URL;
+  try {
+    url = new URL(valor);
+  } catch (erro) {
+    registrarFalha(null, "url_invalida", inicio);
+    throw erro;
+  }
   const host = url.hostname.toLowerCase().replace(/\.$/, "");
-  const destinos = await resolverDestino(url, permitirRedePrivada);
+  let destinos: Endereco[];
+  try {
+    destinos = await resolverDestino(url, permitirRedePrivada);
+  } catch (erro) {
+    registrarFalha(url, classeDaFalha(erro), inicio, { codigo: codigoDoErro(erro) });
+    throw erro;
+  }
   const dispatcher = new Agent({
     connect: {
       lookup(hostname, options, callback) {
@@ -99,6 +162,9 @@ export async function fetchIntegracao(
       redirect: "error",
       dispatcher,
     } as Parameters<typeof undiciFetch>[1]);
+    if (resposta.status === 401 || resposta.status === 403 || resposta.status === 429 || resposta.status >= 500) {
+      registrarFalha(url, "provedor_http", inicio, { status: resposta.status });
+    }
     if (!resposta.body) {
       await fechar();
       return resposta as unknown as Response;
@@ -130,6 +196,9 @@ export async function fetchIntegracao(
     });
   } catch (erro) {
     await fechar();
+    if (!(erro instanceof Error && erro.name === "AbortError" && init.signal?.aborted)) {
+      registrarFalha(url, classeDaFalha(erro), inicio, { codigo: codigoDoErro(erro) });
+    }
     throw erro;
   }
 }
