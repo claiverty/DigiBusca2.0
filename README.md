@@ -1,118 +1,120 @@
 # DigiBusca
 
-> **Encontre negócios. Conduza conversas. Acompanhe resultados.**
+> **Encontre oportunidades. Organize a prospecção. Conduza conversas.**
 
-O DigiBusca reúne as etapas da prospecção comercial em um só painel: da busca de negócios ao acompanhamento de leads, conversas e cobranças.
+O DigiBusca é uma plataforma de prospecção e relacionamento comercial. Ela reúne busca de negócios, gestão de leads, abordagem pelo WhatsApp, atendimento com IA ou equipe, prévias de sites e cobrança em um só painel.
 
-[Acessar o DigiBusca](https://digibusca.digiuptech.com.br)
+Cada instalação configura seus próprios provedores, chaves e serviços em **Conexões**. A plataforma não depende de um gateway de IA, agente, número de WhatsApp ou provedor de pagamento específico.
 
-## Recursos principais
+A [instância pública do DigiBusca](https://digibusca.digiuptech.com.br) é uma implantação do produto. Outros ambientes podem usar seu próprio domínio e suas próprias integrações.
 
-| Etapa | O que você pode fazer |
+## O que a plataforma faz
+
+| Área | Recursos |
 | --- | --- |
-| Buscar | Encontrar negócios no Google Maps pelo serviço Busca. |
-| Preparar | Criar prévias de sites a partir de modelos. |
-| Acompanhar | Organizar leads e conversas do WhatsApp em uma esteira. |
-| Cobrar | Criar links de pagamento e acompanhar cobranças pelo Stripe. |
-| Configurar | Gerenciar conexões, skills, lista negra e API para agentes. |
-| Medir | Consultar custos de IA, transcrição e voz. |
+| Busca | Localiza negócios no Google Maps pelo serviço de busca e aplica filtros da operação. |
+| Esteira | Organiza leads por etapa, incluindo validação, prospecção, resposta e descarte. |
+| Prospecção | Agenda a primeira abordagem dos leads validados e respeita horários, limites e travas configurados. |
+| Conversas | Centraliza conversas do WhatsApp, histórico, respostas automáticas, rascunhos e transferência para atendimento humano. |
+| IA | Usa o provedor configurado para criar abordagens e responder mantendo o contexto da conversa. |
+| Prévias | Cria prévias de sites a partir de modelos. |
+| Cobranças | Gera links e acompanha pagamentos pelo checkout conectado. |
+| Operação | Gerencia skills, lista negra, conexões, custos e API para agentes. |
 
-## Tecnologias
+## Integrações configuráveis
 
-Next.js 16, React 19, Supabase PostgreSQL, Firebase Authentication, Cloudflare Workers e Docker Compose. O backend e o worker da Esteira rodam na VPS; somente o servidor acessa o banco.
+Os provedores disponíveis podem ser conectados e escolhidos em **Conexões**. Cada serviço pode exigir conta, chave ou instalação própria.
 
-## Licença
+| Uso | Opções disponíveis |
+| --- | --- |
+| IA | Anthropic Claude, OpenAI, Google Gemini, xAI Grok, DeepSeek, OpenRouter, APIs compatíveis com OpenAI e Gateway OpenClaw. |
+| WhatsApp | Baileys, Evolution API, API oficial da Meta e Z-API. |
+| Busca | Serviço próprio com Chromium para consultar o Google Maps. |
+| Pagamentos | Mercado Pago, Stripe, Asaas e Pix direto com confirmação manual. |
+| E-mail | Resend. |
+| Transcrição | Groq/Whisper, OpenAI, ElevenLabs Scribe, Deepgram e servidor compatível com Whisper. |
+| Voz | Serviço local, ElevenLabs e OpenAI. |
+| Login | Firebase Authentication com Google. |
 
-A plataforma DigiBusca foi criada pela DigiUP. O código é proprietário e todos os direitos estão reservados por Claiverty Rodrigues; consulte [`LICENSE`](LICENSE). [LinkedIn de Claiverty](https://www.linkedin.com/in/claiverty/). Componentes de terceiros mantêm suas próprias licenças e avisos.
+Conectar um provedor de IA não conecta o WhatsApp por ele. O DigiBusca controla a operação e usa separadamente a conexão de IA e o serviço de WhatsApp escolhidos.
 
-## Requisitos
+## Arquitetura
 
-- Node.js 24.12 ou superior
-- Um projeto Supabase com PostgreSQL
-- Um projeto Firebase para o login Google do painel
+- **Interface e API:** Next.js e React.
+- **Dados:** Supabase PostgreSQL; o navegador não recebe a URI do banco.
+- **Login:** Firebase Authentication.
+- **Serviços opcionais:** busca, WhatsApp e voz podem rodar como processos ou containers separados.
+- **Publicação:** Docker Compose e GitHub Actions; o workflow também pode publicar os arquivos estáticos e o Worker na Cloudflare.
 
-## Configuração
+A arquitetura atual organiza cada instalação em um workspace com uma conta proprietária. O papel de runtime é limitado por RLS a esse workspace; este repositório ainda não oferece gestão multi-tenant de organizações independentes.
 
-1. Crie o projeto Supabase. Em **Connect**, copie a URI PostgreSQL. Para uma VPS apenas com IPv4, escolha o **Session Pooler**. A URI contém uma senha e não pode ser publicada.
-2. Copie `.env.example` para `.env` e preencha `SUPABASE_DATABASE_URL`, `APP_SECRET`, `APP_SETUP_TOKEN` e `APP_URL`. O arquivo `.env` pode ser criado pelo assistente `npm run setup`, que gera os segredos aleatórios. Em desenvolvimento local, `SUPABASE_SCHEMA_AUTO_APPLY=true` cria a tabela e os índices no primeiro uso.
-3. Crie um projeto Firebase apenas para o login Google. Configure `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS` (ou Application Default Credentials) e registre um app Web com Google habilitado. Copie `apiKey`, `projectId` e `appId` para `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_APP_ID`. Em produção, use `digibusca.digiuptech.com.br` como `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`; o Worker encaminha `/__/auth/*` para permitir login por redirecionamento em navegadores móveis. Autorize `localhost`, `digibusca.digiuptech.com.br` e `https://digibusca.digiuptech.com.br/__/auth/handler` nas configurações do Firebase e do cliente OAuth.
-4. Instale e inicie o projeto:
+## Desenvolvimento local
 
-   ```bash
+### Requisitos
+
+- Node.js 24.12 ou superior.
+- Projeto Supabase com PostgreSQL.
+- Projeto Firebase Authentication com login Google.
+- Docker, se for executar também os serviços auxiliares ou o teste local de schema.
+
+### Configurar e iniciar
+
+1. Copie `.env.example` para `.env` ou execute `npm run setup` para criar a configuração local e gerar segredos.
+2. Preencha a URI do Supabase, a configuração do Firebase e os segredos da aplicação descritos no `.env.example`. Não publique `.env` nem valores secretos.
+3. Instale as dependências e inicie o painel:
+
+   ~~~bash
    npm install
    npm run dev
-   ```
+   ~~~
 
-5. Abra `http://localhost:3000/criar` e crie a primeira conta. Em produção, informe o valor privado de `APP_SETUP_TOKEN`; sem esse segredo, um banco vazio não permite reabrir o cadastro. As conexões iniciais ficam em `/configurar/...`. Endereços antigos em `/instalar/...` redirecionam para o novo caminho.
+4. Acesse http://localhost:3000/criar para criar a primeira conta. Em um banco vazio, informe `APP_SETUP_TOKEN`. Depois, conecte os provedores usados pela operação em **Conexões**.
 
-O DigiBusca usa o Supabase PostgreSQL para os dados do sistema. O Firebase permanece somente para autenticação com Google; o app não acessa o Firestore.
+Em desenvolvimento, `SUPABASE_SCHEMA_AUTO_APPLY=true` permite criar o schema automaticamente. Em produção, o CI aplica as migrações com credencial administrativa e a aplicação usa o papel restrito `digibusca_runtime`.
 
-## Acesso e credenciais
+## Segurança e credenciais
 
-O navegador nunca recebe a URI do banco. Em produção, o app usa o papel PostgreSQL `digibusca_runtime`, sem `BYPASSRLS` ou permissões para criar papéis, bancos ou tabelas; o CI aplica o schema com a credencial administrativa antes do deploy. `SUPABASE_SCHEMA_AUTO_APPLY=false` impede que o app execute migrações. A política RLS limita o papel de runtime ao espaço desta instalação. O banco admite uma conta proprietária por espaço. Todas as rotinas desta instalação usam o mesmo espaço, inclusive as que rodam sem sessão. Limite o pool com `SUPABASE_POOL_MAX` (padrão `4`). O Firebase Admin SDK segue no servidor somente para validar o ID token do login Google. Nenhuma coleção do Firestore é consultada pelo app. Não coloque URI PostgreSQL, chave de serviço Firebase, `APP_SECRET` ou `APP_SETUP_TOKEN` no repositório nem em variáveis `NEXT_PUBLIC_*`.
-
-Falhas de integrações externas aparecem nos logs do backend como eventos JSON `integracao_http_falha`, com host, categoria, duração e, quando disponível, status HTTP ou código de rede. O log não inclui caminho, query, cabeçalhos nem corpo da chamada e limita repetições do mesmo erro a um registro por minuto.
+- Guarde segredos no ambiente do servidor ou no cofre de secrets do CI; nunca em arquivos versionados ou variáveis `NEXT_PUBLIC_*`.
+- O papel PostgreSQL de runtime não tem `BYPASSRLS` nem permissão para criar papéis, bancos ou tabelas.
+- RLS limita o acesso do runtime ao workspace da instalação. As rotinas do servidor usam esse mesmo workspace.
+- O Firebase é usado para autenticação; o app não consulta Firestore.
+- Falhas de integrações externas são registradas como eventos JSON sem caminho, query, cabeçalhos ou corpo da requisição. Registros repetidos do mesmo host e erro são limitados.
 
 ## Publicação
 
-O endereço público é `https://digibusca.digiuptech.com.br`. A Cloudflare mantém o Worker de entrada e serve os arquivos de `frontend/public/` e `frontend/.next/static/`. O Worker encaminha páginas, rotas de API e ações do painel para o Next.js na VPS HostGator. O backend e os serviços de busca, WhatsApp e voz rodam pela configuração Docker Compose existente; o PostgreSQL gerenciado fica no Supabase.
+O workflow de `.github/workflows/deploy.yml` compila e valida o projeto. Para habilitar a publicação automática, configure o destino e os secrets/variables de GitHub Actions para sua infraestrutura, incluindo conexão Supabase, acesso SSH à VPS, origem HTTPS do backend e token Cloudflare quando o Worker for usado. Só então defina `DIGIBUSCA_DEPLOY_ENABLED=true`.
 
-O GitHub Actions compila as imagens do backend e os arquivos estáticos. Depois, publica o backend na VPS e atualiza o Worker na Cloudflare. Cada push em `main` inicia o fluxo quando `DIGIBUSCA_DEPLOY_ENABLED=true`. A pasta de implantação da VPS fica fora do repositório e guarda o `.env`; credenciais Firebase e `APP_SECRET` não entram no Git. As imagens são compiladas no GitHub Actions para não consumir memória de build na VPS. O deploy também inicia o serviço de WhatsApp e cria um token exclusivo na VPS se estiver ausente; para concluir, vincule o aparelho em Conversas lendo o QR code exibido no DigiBusca. Os dados permanecem no Supabase; o deploy não importa nem sincroniza dados com Firebase.
-
-Antes do primeiro deploy:
-
-1. Na VPS, instale Docker Engine e Docker Compose. O deploy usa `/opt/digibusca-v2` e exige um `.env` com `SUPABASE_DATABASE_URL` do papel `digibusca_runtime`, `SUPABASE_SCHEMA_AUTO_APPLY=false`, `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_SECRET`, `APP_SETUP_TOKEN`, `APP_URL=https://digibusca.digiuptech.com.br` e os tokens dos serviços Busca e voz. O deploy gera `WHATSAPP_TOKEN` na VPS se estiver ausente. A credencial JSON do Firebase fica fora do clone e é montada como somente leitura no container.
-2. Configure estes **secrets** no repositório GitHub: `CLOUDFLARE_API_TOKEN` (Editor limitado ao Worker existente `digibusca`), `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_PRIVATE_KEY` e `VPS_KNOWN_HOSTS`. Use uma chave dedicada para o usuário de deploy; a chave deve executar apenas o script de recebimento de imagens. Configure também `SUPABASE_MIGRATION_DATABASE_URL` com a URI administrativa usada apenas pelo CI para aplicar o schema e `SUPABASE_APP_DATABASE_URL` com a URI do papel restrito `digibusca_runtime`; somente esta última é enviada à VPS.
-3. Configure estas **variables** do repositório: `VPS_BACKEND_ORIGIN=https://backend.digiuptech.com.br` e as quatro variáveis `NEXT_PUBLIC_FIREBASE_*` com a configuração pública do app Web. Elas são incluídas nos builds do frontend e da imagem Next.js.
-4. Crie o CNAME com proxy `backend.digiuptech.com.br` apontando para `ec5fc235-6aec-4f85-967c-16daca7b2507.cfargotunnel.com`. Após o container Next.js ficar saudável, o script de deploy inclui a rota no túnel e reinicia somente o `cloudflared` se a configuração mudar. O Worker precisa de uma origem HTTPS diferente de `digibusca.digiuptech.com.br` para evitar chamar a si mesmo.
-5. Depois de validar a origem, defina `DIGIBUSCA_DEPLOY_ENABLED=true`. A partir daí, cada push em `main` publica as duas partes. Sem essa variável, o fluxo apenas compila e prepara os artefatos.
-
-### OpenClaw nas conversas do WhatsApp
-
-O DigiBusca usa o Gateway OpenClaw existente como provedor de IA e direciona as conversas ao agente `openclaw/main` (Cristhian neste Gateway). O Gateway mantém a identidade, as instruções, as skills e a memória próprias do Cristhian; em cada chamada, o DigiBusca acrescenta as instruções do dono, as regras e as skills ativas da operação. A ficha e o histórico do lead seguem como contexto, e o agente devolve um JSON para o DigiBusca controlar o fluxo. A lista negra também é validada pelo DigiBusca depois da resposta. O WhatsApp fica sob controle do serviço Baileys do DigiBusca; o canal WhatsApp nativo do OpenClaw foi desativado e desconectado durante a migração. O container `openclaw-token` extrai somente o token do Gateway para um volume privado; o backend acessa o Gateway pela rede interna `digibusca-openclaw-agent`, sem publicar porta. Em produção, `/v1/chat/completions` precisa estar habilitado no Gateway.
-
-Depois do deploy, confirme o teste em **Conexões → IA → OpenClaw** e salve a conexão. O deploy não ativa respostas de IA; confira o modo em **Conversas** antes de escolher rascunho ou automático.
-
-O GitHub Actions valida a chave SSH do servidor usando `VPS_KNOWN_HOSTS` e interrompe o deploy se algum secret ou variável necessário estiver faltando.
-
-## Organização
-
-```text
-frontend/
-  next.config.ts
-  tsconfig.json
-  public/                arquivos públicos servidos pelo Next.js
-  src/
-    pages/               telas planas; cada tela tem um CSS Module homônimo
-      api/                adaptador Pages Router para os endpoints HTTP
-    assets/              arquivos da marca
-    components/          componentes da interface
-    services/            clientes das ações do painel
-    styles/              tokens e estilos globais compartilhados
-backend/src/
-  application/           casos de uso do produto
-  config/                configuração, criptografia e sessões
-  data/                  Supabase PostgreSQL, arquivos e mídia
-  domain/                modelos, etapas e regras de negócio
-  http/                  despacho HTTP e handlers de API com nomes semânticos
-    rotas.ts              mapa dos endpoints públicos
-    rotas/                implementação plana dos handlers HTTP
-  integrations/          WhatsApp, checkout, IA, voz e serviços externos
-servicos/                Busca, WhatsApp e voz
-```
+A configuração do domínio, do túnel e dos containers deve corresponder ao ambiente de destino. Use `.env.example`, `docker-compose.yml` e o workflow como referência; não copie valores privados de uma instalação para outra.
 
 ## Comandos
 
 | Comando | Uso |
 | --- | --- |
-| `npm run dev` | inicia o Next.js em desenvolvimento |
-| `npm run build` | cria a versão de produção |
-| `npm run start` | inicia a versão de produção |
+| `npm run dev` | inicia o painel em desenvolvimento |
+| `npm run build` | cria o build de produção |
+| `npm run start` | inicia o build de produção |
+| `npm test` | executa os testes automatizados |
+| `npm run typecheck` | verifica os tipos do frontend |
+| `npm run test:database-schema` | valida migrações, conexão do runtime e RLS em um Postgres local descartável |
 | `npm run cloudflare:assets` | prepara os arquivos estáticos para o Worker |
 | `npm run cloudflare:deploy` | publica o Worker manualmente com Wrangler |
-| `npm run setup` | configura variáveis locais e serviços opcionais |
-| `npm run tudo` | inicia o DigiBusca e os serviços instalados |
+| `npm run setup` | prepara a configuração local |
+| `npm run tudo` | inicia a aplicação e serviços configurados |
 | `npm run senha` | troca a senha de uma conta pelo terminal |
-| `npm run test:database-schema` | valida a migração, o login do runtime e os privilégios RLS em um Postgres local descartável `digibusca_test` |
 
-A busca de negócios no Google Maps, o serviço de WhatsApp por Baileys e o serviço de voz local ficam em `servicos/` e podem ser instalados separadamente pelo assistente.
+## Estrutura
+
+~~~text
+frontend/                 interface Next.js e arquivos públicos
+backend/src/application/  casos de uso da plataforma
+backend/src/config/       configuração, segredos e sessões
+backend/src/data/          persistência PostgreSQL e arquivos
+backend/src/domain/        modelos e regras de negócio
+backend/src/http/          endpoints e integração com o frontend
+backend/src/integrations/  conexões com provedores externos
+servicos/                  busca, WhatsApp e voz
+~~~
+
+## Licença e autoria
+
+A plataforma DigiBusca foi criada pela DigiUP. O código é proprietário e todos os direitos estão reservados por Claiverty Rodrigues; consulte [LICENSE](LICENSE). [LinkedIn de Claiverty](https://www.linkedin.com/in/claiverty/). Componentes de terceiros mantêm suas próprias licenças e avisos.
