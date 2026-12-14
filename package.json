@@ -14,6 +14,7 @@
     "build": "node scripts/nextRunner.mjs build",
     "start": "node scripts/nextRunner.mjs start",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:database-schema": "node scripts/database/testSchema.mjs",
     "cloudflare:assets": "node scripts/cloudflareAssets.mjs",
     "cloudflare:deploy": "wrangler deploy",
     "tudo": "node scripts/runAll.mjs",
