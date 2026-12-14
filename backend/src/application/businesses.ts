@@ -4,7 +4,7 @@ import type { ClienteDados } from "@/backend/domain/models";
 import { NOME_ETAPA, NOME_MOTIVO, ordemEtapa, type Etapa, type Motivo } from "@/backend/domain/stages";
 import { estadoDaProspeccao } from "@/backend/application/prospectingRules.js";
 import { normalizarNumero, variantes } from "@/backend/domain/phone";
-import { dadosDoEvento, type EntradaEvento } from "@/backend/application/eventRecord.js";
+import { dadosDoEvento, type EntradaEvento } from "@/backend/application/eventRecord";
 
 type Cliente = ClienteDados;
 
