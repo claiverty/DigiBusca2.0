@@ -21,6 +21,10 @@ O DigiBusca reúne as etapas da prospecção comercial em um só painel: da busc
 
 Next.js 16, React 19, Supabase PostgreSQL, Firebase Authentication, Cloudflare Workers e Docker Compose. O backend e o worker da Esteira rodam na VPS; somente o servidor acessa o banco.
 
+## Licença
+
+O DigiBusca é proprietário da DigiUP. Todos os direitos estão reservados; consulte [`LICENSE`](LICENSE). Componentes de terceiros mantêm suas próprias licenças e avisos.
+
 ## Requisitos
 
 - Node.js 24.12 ou superior

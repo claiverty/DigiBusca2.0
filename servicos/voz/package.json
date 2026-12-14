@@ -2,6 +2,7 @@
   "name": "digibusca-voz",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Voz grátis do DigiBusca: fala em português no seu computador (Piper), sem chave e sem token",
   "type": "module",
   "scripts": {

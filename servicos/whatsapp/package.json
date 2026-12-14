@@ -2,6 +2,7 @@
   "name": "digibusca-whatsapp",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "WhatsApp do DigiBusca (Baileys, conexão por QR code)",
   "type": "module",
   "scripts": {
