@@ -224,6 +224,13 @@ export async function pausarConversa(id: string, pausar: boolean) {
   await registrarEvento({ negocioId: id, ...autor, tipo: "NOTA", texto: pausar ? "Conversa parada à mão." : "Conversa liberada." });
 }
 
+export async function pausarConversaAvulsa(id: string, pausar: boolean) {
+  await eu();
+  const conversa = await db.conversaAvulsa.findUnique({ where: { id }, select: { id: true } });
+  if (!conversa) throw new Error("Conversa não encontrada.");
+  await db.conversaAvulsa.update({ where: { id }, data: { conversaPausada: pausar } });
+}
+
 /** Remove o bloqueio permanente só por ação consciente do operador. */
 export async function autorizarNovoContato(id: string, _: Resultado, _f: FormData): Promise<Resultado> {
   const autor = await eu();

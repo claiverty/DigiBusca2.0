@@ -2,7 +2,7 @@ import { ArrowLeft, Bot, CheckCheck, ExternalLink, Mic, Pause, Play, Sparkles, T
 import Link from "next/link";
 
 import { apagarAvulsa, enviarNaAvulsa, salvarIa, virarNegocio } from "@/services/conversations";
-import { conectarWhatsapp, desconectarWhatsapp, enviarDoPainel, pausarConversa } from "@/services/operations";
+import { conectarWhatsapp, desconectarWhatsapp, enviarDoPainel, pausarConversa, pausarConversaAvulsa } from "@/services/operations";
 import { Atualizar, Enviar, Form } from "@/components/client";
 import { Escrever, RolarFim } from "@/components/conversation";
 import { Gaveta } from "@/components/drawer";
@@ -42,7 +42,7 @@ function numeroLegivel(raw: string | null | undefined) {
 }
 
 export default function ConversasPage(props: Props) {
-  const { s, cfg, agente, ia, voz, transcricao, iaHoje, todas, selecionado, avulsaId, f, lista, totalNovas, totalAvulsas, conversa, avulsa, itensNegocio, itensAvulsa, rascunho, envio, base } = props;
+  const { s, cfg, agente, ia, voz, transcricao, iaHoje, todas, selecionado, avulsaId, f, lista, totalNovas, totalAvulsas, conversa, avulsa, falhaTranscricaoAvulsa, itensNegocio, itensAvulsa, rascunho, envio, base } = props;
   const conectado = s.estado === "conectado";
   const aberta = !!(conversa || avulsa);
   const q = (extra: Record<string, string>) => {
@@ -294,6 +294,12 @@ export default function ConversasPage(props: Props) {
                     <span className="num">{numeroLegivel(avulsa.telefone) || avulsa.jid}</span> · fora da esteira
                   </p>
                 </div>
+                <form action={pausarConversaAvulsa.bind(null, avulsa.id, !avulsa.conversaPausada)}>
+                  <button className="btn btn-linha btn-sm" title={avulsa.conversaPausada ? "Liberar IA nesta conversa" : "Pausar IA nesta conversa"}>
+                    {avulsa.conversaPausada ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                    <span className="hidden sm:inline">{avulsa.conversaPausada ? "Liberar" : "Pausar"}</span>
+                  </button>
+                </form>
                 <Gaveta rotulo={<span className="flex items-center gap-1.5"><UserPlus className="h-3.5 w-3.5" /><span className="hidden sm:inline">Pôr na esteira</span></span>} icone={null} botao="btn btn-acao btn-sm" titulo="Pôr na esteira" descricao="Vira um negócio, com toda a conversa junto. A partir daí entra nas travas, na IA e no funil.">
                   <Form acao={virarNegocio.bind(null, avulsa.id)} className="flex flex-col gap-4">
                     <Campo rotulo="Nome do negócio">
@@ -310,7 +316,11 @@ export default function ConversasPage(props: Props) {
               </header>
               <div className="rolagem-wa min-h-0 flex-1 overflow-y-auto bg-[var(--wa-fundo)] px-3 py-4 sm:px-8">
                 <div className="mx-auto max-w-[820px]">
-                  <Selo>Fora da esteira. A IA pode responder automaticamente se estiver ligada em Conversas → IA; as travas e a lista negra valem.</Selo>
+                  {avulsa.conversaPausada ? (
+                    <p className="mx-auto mb-3 w-fit max-w-full rounded-lg bg-[var(--wa-aviso)] px-3 py-2 text-center text-[12px] text-[var(--wa-aviso-texto)]">
+                      {falhaTranscricaoAvulsa ? `${falhaTranscricaoAvulsa} A IA foi pausada. Confira o áudio recebido e responda manualmente; libere a conversa para retomar respostas automáticas.` : "IA pausada nesta conversa. Libere para retomar respostas automáticas."}
+                    </p>
+                  ) : <Selo>Fora da esteira. A IA pode responder automaticamente se estiver ligada em Conversas → IA; as travas e a lista negra valem.</Selo>}
                   <Linha itens={itensAvulsa} />
                   <RolarFim chave={String(itensAvulsa.length)} />
                 </div>

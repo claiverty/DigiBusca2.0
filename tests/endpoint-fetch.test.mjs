@@ -35,6 +35,33 @@ test("fixa o destino validado e não segue redirecionamentos", async (t) => {
   assert.equal(destinoRedirecionadoAcessado, false);
 });
 
+test("envia FormData global como multipart ao usar o fetch isolado do undici", async (t) => {
+  let recebido;
+  const servidor = createServer(async (req, res) => {
+    const partes = [];
+    for await (const parte of req) partes.push(parte);
+    recebido = { contentType: req.headers["content-type"], corpo: Buffer.concat(partes).toString("latin1") };
+    res.writeHead(200, { "content-type": "application/json" }).end('{"text":"transcrição de teste"}');
+  });
+  await new Promise((resolve) => servidor.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve, reject) => servidor.close((erro) => erro ? reject(erro) : resolve())));
+  const endereco = servidor.address();
+  assert.ok(endereco && typeof endereco === "object");
+
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([65, 85, 68, 73, 79])], { type: "audio/ogg" }), "audio.ogg");
+  form.append("model_id", "scribe_v2");
+  form.append("language_code", "por");
+  const resposta = await fetchIntegracao(`http://127.0.0.1:${endereco.port}/speech-to-text`, { method: "POST", body: form }, true);
+
+  assert.equal(resposta.status, 200);
+  assert.match(recebido.contentType, /^multipart\/form-data; boundary=/);
+  assert.match(recebido.corpo, /name="file"; filename="audio\.ogg"/);
+  assert.match(recebido.corpo, /name="model_id"\r\n\r\nscribe_v2/);
+  assert.match(recebido.corpo, /name="language_code"\r\n\r\npor/);
+  assert.ok(!recebido.corpo.includes("[object FormData]"));
+});
+
 test("registra falhas externas sem guardar caminho, query ou segredo e limita logs repetidos", async (t) => {
   const servidor = createServer((_req, res) => res.writeHead(503).end("indisponível"));
   await new Promise((resolve) => servidor.listen(0, "127.0.0.1", resolve));

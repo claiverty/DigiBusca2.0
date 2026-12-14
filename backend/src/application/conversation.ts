@@ -5,6 +5,7 @@ import { checarTexto, type Violacao } from "@/backend/application/blacklist";
 import { avancarEtapa, descartarNumeroSemWhatsapp, moverEtapa, registrarEvento, type Autor } from "@/backend/application/businesses";
 import { salvarMidia } from "@/backend/data/media";
 import { classificarRecusa, inicioDoDia, mensagemAgradecimentoRecusa, pareceAutomatica, pedidoExplicito, respostaAutomatica } from "@/backend/domain/conversationRules";
+import { falhouTranscricaoAudio, podeAgendarResposta } from "@/backend/domain/audioPolicy";
 import { mesmoNumero, variantes } from "@/backend/domain/phone";
 import { ErroVoz, falar, transcrever } from "@/backend/integrations/voice";
 import { whatsapp, type Recebida } from "@/backend/integrations/whatsApp";
@@ -258,22 +259,26 @@ export async function enviarMensagem(negocioId: string, texto: string, autor: Au
 }
 
 /** Áudio que chegou: guarda o arquivo e transcreve (se houver Transcrição ligada). */
-async function processarAudio(a: NonNullable<Recebida["audio"]>, negocioId: string | null = null): Promise<{ arquivo: string | null; transcricao: string | null }> {
+async function processarAudio(a: NonNullable<Recebida["audio"]>, negocioId: string | null = null): Promise<{ arquivo: string | null; transcricao: string | null; falha: string | null }> {
   let dados: Buffer | null = null;
+  let falha: string | null = null;
   try {
     dados = a.base64 ? Buffer.from(a.base64, "base64") : a.buscar ? await a.buscar() : null;
   } catch (e) {
-    console.error("[conversa] áudio não baixou:", e instanceof Error ? e.message : e);
+    falha = e instanceof Error ? e.message : String(e);
+    console.error("[conversa] áudio não baixou:", falha);
   }
-  if (!dados?.length) return { arquivo: null, transcricao: null };
+  if (!dados?.length) return { arquivo: null, transcricao: null, falha: falha ?? "O áudio não chegou completo ao servidor." };
   const arquivo = await salvarMidia(dados, a.mime).catch(() => null);
   let transcricao: string | null = null;
   try {
     transcricao = (await transcrever(dados, a.mime, { tipo: "transcricao", negocioId }))?.trim() || null;
   } catch (e) {
-    console.error("[conversa] transcrição falhou:", e instanceof Error ? e.message : e);
+    falha = e instanceof Error ? e.message : String(e);
+    console.error("[conversa] transcrição falhou:", falha);
   }
-  return { arquivo, transcricao };
+  if (!transcricao && !falha) falha = "Nenhum serviço de transcrição está ligado ou a transcrição voltou vazia.";
+  return { arquivo, transcricao, falha };
 }
 
 /** Transcreve de novo um áudio já guardado (botão "Transcrever" e API). */
@@ -294,15 +299,15 @@ function erroDuplicado(erro: unknown): boolean {
 }
 
 /** Quem mandou mensagem e não está na esteira: vai para "Todas as conversas". */
-async function gravarAvulsa(m: Recebida, conteudo: { texto: string; midia: string | null; arquivo: string | null; transcricao: string | null }, quando: Date, agendamento?: AgendamentoRespostaIa | null) {
+async function gravarAvulsa(m: Recebida, conteudo: { texto: string; midia: string | null; arquivo: string | null; transcricao: string | null; iaRespostaErro?: string | null }, quando: Date, agendamento?: AgendamentoRespostaIa | null) {
   if (await db.mensagemAvulsa.findUnique({ where: { externoId: m.id }, select: { id: true } })) return "repetida" as const;
   const telefone = m.telefone ?? (m.destino.includes("@s.whatsapp.net") || /^\d+$/.test(m.destino) ? m.destino.split("@")[0] : null);
   try {
     return await db.$transaction(async (tx) => {
       const conversa = await tx.conversaAvulsa.upsert({
         where: { jid: m.destino },
-        update: { ultimaEm: quando, ...(m.nome && !m.deMim ? { nome: m.nome } : {}), ...(telefone ? { telefone } : {}), ...(m.deMim ? { naoLidas: 0 } : { naoLidas: { increment: 1 } }) },
-        create: { jid: m.destino, telefone, nome: m.deMim ? null : (m.nome ?? null), ultimaEm: quando, naoLidas: m.deMim ? 0 : 1 },
+        update: { ultimaEm: quando, ...(m.nome && !m.deMim ? { nome: m.nome } : {}), ...(telefone ? { telefone } : {}), ...(m.deMim ? { naoLidas: 0 } : { naoLidas: { increment: 1 } }), ...(conteudo.iaRespostaErro ? { conversaPausada: true } : {}) },
+        create: { jid: m.destino, telefone, nome: m.deMim ? null : (m.nome ?? null), ultimaEm: quando, naoLidas: m.deMim ? 0 : 1, conversaPausada: !!conteudo.iaRespostaErro },
       });
       await tx.mensagemAvulsa.create({
         data: {
@@ -315,6 +320,7 @@ async function gravarAvulsa(m: Recebida, conteudo: { texto: string; midia: strin
           transcricao: conteudo.transcricao,
           automatica: !m.deMim && pareceAutomatica(conteudo.texto),
           criadoEm: quando,
+          ...(conteudo.iaRespostaErro ? { iaRespostaEstado: "IGNORADA", iaRespostaErro: conteudo.iaRespostaErro } : {}),
           ...(agendamento ?? {}),
         },
       });
@@ -340,12 +346,16 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   // Áudio: arquivo + transcrição. As regras (automática, parar, humano) rodam sobre o texto transcrito.
   const audio = m.audio ? await processarAudio(m.audio, n?.id ?? null) : null;
   const midia = audio ? { midia: "audio", midiaArquivo: audio.arquivo, transcricao: audio.transcricao } : {};
-  const texto = audio?.transcricao ?? m.texto;
+  const transcricaoFalhou = !m.deMim && falhouTranscricaoAudio(!!m.audio, audio?.transcricao);
+  const falhaTranscricao = transcricaoFalhou ? audio?.falha ?? "A transcrição não retornou texto." : null;
+  const erroIaAudio = falhaTranscricao ? `Falha na transcrição: ${falhaTranscricao}` : null;
+  const texto = audio ? (audio.transcricao ?? "[áudio]") : m.texto;
 
   if (!n) {
-    const podeResponderAvulsa = !m.deMim && !pedidoExplicito(texto) && !classificarRecusa(texto);
+    const conversaExistente = await db.conversaAvulsa.findUnique({ where: { jid: m.destino }, select: { conversaPausada: true } });
+    const podeResponderAvulsa = !m.deMim && podeAgendarResposta(!!m.audio, audio?.transcricao, !!conversaExistente?.conversaPausada) && !pedidoExplicito(texto) && !classificarRecusa(texto);
     const agendamento = podeResponderAvulsa ? await planejarRespostaIa(true) : null;
-    const resultado = await gravarAvulsa(m, { texto: audio ? "[áudio]" : m.texto, midia: audio ? "audio" : null, arquivo: audio?.arquivo ?? null, transcricao: audio?.transcricao ?? null }, quando, agendamento);
+    const resultado = await gravarAvulsa(m, { texto: audio ? "[áudio]" : m.texto, midia: audio ? "audio" : null, arquivo: audio?.arquivo ?? null, transcricao: audio?.transcricao ?? null, iaRespostaErro: erroIaAudio }, quando, agendamento);
     if (resultado === "avulsa" && agendamento) {
       const { agendarRespostaAvulsa } = await import("@/backend/application/aiAgent");
       agendarRespostaAvulsa(m.destino, m.id, !!audio);
@@ -370,25 +380,34 @@ export async function receberMensagem(m: Recebida): Promise<"gravada" | "repetid
   }
 
   const automatica = !audio && respostaAutomatica(texto);
-  const recusa = classificarRecusa(texto);
-  const podeResponder = !recusa && !n.naoContatar;
-  const pedido = automatica ? null : pedidoExplicito(texto);
+  const recusa = falhaTranscricao ? null : classificarRecusa(texto);
+  const podeResponder = podeAgendarResposta(!!m.audio, audio?.transcricao, n.conversaPausada) && !recusa && !n.naoContatar;
+  const pedido = automatica || falhaTranscricao ? null : pedidoExplicito(texto);
   const agendamento = podeResponder && !pedido ? await planejarRespostaIa() : null;
 
   let evento;
   try {
     evento = await db.$transaction(async (tx) => {
-      const e = await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA", texto: audio ? (audio.transcricao ?? "[áudio]") : m.texto, externoId: m.id, automatica, criadoEm: quando, ...midia, ...(agendamento ?? {}) }, tx);
+      const e = await registrarEvento({ negocioId: n.id, agente: "CONVERSA", tipo: "RESPOSTA_RECEBIDA", texto: audio ? (audio.transcricao ?? "[áudio]") : m.texto, externoId: m.id, automatica, criadoEm: quando, ...midia, ...(erroIaAudio ? { iaRespostaEstado: "IGNORADA", iaRespostaErro: erroIaAudio } : {}), ...(agendamento ?? {}) }, tx);
       await tx.negocio.update({
         where: { id: n.id },
         data: {
           ...jid,
+          ...(falhaTranscricao ? { conversaPausada: true } : {}),
           ...(automatica ? { respostaAutomatica: true } : {}),
           ...(pedido === "humano" ? { conversaPausada: true } : {}),
           ...(recusa === "nao_contatar" ? { naoContatar: true, conversaPausada: true } : {}),
           ...(recusa === "retomar" ? { conversaPausada: true } : {}),
         },
       });
+      if (falhaTranscricao) {
+        await registrarEvento({
+          negocioId: n.id,
+          agente: "CONVERSA",
+          tipo: "NOTA",
+          texto: `A IA foi pausada porque a transcrição do áudio falhou. Confira o áudio recebido no WhatsApp e responda manualmente; nenhuma resposta automática foi enviada. Detalhe técnico: ${falhaTranscricao}`,
+        }, tx);
+      }
       if (recusa === "nao_contatar" && !n.naoContatar && n.etapa !== "FECHADO") {
         const motivo = "nao_contatar";
         if (n.etapa === "DESCARTADO") {
@@ -489,7 +508,7 @@ export async function avulsaParaNegocio(conversaId: string, nome: string | null,
   const numero = conv.telefone?.replace(/^55(?=\d{10,11}$)/, "") ?? null;
   const r = await criarNegocio({ nome: (nome || conv.nome || numero || "Contato do WhatsApp").slice(0, 120), whatsapp: numero, origem: "whatsapp" }, autor);
   await db.$transaction(async (tx) => {
-    await tx.negocio.update({ where: { id: r.negocio.id }, data: { whatsappJid: conv.jid, contatadoEm: conv.mensagens.find((x) => x.deMim)?.criadoEm ?? null } });
+    await tx.negocio.update({ where: { id: r.negocio.id }, data: { whatsappJid: conv.jid, contatadoEm: conv.mensagens.find((x) => x.deMim)?.criadoEm ?? null, conversaPausada: conv.conversaPausada } });
     for (const x of conv.mensagens) {
       if (x.externoId && (await tx.evento.findUnique({ where: { externoId: x.externoId }, select: { id: true } }))) continue;
       await registrarEvento(
@@ -499,6 +518,10 @@ export async function avulsaParaNegocio(conversaId: string, nome: string | null,
     }
     if (conv.mensagens.some((x) => !x.deMim && !x.automatica)) await avancarEtapa(r.negocio.id, "RESPONDEU", { agente: "CONVERSA" }, tx);
     else if (conv.mensagens.some((x) => x.deMim)) await avancarEtapa(r.negocio.id, "CONTATADO", { agente: "CONVERSA" }, tx);
+    const falhaTranscricao = conv.mensagens.find((x) => x.iaRespostaErro?.startsWith("Falha na transcrição:"))?.iaRespostaErro;
+    if (falhaTranscricao) {
+      await registrarEvento({ negocioId: r.negocio.id, agente: "CONVERSA", tipo: "NOTA", texto: `A conversa foi transferida da lista avulsa com a IA pausada por falha de transcrição. ${falhaTranscricao}` }, tx);
+    }
     await tx.conversaAvulsa.delete({ where: { id: conv.id } });
   });
   return r.negocio.id;

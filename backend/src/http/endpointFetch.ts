@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { Agent, fetch as undiciFetch } from "undici";
+import { Agent, FormData as UndiciFormData, fetch as undiciFetch } from "undici";
 
 import { ipPublico } from "./safeMedia.ts";
 
@@ -157,8 +157,21 @@ export async function fetchIntegracao(
 
   const fechar = () => dispatcher.close().catch(() => {});
   try {
+    // O fetch de "undici" não reconhece o FormData global do Node como multipart:
+    // ele o serializa como "[object FormData]". Converte antes do envio para que
+    // provedores recebam os campos e os arquivos com o boundary correto.
+    let initComFormulario = init;
+    const corpoFormulario = init.body as (BodyInit & { entries?: () => IterableIterator<[string, FormDataEntryValue]> }) | null | undefined;
+    if (corpoFormulario && Object.prototype.toString.call(corpoFormulario) === "[object FormData]" && typeof corpoFormulario.entries === "function") {
+      const formulario = new UndiciFormData();
+      for (const [nome, valor] of corpoFormulario.entries()) {
+        if (typeof valor === "string") formulario.append(nome, valor);
+        else formulario.append(nome, valor as unknown as Blob, valor.name || "arquivo");
+      }
+      initComFormulario = { ...init, body: formulario as unknown as BodyInit };
+    }
     const resposta = await undiciFetch(url, {
-      ...init,
+      ...initComFormulario,
       redirect: "error",
       dispatcher,
     } as Parameters<typeof undiciFetch>[1]);

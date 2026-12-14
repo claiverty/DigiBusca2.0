@@ -193,7 +193,7 @@ function valoresPadrao(modelo: NomeModelo, dados: Record<string, unknown>, id: s
     skill: { referencias: "[]", ativa: true, origem: "painel", fonte: null, criadoEm: agora, atualizadoEm: agora },
     chaveApi: { ativa: true, ultimoUsoEm: null, chamadas: 0, criadoEm: agora },
     cobranca: { descricao: null, email: null, nomeCliente: null, status: "ABERTA", externoId: null, urlPagamento: null, pixCopiaCola: null, negocioId: null, agenteNome: null, criadoEm: agora, pagaEm: null },
-    conversaAvulsa: { telefone: null, nome: null, naoLidas: 0, ultimaEm: agora, criadoEm: agora },
+    conversaAvulsa: { telefone: null, nome: null, naoLidas: 0, conversaPausada: false, ultimaEm: agora, criadoEm: agora },
     mensagemAvulsa: { externoId: null, deMim: false, midia: null, midiaArquivo: null, transcricao: null, automatica: false, criadoEm: agora, iaRespostaEstado: null, iaRespostaAgendadaEm: null, iaRespostaIniciadaEm: null, iaRespostaTentativas: 0, iaRespostaErro: null },
     gasto: { modelo: null, tokensEntrada: 0, tokensSaida: 0, segundos: null, caracteres: null, custoMicro: 0, estimado: false, semPreco: false, negocioId: null, chaveId: null, agenteNome: null, descricao: null, criadoEm: agora },
   };
