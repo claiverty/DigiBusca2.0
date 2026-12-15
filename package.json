@@ -35,7 +35,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "simple-icons": "^16.38.1",
+    "simple-icons": "^16.40.0",
     "undici": "^7.30.5",
     "zod": "^4.6.7"
   },
