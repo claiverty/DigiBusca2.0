@@ -1,4 +1,4 @@
-import { AudioLines, AudioWaveform, Bot, Cable, CircleHelp, Search } from "lucide-react";
+import { AudioLines, AudioWaveform, Bot, Cable, CircleHelp, CreditCard, Search } from "lucide-react";
 import { siX, siDocker, siGithub, siGooglemaps, siMercadopago, siMeta, siPix, siPostgresql, siResend, siStripe, siSupabase, siVercel, siWhatsapp, siClaude, siN8n, siGooglegemini, siDeepseek, siOpenrouter, siElevenlabs, siDeepgram, type SimpleIcon } from "simple-icons";
 
 /** Marcas existentes no catálogo Simple Icons (CC0). */
@@ -41,6 +41,7 @@ const MARCAS: Record<string, { nome: string; src: string; escala: number; filtro
 /** Ícones neutros para serviços próprios, endpoints genéricos e marcas sem uso de logo. */
 const ICONES_NEUTROS = {
   busca: Search,
+  infinitepay: CreditCard,
   compativel: Cable,
   deidegraca: Bot,
   groq: AudioWaveform,
@@ -49,6 +50,7 @@ const ICONES_NEUTROS = {
 };
 const NOMES_NEUTROS: Record<string, string> = {
   busca: "Serviço de busca",
+  infinitepay: "InfinitePay",
   compativel: "API compatível com OpenAI",
   deidegraca: "Agente externo",
   groq: "Groq · transcrição",

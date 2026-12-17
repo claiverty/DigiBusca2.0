@@ -32,6 +32,23 @@ export async function testarIntegracao(g: GrupoId, p: string, emailDoUsuario: st
       const r = await pedir(`${base}/finance/balance`, { access_token: String(v.apiKey), "user-agent": "DigiBusca" });
       return r.ok ? { ok: true, mensagem: "Chave do Asaas válida." } : { ok: false, mensagem: `O Asaas recusou a chave (${r.status}).` };
     }
+    if (g === "checkout" && p === "infinitepay") {
+      const handle = String(v.handle ?? "").replace(/^\$/, "").trim();
+      const apiKey = String(v.apiKey ?? "").trim();
+      if (!handle || !apiKey) return { ok: false, mensagem: "Preencha sua InfiniteTag e a API Key." };
+      if (!apiKey.startsWith("inchk_")) return { ok: false, mensagem: "A API Key da InfinitePay deve começar com inchk_." };
+      const resposta = await fetchIntegracao("https://api.checkout.infinitepay.io/payment_check", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": apiKey },
+        body: JSON.stringify({ handle, order_nsu: "digibusca-conexao", transaction_nsu: "00000000-0000-4000-8000-000000000000", slug: "digibusca-conexao" }),
+        signal: AbortSignal.timeout(10_000),
+        cache: "no-store",
+      });
+      const dados = await resposta.json().catch(() => ({})) as Record<string, unknown>;
+      if (!resposta.ok) return { ok: false, mensagem: `A InfinitePay recusou a chave ou a InfiniteTag (${resposta.status}). Confira se ambas são da mesma conta.` };
+      if (dados.success === false || dados.paid === false) return { ok: true, mensagem: `Conectado à InfinitePay (${handle}).` };
+      return { ok: false, mensagem: "A InfinitePay retornou uma resposta inesperada ao validar a conexão." };
+    }
     if (g === "checkout" && p === "pix_manual") {
       return v.chave && v.nome && v.cidade ? { ok: true, mensagem: "Pronto: o QR do Pix sai com a sua chave." } : { ok: false, mensagem: "Preencha chave, nome e cidade." };
     }

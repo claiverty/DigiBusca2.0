@@ -44,6 +44,7 @@ import * as rotaApiV1Skills from "./routes/skillsRoute";
 import * as rotaApiV1Travas from "./routes/guardsRoute";
 import * as rotaApiV1VozClonar from "./routes/cloneVoiceRoute";
 import * as rotaApiWebhooksAsaas from "./routes/asaasWebhookRoute";
+import * as rotaApiWebhooksInfinitePay from "./routes/infinitePayWebhookRoute";
 import * as rotaApiWebhooksMercadopago from "./routes/mercadoPagoWebhookRoute";
 import * as rotaApiWebhooksStripe from "./routes/stripeWebhookRoute";
 import * as rotaApiWhatsappBaileys from "./routes/baileysWebhookRoute";
@@ -107,6 +108,7 @@ export const ROTAS_API: DefinicaoRotaApi[] = [
   { caminho: "/api/v1/travas", handlers: { GET: rotaApiV1Travas.GET as Handler, PUT: rotaApiV1Travas.PUT as Handler }, especificidade: 3 },
   { caminho: "/api/v1/voz/clonar", handlers: { POST: rotaApiV1VozClonar.POST as Handler }, especificidade: 4 },
   { caminho: "/api/webhooks/asaas", handlers: { POST: rotaApiWebhooksAsaas.POST as Handler }, especificidade: 3 },
+  { caminho: "/api/webhooks/infinitepay", handlers: { POST: rotaApiWebhooksInfinitePay.POST as Handler }, especificidade: 3 },
   { caminho: "/api/webhooks/mercadopago", handlers: { POST: rotaApiWebhooksMercadopago.POST as Handler }, especificidade: 3 },
   { caminho: "/api/webhooks/stripe", handlers: { POST: rotaApiWebhooksStripe.POST as Handler }, especificidade: 3 },
   { caminho: "/api/whatsapp/baileys", handlers: { POST: rotaApiWhatsappBaileys.POST as Handler }, especificidade: 3 },

@@ -11,7 +11,7 @@ import styles from "./billingPage.module.css";
 
 type Props = Awaited<ReturnType<typeof carregarCobrancas>>;
 
-const NOME_PROVEDOR: Record<string, string> = { mercadopago: "Mercado Pago", stripe: "Stripe", asaas: "Asaas", pix_manual: "Pix direto" };
+const NOME_PROVEDOR: Record<string, string> = { mercadopago: "Mercado Pago", stripe: "Stripe", asaas: "Asaas", infinitepay: "InfinitePay", pix_manual: "Pix direto" };
 const STATUS: Record<string, { nome: string; cor: string }> = {
   ABERTA: { nome: "Aguardando", cor: "selo-alerta" },
   PENDENTE: { nome: "Processando", cor: "selo-info" },

@@ -79,6 +79,16 @@ export const GRUPOS: Grupo[] = [
         ],
       },
       {
+        id: "infinitepay",
+        nome: "InfinitePay",
+        resumo: "Pix e cartão em links de uso único. Retorno e webhook automáticos, com confirmação pela API antes de marcar como pago.",
+        ondePegar: { texto: "Conta InfinitePay → Configurações do Checkout → Habilitar checkout integrado", link: "https://app.infinitepay.io/" },
+        campos: [
+          { id: "handle", rotulo: "InfiniteTag (sem $)", exemplo: "minhaempresa", dica: "Use a InfiniteTag da mesma conta que criou a API Key." },
+          { id: "apiKey", rotulo: "API Key", secreto: true, exemplo: "inchk_…", dica: "Criada nas configurações do Checkout Integrado. A chave é exibida uma vez e fica apenas no servidor." },
+        ],
+      },
+      {
         id: "pix_manual",
         nome: "Pix direto",
         resumo: "Sem intermediário: gera o QR do Pix com a sua chave. Você confirma o pagamento à mão.",
