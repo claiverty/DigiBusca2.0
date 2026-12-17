@@ -1,0 +1,10 @@
+.semSetas {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.semSetas::-webkit-inner-spin-button,
+.semSetas::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}

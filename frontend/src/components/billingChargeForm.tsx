@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Form, Enviar } from "@/components/client";
 import { Campo } from "@/components/ui";
 import { novaCobranca } from "@/services/operations";
+import styles from "./billingChargeForm.module.css";
 
 type Props = {
   checkoutId: string;
@@ -96,7 +97,7 @@ export function FormularioCobranca({ checkoutId, negocioId, nomeClienteInicial =
         <legend className="mb-3 text-[15px] font-semibold">Condições</legend>
         <Campo rotulo="Validade do link">
           <div className="flex items-center gap-3">
-            <input name="validade" type="number" min={1} max={90} value={validade} onChange={(e) => setValidade(e.target.value)} className="campo num max-w-28" />
+            <input name="validade" type="number" min={1} max={90} value={validade} onChange={(e) => setValidade(e.target.value)} className={`campo num max-w-28 ${styles.semSetas}`} />
             <span className="text-[13px] text-tinta-3">dias</span>
           </div>
         </Campo>
