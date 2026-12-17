@@ -92,12 +92,12 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                         </Form>
                       </Gaveta>
                       <form action={marcarPaga.bind(null, c.id)}>
-                        <button type="submit" className="grid h-8 w-8 place-items-center rounded-full text-ok transition-colors hover:bg-ok-suave focus-visible:bg-ok-suave" aria-label={`Marcar ${c.titulo} como paga`} title="Marcar como paga">
+                        <button type="submit" className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-ok transition-colors hover:bg-ok-suave focus-visible:bg-ok-suave" aria-label={`Marcar ${c.titulo} como paga`} title="Marcar como paga">
                           <Icone nome="confirmar" className="h-[18px] w-[18px]" />
                         </button>
                       </form>
                       <form action={cancelarCobranca.bind(null, c.id)}>
-                        <button className="btn btn-fantasma btn-sm text-tinta-3">Cancelar</button>
+                        <button className="btn btn-fantasma btn-sm text-tinta-3 hover:bg-erro-suave hover:text-erro"><Icone nome="cancelar" className="h-4 w-4" />Cancelar</button>
                       </form>
                     </>
                   )}
@@ -107,7 +107,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                         ariaLabel={`Excluir cobrança cancelada: ${c.titulo}`}
                         title="Excluir cobrança cancelada"
                         texto="Excluir?"
-                        className="grid h-8 w-8 place-items-center rounded-full text-tinta-3 transition-colors hover:bg-erro-suave hover:text-erro focus-visible:bg-erro-suave focus-visible:text-erro"
+                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-tinta-3 transition-colors hover:bg-erro-suave hover:text-erro focus-visible:bg-erro-suave focus-visible:text-erro"
                         confirmClassName="btn btn-perigo btn-sm"
                       >
                         <Icone nome="excluir" className="h-[17px] w-[17px]" />
