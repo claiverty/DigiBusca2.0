@@ -6,6 +6,7 @@ import {
   Brain,
   CircleCheck,
   CircleDollarSign,
+  CircleX,
   Clock,
   Compass,
   CreditCard,
@@ -44,7 +45,6 @@ import {
   Wallet,
   Webhook,
   Workflow,
-  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -70,7 +70,7 @@ const MAPA = {
   dinheiro: CircleDollarSign,
   confirmar: CircleCheck,
   excluir: Trash2,
-  cancelar: X,
+  cancelar: CircleX,
   cobrar: BadgeDollarSign,
   cartao: CreditCard,
   qr: QrCode,

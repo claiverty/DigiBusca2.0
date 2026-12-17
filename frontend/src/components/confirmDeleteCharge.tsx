@@ -64,7 +64,7 @@ export function ConfirmarExclusaoCobranca({
       <button
         ref={gatilho}
         type="button"
-        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-tinta-3 transition-colors hover:bg-erro-suave hover:text-erro focus-visible:bg-erro-suave focus-visible:text-erro"
+        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-tinta-3 transition-colors hover:bg-erro-suave hover:text-erro"
         aria-label={`Excluir cobrança cancelada: ${nome}`}
         title="Excluir cobrança cancelada"
         aria-haspopup="dialog"
