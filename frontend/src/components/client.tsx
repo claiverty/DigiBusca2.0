@@ -97,7 +97,21 @@ export function Atualizar({ segundos = 5 }: { segundos?: number }) {
 }
 
 /** Botão que confirma antes (sem window.confirm): primeiro clique arma, segundo executa. */
-export function Confirmar({ children, className = "btn btn-perigo btn-sm", texto = "Clique de novo para confirmar" }: { children: ReactNode; className?: string; texto?: string }) {
+export function Confirmar({
+  children,
+  className = "btn btn-perigo btn-sm",
+  confirmClassName,
+  texto = "Clique de novo para confirmar",
+  ariaLabel,
+  title,
+}: {
+  children: ReactNode;
+  className?: string;
+  confirmClassName?: string;
+  texto?: string;
+  ariaLabel?: string;
+  title?: string;
+}) {
   const [armado, setArmado] = useState(false);
   const { pending } = useFormStatus();
   useEffect(() => {
@@ -108,8 +122,10 @@ export function Confirmar({ children, className = "btn btn-perigo btn-sm", texto
   return (
     <button
       type={armado ? "submit" : "button"}
-      className={className}
+      className={armado ? confirmClassName ?? className : className}
       disabled={pending}
+      aria-label={armado ? texto : ariaLabel}
+      title={armado ? texto : title}
       onClick={(e) => {
         if (!armado) {
           e.preventDefault();
