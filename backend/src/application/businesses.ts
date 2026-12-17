@@ -149,13 +149,23 @@ export async function numerosDaSemana(agora = new Date()) {
     const periodo = { gte: desde, lt: ate };
     const distintos = async (where: Record<string, unknown>) =>
       (await db.evento.findMany({ where: { ...where, criadoEm: periodo }, distinct: ["negocioId"], select: { negocioId: true } })).length;
-    const [encontrados, contatados, responderam, fechados] = await Promise.all([
+    const [encontrados, contatados, responderam, fechados, cobrancasAvulsas] = await Promise.all([
       db.negocio.count({ where: { criadoEm: periodo } }),
       distintos({ tipo: "MENSAGEM_ENVIADA" }),
       distintos({ tipo: "RESPOSTA_RECEBIDA", automatica: false }),
       db.negocio.aggregate({ where: { etapa: "FECHADO", etapaEm: periodo }, _sum: { valorFechado: true }, _count: { _all: true } }),
+      db.cobranca.aggregate({
+        where: { status: "PAGA", negocioId: null, pagaEm: periodo },
+        _sum: { valor: true },
+      }),
     ]);
-    return { encontrados, contatados, responderam, receita: fechados._sum.valorFechado ?? 0, fechados: fechados._count._all };
+    return {
+      encontrados,
+      contatados,
+      responderam,
+      receita: (fechados._sum.valorFechado ?? 0) + (cobrancasAvulsas._sum.valor ?? 0),
+      fechados: fechados._count._all,
+    };
   };
   const [a, b] = await Promise.all([janela(new Date(agora.getTime() - 7 * DIA), agora), janela(new Date(agora.getTime() - 14 * DIA), new Date(agora.getTime() - 7 * DIA))]);
   return { atual: a, anterior: b };
