@@ -44,6 +44,7 @@ import {
   Wallet,
   Webhook,
   Workflow,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -69,6 +70,7 @@ const MAPA = {
   dinheiro: CircleDollarSign,
   confirmar: CircleCheck,
   excluir: Trash2,
+  cancelar: X,
   cobrar: BadgeDollarSign,
   cartao: CreditCard,
   qr: QrCode,
