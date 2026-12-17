@@ -391,3 +391,14 @@ export async function cancelarCobranca(id: string) {
   await exigirUsuario();
   await db.cobranca.updateMany({ where: { id, status: { not: "PAGA" } }, data: { status: "CANCELADA" } });
 }
+
+export async function apagarCobranca(id: string) {
+  await exigirUsuario();
+  const resultado = await db.cobranca.deleteMany({ where: { id, status: "CANCELADA" } });
+  if (!resultado.count) {
+    const cobranca = await db.cobranca.findUnique({ where: { id }, select: { status: true } });
+    if (!cobranca) return;
+    if (cobranca.status === "PAGA") throw new Error("Pagamentos confirmados ficam no histórico.");
+    throw new Error("Cancele a cobrança antes de excluí-la.");
+  }
+}

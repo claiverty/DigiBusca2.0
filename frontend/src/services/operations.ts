@@ -146,3 +146,7 @@ export function marcarPaga(id: string): Promise<void> {
 export function cancelarCobranca(id: string): Promise<void> {
   return chamarAcaoSemRetorno("cancelarCobranca", id);
 }
+
+export function apagarCobranca(id: string): Promise<void> {
+  return chamarAcaoSemRetorno("apagarCobranca", id);
+}

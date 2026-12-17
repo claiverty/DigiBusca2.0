@@ -81,6 +81,7 @@ const permitidas: Record<string, Acao> = {
   reenviarLinkCobranca: operacao.reenviarLinkCobranca,
   marcarPaga: operacao.marcarPaga,
   cancelarCobranca: operacao.cancelarCobranca,
+  apagarCobranca: operacao.apagarCobranca,
   gerarPixMp: pagar.gerarPixMp,
   ligarTrava: travas.ligarTrava,
   ajustarTrava: travas.ajustarTrava,
