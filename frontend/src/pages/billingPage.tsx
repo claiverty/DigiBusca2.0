@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import { apagarCobranca, cancelarCobranca, marcarPaga, reenviarLinkCobranca } from "@/services/operations";
 import { FormularioCobranca } from "@/components/billingChargeForm";
-import { Confirmar, Copiar, Enviar, Form } from "@/components/client";
+import { Copiar, Enviar, Form } from "@/components/client";
+import { ConfirmarExclusaoCobranca } from "@/components/confirmDeleteCharge";
 import { Gaveta } from "@/components/drawer";
 import { Icone } from "@/components/icons";
 import { Avatar, Cabecalho, Campo, quando, Vazio } from "@/components/ui";
@@ -102,18 +103,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                     </>
                   )}
                   {cancelada ? (
-                    <form action={apagarCobranca.bind(null, c.id)}>
-                      <Confirmar
-                        ariaLabel={`Excluir cobrança cancelada: ${c.titulo}`}
-                        title="Excluir cobrança cancelada"
-                        texto="Excluir?"
-                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-tinta-3 transition-colors hover:bg-erro-suave hover:text-erro focus-visible:bg-erro-suave focus-visible:text-erro"
-                        confirmClassName="btn btn-perigo btn-sm"
-                      >
-                        <Icone nome="excluir" className="h-[17px] w-[17px]" />
-                        <span className="sr-only">Excluir cobrança</span>
-                      </Confirmar>
-                    </form>
+                    <ConfirmarExclusaoCobranca nome={c.titulo} excluir={apagarCobranca.bind(null, c.id)} />
                   ) : (
                     <button
                       type="button"
