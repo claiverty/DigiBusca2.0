@@ -1,7 +1,8 @@
 
 import Link from "next/link";
 
-import { cancelarCobranca, marcarPaga, novaCobranca, reenviarLinkCobranca } from "@/services/operations";
+import { cancelarCobranca, marcarPaga, reenviarLinkCobranca } from "@/services/operations";
+import { FormularioCobranca } from "@/components/billingChargeForm";
 import { Copiar, Enviar, Form } from "@/components/client";
 import { Gaveta } from "@/components/drawer";
 import { Icone } from "@/components/icons";
@@ -32,29 +33,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
         acoes={
           checkout ? (
             <Gaveta rotulo="Novo link" titulo="Novo link de pagamento" descricao={`Sai pelo ${NOME_PROVEDOR[checkout.id]}.`}>
-              <Form acao={novaCobranca} fecharAoSalvar limparAoSalvar className="flex flex-col gap-4">
-                <Campo rotulo="O que está cobrando">
-                  <input name="titulo" className="campo" placeholder="Site profissional + domínio" required />
-                </Campo>
-                <div className="grid grid-cols-2 gap-3">
-                  <Campo rotulo="Valor (R$)">
-                    <input name="valor" className="campo num" inputMode="decimal" placeholder="497,00" required />
-                  </Campo>
-                  <Campo rotulo="Vale por (dias)">
-                    <input name="validade" type="number" min={1} max={90} defaultValue={7} className="campo num" />
-                  </Campo>
-                </div>
-                <Campo rotulo="Nome do cliente">
-                  <input name="nomeCliente" className="campo" />
-                </Campo>
-                <Campo rotulo="E-mail do cliente" dica="Se informar, o link será enviado automaticamente. Configure E-mail em Conexões.">
-                  <input name="email" type="email" className="campo" />
-                </Campo>
-                <Campo rotulo="Descrição">
-                  <textarea name="descricao" rows={3} className="campo" />
-                </Campo>
-                <Enviar className="btn btn-acao btn-lg">Gerar link</Enviar>
-              </Form>
+              <FormularioCobranca checkoutId={checkout.id} />
             </Gaveta>
           ) : (
             <Link href="/conexoes?g=checkout" className="btn btn-acao">
@@ -93,7 +72,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-semibold">{c.titulo}</p>
                   <p className="truncate text-[13px] text-tinta-3">
-                    {[c.email, c.nomeCliente, c.negocio?.nome, NOME_PROVEDOR[c.provedor], c.agenteNome && `por ${c.agenteNome}`, quando(c.criadoEm)].filter(Boolean).join(" · ")}
+                    {[c.email, c.nomeCliente, c.negocio?.nome, c.provedor === "infinitepay" && c.parcelasSemJuros ? `taxas extras até ${c.parcelasSemJuros}x` : null, c.provedor === "infinitepay" && c.pedirEnderecoEntrega ? "endereço solicitado" : null, NOME_PROVEDOR[c.provedor], c.agenteNome && `por ${c.agenteNome}`, quando(c.criadoEm)].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <span className={`selo ${st.cor}`}>{st.nome}</span>

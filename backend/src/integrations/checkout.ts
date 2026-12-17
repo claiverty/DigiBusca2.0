@@ -25,6 +25,8 @@ export type NovaCobranca = {
   nomeCliente?: string | null;
   negocioId?: string | null;
   validadeDias?: number;
+  parcelasSemJuros?: number;
+  pedirEnderecoEntrega?: boolean;
   agenteNome?: string | null;
 };
 
@@ -207,11 +209,16 @@ async function criarInfinitePay(v: Valores, c: NovaCobranca, token: string, base
     headers: { "content-type": "application/json", "x-api-key": apiKey },
     body: JSON.stringify({
       handle,
-      items: [{ description: (c.descricao?.trim() || c.titulo).slice(0, 250), price: c.valor, quantity: 1 }],
+      items: [{ description: (c.descricao?.trim() ? `${c.titulo} — ${c.descricao.trim()}` : c.titulo).slice(0, 250), price: c.valor, quantity: 1 }],
       order_nsu: token,
       redirect_url: base.startsWith("https://") ? `${base}/pagar/${token}` : undefined,
       webhook: webhook ? { url: webhook, events: ["paid"] } : undefined,
-      options: { single_payment: true, valid_until: expiraEm.toISOString() },
+      options: {
+        single_payment: true,
+        valid_until: expiraEm.toISOString(),
+        assured_installments: c.parcelasSemJuros ?? 0,
+        require_delivery_address: c.pedirEnderecoEntrega ?? false,
+      },
       customer: c.nomeCliente || c.email ? {
         ...(c.nomeCliente ? { name: c.nomeCliente.slice(0, 120) } : {}),
         ...(c.email ? { email: c.email } : {}),
@@ -329,7 +336,11 @@ export async function criarCobranca(c: NovaCobranca, req?: Request) {
   const a = await ativo("checkout");
   if (!a) throw new Error("Nenhum checkout ligado. Escolha um em Conexões → Checkout.");
   if (!Number.isInteger(c.valor) || c.valor < 100) throw new Error("Valor mínimo: R$ 1,00 (em centavos: 100).");
-  const pedido = { ...c, email: c.email?.trim().toLowerCase() || null };
+  const parcelasSemJuros = c.parcelasSemJuros ?? 0;
+  const pedirEnderecoEntrega = c.pedirEnderecoEntrega ?? false;
+  if (!Number.isInteger(parcelasSemJuros) || parcelasSemJuros < 0 || parcelasSemJuros > 12) throw new Error("Informe um número de parcelas entre 0 e 12.");
+  if (a.id !== "infinitepay" && (parcelasSemJuros > 0 || pedirEnderecoEntrega)) throw new Error("As opções de parcelamento e endereço estão disponíveis apenas na InfinitePay.");
+  const pedido = { ...c, parcelasSemJuros, pedirEnderecoEntrega, email: c.email?.trim().toLowerCase() || null };
   const token = aleatorio(12).replace(/[^A-Za-z0-9]/g, "").slice(0, 14) + aleatorio(3).replace(/[^A-Za-z0-9]/g, "");
   const base = await enderecoPublico(req);
   const expiraEm = new Date(Date.now() + (pedido.validadeDias ?? 7) * 86_400_000);
@@ -353,6 +364,8 @@ export async function criarCobranca(c: NovaCobranca, req?: Request) {
       provedor: a.id,
       negocioId: pedido.negocioId ?? null,
       agenteNome: pedido.agenteNome ?? null,
+      parcelasSemJuros: pedido.parcelasSemJuros,
+      pedirEnderecoEntrega: pedido.pedirEnderecoEntrega,
       expiraEm,
       ...criado,
     },
