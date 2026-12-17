@@ -740,7 +740,7 @@ const COBRANCA_PUBLICA = {
 
 export async function carregarPagamento(
   token: string,
-  searchParams: { payment_id?: string | string[]; collection_id?: string | string[] } = {},
+  searchParams: { payment_id?: string | string[]; collection_id?: string | string[]; transaction_nsu?: string | string[]; slug?: string | string[]; order_nsu?: string | string[] } = {},
 ) {
   let c = await db.cobranca.findUnique({ where: { token }, select: COBRANCA_PUBLICA });
   if (!c) throw new PaginaNaoEncontrada("Cobrança não encontrada.");
@@ -751,7 +751,13 @@ export async function carregarPagamento(
       ?? url.searchParams.get("payment_id")
       ?? url.searchParams.get("collection_id")
       ?? undefined;
-    await conferirPagamento(c.id, { pagamentoId });
+    const transactionNsu = primeiroParametro(searchParams.transaction_nsu) ?? url.searchParams.get("transaction_nsu") ?? undefined;
+    const slug = primeiroParametro(searchParams.slug) ?? url.searchParams.get("slug") ?? undefined;
+    const orderNsu = primeiroParametro(searchParams.order_nsu) ?? url.searchParams.get("order_nsu") ?? undefined;
+    const infinitePay = c.provedor === "infinitepay" && transactionNsu && slug && (!orderNsu || orderNsu === c.token)
+      ? { transactionNsu, slug }
+      : undefined;
+    await conferirPagamento(c.id, { pagamentoId, infinitePay });
     const atualizada = await db.cobranca.findUnique({ where: { token }, select: COBRANCA_PUBLICA });
     if (!atualizada) throw new PaginaNaoEncontrada("Cobrança não encontrada.");
     c = atualizada;

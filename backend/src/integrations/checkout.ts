@@ -8,6 +8,7 @@ import { aleatorio, iguais } from "@/backend/config/crypto";
 import { db } from "@/backend/data/database";
 import { EmailIndisponivel, enviarEmail, enviarEmailAdmin } from "@/backend/integrations/email";
 import { moverEtapa, registrarEvento } from "@/backend/application/businesses";
+import { marcaWebhook } from "@/backend/application/webhooks";
 import { brl } from "@/backend/domain/stages";
 
 /**
@@ -191,6 +192,67 @@ async function conferirAsaas(v: Valores, linkId: string | null): Promise<boolean
   return (d.data ?? []).some((p) => ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(p.status ?? ""));
 }
 
+// ------------------------------------------------------------ InfinitePay
+
+async function criarInfinitePay(v: Valores, c: NovaCobranca, token: string, base: string, expiraEm: Date): Promise<Criado> {
+  const handle = String(v.handle ?? "").replace(/^\$/, "").trim();
+  const apiKey = String(v.apiKey ?? "").trim();
+  if (!handle || !apiKey) throw new Error("InfinitePay não está configurada. Confira a InfiniteTag e a API Key.");
+
+  const webhook = base.startsWith("https://")
+    ? `${base}/api/webhooks/infinitepay?t=${await marcaWebhook("infinitepay")}`
+    : undefined;
+  const r = await fetchCheckout("https://api.checkout.infinitepay.io/links", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": apiKey },
+    body: JSON.stringify({
+      handle,
+      items: [{ description: (c.descricao?.trim() || c.titulo).slice(0, 250), price: c.valor, quantity: 1 }],
+      order_nsu: token,
+      redirect_url: base.startsWith("https://") ? `${base}/pagar/${token}` : undefined,
+      webhook: webhook ? { url: webhook, events: ["paid"] } : undefined,
+      options: { single_payment: true, valid_until: expiraEm.toISOString() },
+      customer: c.nomeCliente || c.email ? {
+        ...(c.nomeCliente ? { name: c.nomeCliente.slice(0, 120) } : {}),
+        ...(c.email ? { email: c.email } : {}),
+      } : undefined,
+    }),
+  });
+  const resposta = await json<{ url?: string }>(r, "InfinitePay");
+  if (!resposta.url) throw new Error("A InfinitePay não retornou o link de pagamento.");
+  let destino: URL;
+  try {
+    destino = new URL(resposta.url);
+  } catch {
+    throw new Error("A InfinitePay retornou um link de pagamento inválido.");
+  }
+  const hostsCheckout = new Set(["checkout.infinitepay.com.br", "checkout.infinitepay.io"]);
+  if (destino.protocol !== "https:" || !hostsCheckout.has(destino.hostname.toLowerCase())) {
+    throw new Error("A InfinitePay retornou um endereço de checkout inesperado.");
+  }
+  return { externoId: null, urlPagamento: destino.toString(), pixCopiaCola: null };
+}
+
+async function conferirInfinitePay(
+  v: Valores,
+  token: string,
+  valorCentavos: number,
+  pista?: { transactionNsu: string; slug: string },
+): Promise<boolean> {
+  // A InfinitePay exige transaction_nsu e slug; order_nsu sozinho não identifica um pagamento.
+  if (!pista?.transactionNsu || !pista.slug) return false;
+  const handle = String(v.handle ?? "").replace(/^\$/, "").trim();
+  const apiKey = String(v.apiKey ?? "").trim();
+  if (!handle || !apiKey) throw new Error("InfinitePay não está configurada.");
+  const r = await fetchCheckout("https://api.checkout.infinitepay.io/payment_check", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": apiKey },
+    body: JSON.stringify({ handle, order_nsu: token, transaction_nsu: pista.transactionNsu, slug: pista.slug }),
+  });
+  const d = await json<{ success?: boolean; paid?: boolean; amount?: number }>(r, "InfinitePay");
+  return d.success === true && d.paid === true && Number(d.amount) === valorCentavos;
+}
+
 // ------------------------------------------------------------ comum
 
 function escaparHtml(texto: string) {
@@ -275,6 +337,7 @@ export async function criarCobranca(c: NovaCobranca, req?: Request) {
   if (a.id === "mercadopago") criado = await criarMercadoPago(a.valores, pedido, token, base);
   else if (a.id === "stripe") criado = await criarStripe(a.valores, pedido, token, base);
   else if (a.id === "asaas") criado = await criarAsaas(a.valores, pedido, token, base);
+  else if (a.id === "infinitepay") criado = await criarInfinitePay(a.valores, pedido, token, base, expiraEm);
   else if (a.id === "pix_manual")
     criado = { externoId: null, urlPagamento: null, pixCopiaCola: pixCopiaCola({ chave: String(a.valores.chave), nome: String(a.valores.nome), cidade: String(a.valores.cidade), valorCentavos: pedido.valor, txid: token }) };
   else throw new Error("Checkout desconhecido.");
@@ -312,7 +375,7 @@ export async function criarCobranca(c: NovaCobranca, req?: Request) {
 }
 
 /** Pergunta ao provedor se já foi pago; se sim, confirma. */
-export async function conferirPagamento(cobrancaId: string, pista?: { pagamentoId?: string }) {
+export async function conferirPagamento(cobrancaId: string, pista?: { pagamentoId?: string; infinitePay?: { transactionNsu: string; slug: string }; estrito?: boolean }) {
   const c = await db.cobranca.findUnique({ where: { id: cobrancaId } });
   if (!c || c.status === "PAGA" || c.status === "CANCELADA") return c?.status === "PAGA";
   const v = await integracao("checkout", c.provedor);
@@ -322,7 +385,9 @@ export async function conferirPagamento(cobrancaId: string, pista?: { pagamentoI
     if (c.provedor === "mercadopago") pago = await conferirMercadoPago(v, c.token, pista?.pagamentoId);
     else if (c.provedor === "stripe") pago = await conferirStripe(v, c.externoId);
     else if (c.provedor === "asaas") pago = await conferirAsaas(v, c.externoId);
-  } catch {
+    else if (c.provedor === "infinitepay") pago = await conferirInfinitePay(v, c.token, c.valor, pista?.infinitePay);
+  } catch (erro) {
+    if (pista?.estrito) throw erro;
     pago = false;
   }
   if (pago) await confirmarPagamento(c.id, "provedor");
