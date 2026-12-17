@@ -12,7 +12,7 @@ type Props = {
   nomeClienteInicial?: string;
 };
 
-const moeda = (centavos: number) => centavos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const moeda = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function emCentavos(valor: string) {
   const limpo = valor.trim().replace(/[^\d,.-]/g, "");
