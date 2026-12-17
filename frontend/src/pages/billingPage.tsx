@@ -4,6 +4,7 @@ import Link from "next/link";
 import { apagarCobranca, cancelarCobranca, marcarPaga, reenviarLinkCobranca } from "@/services/operations";
 import { FormularioCobranca } from "@/components/billingChargeForm";
 import { Copiar, Enviar, Form } from "@/components/client";
+import { ConfirmarCancelamentoCobranca } from "@/components/confirmCancelCharge";
 import { ConfirmarExclusaoCobranca } from "@/components/confirmDeleteCharge";
 import { Gaveta } from "@/components/drawer";
 import { Icone } from "@/components/icons";
@@ -97,11 +98,7 @@ export default function CobrancasPage({ lista, checkout, base, pagas, abertas }:
                           <Icone nome="confirmar" className="h-[18px] w-[18px]" />
                         </button>
                       </form>
-                      <form action={cancelarCobranca.bind(null, c.id)}>
-                        <button type="submit" className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-tinta-3 transition-colors hover:bg-erro-suave hover:text-erro" aria-label={`Cancelar ${c.titulo}`} title="Cancelar cobrança">
-                          <Icone nome="cancelar" className="h-[18px] w-[18px]" />
-                        </button>
-                      </form>
+                      <ConfirmarCancelamentoCobranca nome={c.titulo} cancelar={cancelarCobranca.bind(null, c.id)} />
                     </>
                   )}
                   {cancelada ? (
