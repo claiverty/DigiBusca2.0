@@ -185,6 +185,8 @@ export async function carregarCobrancas() {
         nomeCliente: true,
         email: true,
         agenteNome: true,
+        parcelasSemJuros: true,
+        pedirEnderecoEntrega: true,
         criadoEm: true,
         negocio: { select: { id: true, nome: true } },
       },
@@ -410,7 +412,7 @@ export async function carregarNegocio(id: string) {
   ]);
   const padrao = new Set<string>(VARIAVEIS.map((variavel) => variavel.id));
   const listaModelos = modelosBrutos.map((modelo) => ({ id: modelo.id, nome: modelo.nome, extras: marcacoes(modelo.html).filter((variavel) => !padrao.has(variavel)) }));
-  return { n, listaModelos, base, checkout: !!checkoutAtivo, etapas: ETAPAS, motivos: MOTIVOS };
+  return { n, listaModelos, base, checkout: checkoutAtivo?.id ?? null, etapas: ETAPAS, motivos: MOTIVOS };
 }
 
 export async function carregarSkills() {

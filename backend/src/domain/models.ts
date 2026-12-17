@@ -167,6 +167,8 @@ export interface Cobranca {
   pixCopiaCola: string | null;
   negocioId: string | null;
   agenteNome: string | null;
+  parcelasSemJuros?: number;
+  pedirEnderecoEntrega?: boolean;
   criadoEm: Date;
   pagaEm: Date | null;
   expiraEm: Date;

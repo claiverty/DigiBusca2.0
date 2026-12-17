@@ -67,7 +67,7 @@ export const ROTAS: RotaApi[] = [
   { area: "skills", metodo: "POST", caminho: "/api/v1/skills/importar", faz: "Importa todas as skills de um repositório do GitHub.", corpo: { repo: "https://github.com/dono/repo", token: "opcional, só para privado" } },
   // Cobranças
   { area: "cobrancas", metodo: "GET", caminho: "/api/v1/cobrancas", faz: "Lista cobranças.", consulta: { status: "ABERTA|PENDENTE|PAGA|CANCELADA", negocioId: "opcional" } },
-  { area: "cobrancas", metodo: "POST", caminho: "/api/v1/cobrancas", faz: "Cria um link de pagamento no checkout ligado. valor em centavos.", corpo: { titulo: "Site profissional", valor: 49700, negocioId: "…", email: "cliente@email.com", nomeCliente: "Renata Tavares", descricao: "…", validadeDias: 7 } },
+  { area: "cobrancas", metodo: "POST", caminho: "/api/v1/cobrancas", faz: "Cria um link de pagamento no checkout ligado. valor em centavos. Na InfinitePay, parcelasSemJuros (0–12, padrão 0) define até quantas parcelas o vendedor assume as taxas extras; não limita o número de parcelas. pedirEnderecoEntrega (padrão false) controla a solicitação de endereço.", corpo: { titulo: "Site profissional", valor: 49700, negocioId: "…", email: "cliente@email.com", nomeCliente: "Renata Tavares", descricao: "Criação de site institucional com página de serviços", validadeDias: 7, parcelasSemJuros: 0, pedirEnderecoEntrega: false } },
   { area: "cobrancas", metodo: "GET", caminho: "/api/v1/cobrancas/{id}", faz: "Uma cobrança (pergunta ao provedor se já foi paga)." },
   { area: "cobrancas", metodo: "PATCH", caminho: "/api/v1/cobrancas/{id}", faz: "Marca como paga (Pix direto) ou cancela.", corpo: { status: "PAGA|CANCELADA" } },
   // Conexões e sistema

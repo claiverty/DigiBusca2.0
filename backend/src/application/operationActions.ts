@@ -333,8 +333,13 @@ export async function novaCobranca(_: Resultado, f: FormData): Promise<Resultado
   await exigirUsuario();
   const valor = Math.round(Number(texto(f, "valor").replace(/\./g, "").replace(",", ".")) * 100);
   const titulo = texto(f, "titulo");
-  if (!titulo) return { ok: false, mensagem: "Diga o que está sendo cobrado." };
+  const parcelasSemJuros = texto(f, "parcelasSemJuros") === "" ? 0 : Number(texto(f, "parcelasSemJuros"));
+  const pedirEnderecoEntrega = texto(f, "pedirEnderecoEntrega") === "true" || texto(f, "pedirEnderecoEntrega") === "on";
+  const validadeDias = Number(texto(f, "validade")) || 7;
+  if (titulo.length < 2 || titulo.length > 200) return { ok: false, mensagem: "Informe um nome de cobrança entre 2 e 200 caracteres." };
   if (!Number.isFinite(valor) || valor < 100) return { ok: false, mensagem: "Valor mínimo: R$ 1,00." };
+  if (!Number.isInteger(parcelasSemJuros) || parcelasSemJuros < 0 || parcelasSemJuros > 12) return { ok: false, mensagem: "Escolha de 0 a 12 parcelas." };
+  if (!Number.isInteger(validadeDias) || validadeDias < 1 || validadeDias > 90) return { ok: false, mensagem: "A validade deve ficar entre 1 e 90 dias." };
   try {
     const c = await criarCobranca({
       titulo,
@@ -343,7 +348,9 @@ export async function novaCobranca(_: Resultado, f: FormData): Promise<Resultado
       email: texto(f, "email") || null,
       nomeCliente: texto(f, "nomeCliente") || null,
       negocioId: texto(f, "negocioId") || null,
-      validadeDias: Number(texto(f, "validade")) || 7,
+      validadeDias,
+      parcelasSemJuros,
+      pedirEnderecoEntrega,
     });
     if (c.emailEnvio === "enviado") {
       return { ok: true, manterAberto: true, mensagem: `Link criado e enviado para ${c.email}.`, dados: { link: c.link } };

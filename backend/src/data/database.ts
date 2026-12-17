@@ -66,7 +66,7 @@ const CAMPOS_NUMERICOS: Partial<Record<NomeModelo, string[]>> = {
   mensagemAvulsa: ["iaRespostaTentativas"],
   previa: ["visitas"],
   chaveApi: ["chamadas"],
-  cobranca: ["valor"],
+  cobranca: ["valor", "parcelasSemJuros"],
   conversaAvulsa: ["naoLidas"],
   gasto: ["tokensEntrada", "tokensSaida", "segundos", "caracteres", "custoMicro"],
 };
@@ -192,7 +192,7 @@ function valoresPadrao(modelo: NomeModelo, dados: Record<string, unknown>, id: s
     itemListaNegra: { tipo: "PALAVRA", substituicao: null, motivo: null, ativo: true, criadoEm: agora },
     skill: { referencias: "[]", ativa: true, origem: "painel", fonte: null, criadoEm: agora, atualizadoEm: agora },
     chaveApi: { ativa: true, ultimoUsoEm: null, chamadas: 0, criadoEm: agora },
-    cobranca: { descricao: null, email: null, nomeCliente: null, status: "ABERTA", externoId: null, urlPagamento: null, pixCopiaCola: null, negocioId: null, agenteNome: null, criadoEm: agora, pagaEm: null },
+    cobranca: { descricao: null, email: null, nomeCliente: null, parcelasSemJuros: 0, pedirEnderecoEntrega: false, status: "ABERTA", externoId: null, urlPagamento: null, pixCopiaCola: null, negocioId: null, agenteNome: null, criadoEm: agora, pagaEm: null },
     conversaAvulsa: { telefone: null, nome: null, naoLidas: 0, conversaPausada: false, ultimaEm: agora, criadoEm: agora },
     mensagemAvulsa: { externoId: null, deMim: false, midia: null, midiaArquivo: null, transcricao: null, automatica: false, criadoEm: agora, iaRespostaEstado: null, iaRespostaAgendadaEm: null, iaRespostaIniciadaEm: null, iaRespostaTentativas: 0, iaRespostaErro: null },
     gasto: { modelo: null, tokensEntrada: 0, tokensSaida: 0, segundos: null, caracteres: null, custoMicro: 0, estimado: false, semPreco: false, negocioId: null, chaveId: null, agenteNome: null, descricao: null, criadoEm: agora },
