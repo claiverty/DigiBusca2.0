@@ -4,6 +4,7 @@
 - `grok.svg`: favicon oficial servido por `https://grok.com/images/favicon.svg`, copiado sem alterações. A marca pertence à sua titular.
 - `openclaw.svg`: derivado de [`pixel-lobster.svg`](https://github.com/openclaw/openclaw/blob/main/docs/assets/pixel-lobster.svg). As formas foram preservadas e as cores foram reduzidas a preto e branco para acompanhar o tema do DigiBusca. Distribuído sob a licença MIT em `LICENSE-openclaw.txt`.
 - `asaas.png`: favicon oficial de `https://www.asaas.com/staticboto/favicon.ico`, convertido para PNG sem alterar o desenho. O CSS aplica filtro preto e branco no painel.
+- `infinitepay.png`: ícone oficial do site da InfinitePay (`https://www.infinitepay.io/`), copiado sem alterações e usado apenas para identificar essa conexão. A marca pertence à InfinitePay.
 - `evolution.svg`: favicon oficial de `https://docs.evolutionfoundation.com.br/favicon.svg`, copiado sem alterações. O CSS aplica filtro monocromático no painel.
 - `zapi.svg`: símbolo oficial de `https://z-api.io/z-mark.svg`, copiado sem alterações. O CSS aplica filtro monocromático no painel.
 
